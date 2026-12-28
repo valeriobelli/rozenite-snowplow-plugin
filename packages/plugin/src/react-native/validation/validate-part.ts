@@ -3,6 +3,7 @@ import type { FieldError } from '../../shared/types'
 import { toFieldErrors } from './field-errors'
 import type { Prepared } from './prepare-schema'
 import { runValidator } from './run-validator'
+import type { RawError, RunResult } from './run-validator'
 
 export interface PartValidation {
 	errors: FieldError[]
@@ -19,6 +20,20 @@ const unverifiable = (reason: string, ignoredKeywords: string[]): PartValidation
 	reason,
 	state: 'unverifiable',
 })
+
+// An error only one email run reports may come from an uncommon email ending, which Snowplow judges by its own list.
+// Falls back to every error so an invalid part always names at least one.
+const agreedErrors = (errors: RawError[], emailResult: null | RunResult): RawError[] => {
+	if (emailResult?.kind !== 'done') {
+		return errors
+	}
+
+	const emailLocations = new Set(emailResult.errors.map((error) => error.keywordLocation))
+
+	const agreed = errors.filter((error) => emailLocations.has(error.keywordLocation))
+
+	return agreed.length > 0 ? agreed : errors
+}
 
 const validateReady = (prepared: Ready, data: unknown): PartValidation => {
 	const { blocked, emailCheck, ignoredKeywords, schema, unchecked } = prepared
@@ -48,7 +63,7 @@ const validateReady = (prepared: Ready, data: unknown): PartValidation => {
 	}
 
 	if (!result.valid) {
-		return { errors: toFieldErrors(result.errors, data), ignoredKeywords, state: 'invalid' }
+		return { errors: toFieldErrors(agreedErrors(result.errors, emailResult), data), ignoredKeywords, state: 'invalid' }
 	}
 
 	if (unchecked.length > 0) {

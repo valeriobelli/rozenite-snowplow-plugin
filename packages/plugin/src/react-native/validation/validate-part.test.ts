@@ -119,6 +119,11 @@ it.each(['a@example.com', 'qa@example.test'])('stays invalid for email %s beside
 	).toMatchObject({ errors: [{ path: '/price', received: '12', rule: 'expected number' }], state: 'invalid' })
 )
 
+it('reports only the errors both email runs agree on', () =>
+	expect(
+		check({ properties: { e: { not: { format: 'email' } }, n: { type: 'number' } } }, { e: 'qa@x.test', n: 's' })
+	).toMatchObject({ errors: [{ path: '/n', received: 's', rule: 'expected number' }], state: 'invalid' }))
+
 it('says once why a blocked part cannot be checked', () =>
 	expect(check({ properties: { tel: { not: { format: 'phone' } } } }, { tel: 'a' }).reason).toBe(
 		'The plugin cannot check format phone at /properties/tel/not, which is under not.'

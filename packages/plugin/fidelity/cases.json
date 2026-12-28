@@ -1554,6 +1554,94 @@
 		"expected": "invalid"
 	},
 	{
+		"id": "ref-sibling-maxlength",
+		"schema": {
+			"$schema": "http://iglucentral.com/schemas/com.snowplowanalytics.self-desc/schema/jsonschema/1-0-0#",
+			"description": "Fidelity case ref-sibling-maxlength",
+			"self": {
+				"format": "jsonschema",
+				"name": "ref-sibling-maxlength",
+				"vendor": "com.acme.fidelity",
+				"version": "1-0-0"
+			},
+			"type": "object",
+			"definitions": {
+				"text": {
+					"type": "string"
+				}
+			},
+			"properties": {
+				"value": {
+					"$ref": "#/definitions/text",
+					"maxLength": 3
+				}
+			},
+			"required": ["value"]
+		},
+		"data": {
+			"value": "toolong"
+		},
+		"expected": "valid"
+	},
+	{
+		"id": "ref-sibling-ok",
+		"schema": {
+			"$schema": "http://iglucentral.com/schemas/com.snowplowanalytics.self-desc/schema/jsonschema/1-0-0#",
+			"description": "Fidelity case ref-sibling-ok",
+			"self": {
+				"format": "jsonschema",
+				"name": "ref-sibling-ok",
+				"vendor": "com.acme.fidelity",
+				"version": "1-0-0"
+			},
+			"type": "object",
+			"definitions": {
+				"text": {
+					"type": "string"
+				}
+			},
+			"properties": {
+				"value": {
+					"$ref": "#/definitions/text",
+					"maxLength": 3
+				}
+			},
+			"required": ["value"]
+		},
+		"data": {
+			"value": "abc"
+		},
+		"expected": "valid"
+	},
+	{
+		"id": "ref-sibling-type",
+		"schema": {
+			"$schema": "http://iglucentral.com/schemas/com.snowplowanalytics.self-desc/schema/jsonschema/1-0-0#",
+			"description": "Fidelity case ref-sibling-type",
+			"self": {
+				"format": "jsonschema",
+				"name": "ref-sibling-type",
+				"vendor": "com.acme.fidelity",
+				"version": "1-0-0"
+			},
+			"type": "object",
+			"definitions": {
+				"text": {}
+			},
+			"properties": {
+				"value": {
+					"$ref": "#/definitions/text",
+					"type": "string"
+				}
+			},
+			"required": ["value"]
+		},
+		"data": {
+			"value": 5
+		},
+		"expected": "valid"
+	},
+	{
 		"id": "ref-valid",
 		"schema": {
 			"$schema": "http://iglucentral.com/schemas/com.snowplowanalytics.self-desc/schema/jsonschema/1-0-0#",
