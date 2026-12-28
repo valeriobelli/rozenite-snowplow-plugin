@@ -35,6 +35,7 @@ const drain = (entries: Map<string, Entry>): StoreChange => {
 export const createBatcher = (flush: (change: StoreChange) => void): Batcher => {
 	// Keyed by namespace and eid, so the last change of an event replaces the earlier ones.
 	const entries = new Map<string, Entry>()
+	// A Map and a Set hold the timer and the cancelled flag, because the lint rules forbid let and allow mutating these.
 	const timer = new Map<'pending', ReturnType<typeof setTimeout>>()
 	const cancelled = new Set<'cancelled'>()
 

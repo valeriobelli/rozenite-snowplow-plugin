@@ -1,6 +1,6 @@
 import type { Channel, RozeniteDevToolsClient } from '@rozenite/plugin-bridge'
 import { getRozeniteDevToolsClient } from '@rozenite/plugin-bridge'
-import { connectFakePair, RozeniteChannelProvider, waitForMessage } from '@rozenite/testing'
+import { connectFakePair, waitForMessage } from '@rozenite/testing'
 import { render } from '@testing-library/react'
 
 import type { Session } from '../react-native/session'
@@ -28,9 +28,12 @@ export interface Harness {
 	reset: () => void
 	snapshots: () => Snapshot[]
 	unmount: () => void
+	// Unmounts the first of two hosts and keeps the second.
+	unmountFirst: () => void
 }
 
 interface HostProps {
+	channel: Channel
 	session: Session
 }
 
@@ -54,8 +57,8 @@ const recording = (channel: Channel, from: Recorded['from'], log: Map<number, Re
 	},
 })
 
-const Host = ({ session }: HostProps) => {
-	useSessionDevTools(session)
+const Host = ({ channel, session }: HostProps) => {
+	useSessionDevTools(session, channel)
 
 	return null
 }
@@ -91,12 +94,13 @@ export const mount = async (session: Session, twice = false): Promise<Harness> =
 	panel.onMessage('snowplow:changes', (change) => append(changes, change))
 	panel.onMessage('snowplow:snapshot', (snapshot) => append(snapshots, snapshot))
 
-	const view = render(
-		<RozeniteChannelProvider channel={device}>
-			<Host session={session} />
-			{twice ? <Host session={session} /> : null}
-		</RozeniteChannelProvider>
+	const hosts = (first: boolean) => (
+		<>
+			{first ? <Host key="first" channel={device} session={session} /> : null}
+			{twice ? <Host key="second" channel={device} session={session} /> : null}
+		</>
 	)
+	const view = render(hosts(true))
 
 	await waitForSnapshot(panel)
 	await settle()
@@ -112,5 +116,6 @@ export const mount = async (session: Session, twice = false): Promise<Harness> =
 		},
 		snapshots: () => [...snapshots.values()],
 		unmount: view.unmount,
+		unmountFirst: () => view.rerender(hosts(false)),
 	}
 }
