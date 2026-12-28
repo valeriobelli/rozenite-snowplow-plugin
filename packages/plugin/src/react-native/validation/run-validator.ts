@@ -45,7 +45,7 @@ const SCHEMA_MAP_KEYWORDS = [
 
 const ARRAY_INDEX = /^(?:0|[1-9]\d*)$/u
 
-const isJsonObject = (value: unknown): value is JsonObject =>
+export const isJsonObject = (value: unknown): value is JsonObject =>
 	typeof value === 'object' && value !== null && !Array.isArray(value)
 
 const asArray = (value: unknown): unknown[] => (Array.isArray(value) ? value : [])
@@ -80,6 +80,13 @@ const childAt = (node: unknown, token: string): unknown => {
 
 const unescapeToken = (token: string) => token.replaceAll('~1', '/').replaceAll('~0', '~')
 
+export const valueAt = (root: unknown, pointer: string): unknown =>
+	pointer
+		.split('/')
+		.slice(1)
+		.map(unescapeToken)
+		.reduce<unknown>((node, token) => childAt(node, token), root)
+
 const resolvePointer = (root: JsonObject, ref: string): unknown => {
 	const pointer = decodeURIComponent(ref.slice(1))
 
@@ -87,11 +94,7 @@ const resolvePointer = (root: JsonObject, ref: string): unknown => {
 		return undefined
 	}
 
-	return pointer
-		.split('/')
-		.slice(1)
-		.map(unescapeToken)
-		.reduce<unknown>((node, token) => childAt(node, token), root)
+	return valueAt(root, pointer)
 }
 
 // The library's own table comes from dereference(), which resolves every reference through the global URL,
