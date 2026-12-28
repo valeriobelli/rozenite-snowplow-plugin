@@ -6,7 +6,7 @@ import { createSession } from './session'
 const sessions = new Map<'session', Session>()
 
 // Created on first use, so importing the entry costs nothing until the app wraps a tracker.
-const getSession = (): Session => {
+export const getSession = (): Session => {
 	const existing = sessions.get('session')
 
 	if (existing !== undefined) {

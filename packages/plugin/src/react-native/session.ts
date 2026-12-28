@@ -13,6 +13,8 @@ export interface Session {
 	recheck: () => void
 	registries: () => ReturnType<RegistryList['views']>
 	store: EventStore
+	// Called after a wrap or a registry test, whose tracker and registry changes the store does not report.
+	subscribe: (listener: () => void) => () => void
 	testRegistry: (url: string) => Promise<TestResult>
 	wrap: ReturnType<typeof createWrapper>
 }
@@ -38,6 +40,24 @@ const testRegistry = async (list: RegistryList, client: RegistryClient, url: str
 	return result
 }
 
+const createListeners = () => {
+	const listeners = new Set<() => void>()
+
+	return {
+		notify: () =>
+			listeners.forEach((listener) => {
+				guard(listener)
+			}),
+		subscribe: (listener: () => void) => {
+			listeners.add(listener)
+
+			return () => {
+				listeners.delete(listener)
+			}
+		},
+	}
+}
+
 export const createSession = (deps: Deps): Session => {
 	const store = createEventStore()
 	const list = createRegistryList()
@@ -58,6 +78,8 @@ export const createSession = (deps: Deps): Session => {
 		store: followValidationFlag(store),
 	})
 
+	const { notify, subscribe } = createListeners()
+
 	return {
 		applyPanelConfig: (config) =>
 			guard(() => {
@@ -70,7 +92,17 @@ export const createSession = (deps: Deps): Session => {
 		recheck: () => guard(() => validation.revalidate({ bypassCache: true })),
 		registries: () => list.views(),
 		store,
-		testRegistry: (url) => testRegistry(list, client, url),
-		wrap,
+		subscribe,
+		testRegistry: (url) =>
+			testRegistry(list, client, url).finally(() => {
+				notify()
+			}),
+		wrap: (config, options) => {
+			const wrapped = wrap(config, options)
+
+			notify()
+
+			return wrapped
+		},
 	}
 }

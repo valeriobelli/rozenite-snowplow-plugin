@@ -9,10 +9,13 @@ allowBuilds:
 
 catalog:
   react: '19.2.8'
+  react-dom: '19.2.8'
   '@types/node': '^24.13.3'
   '@types/react': '^19.2.14'
   rozenite: '^2.8.1'
   '@rozenite/metro': '^2.8.1'
+  '@rozenite/plugin-bridge': '^2.8.1'
+  '@rozenite/testing': '^2.8.1'
   '@rozenite/vite-plugin': '^2.8.1'
 
 minimumReleaseAgeExclude:
