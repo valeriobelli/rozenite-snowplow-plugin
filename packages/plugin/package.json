@@ -56,6 +56,7 @@
 	},
 	"devDependencies": {
 		"@rozenite/vite-plugin": "catalog:",
+		"@snowplow/tracker-core": "^4.12.0",
 		"@types/node": "catalog:",
 		"rozenite": "catalog:",
 		"vite": "^7.3.1",
