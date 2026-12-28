@@ -304,6 +304,18 @@
 		"messages": ["iglu:com.acme.fidelity/ref-invalid/jsonschema/1-0-0: $.price: must have a minimum value of 0"],
 		"verdict": "bad"
 	},
+	"ref-sibling-maxlength": {
+		"messages": [],
+		"verdict": "good"
+	},
+	"ref-sibling-ok": {
+		"messages": [],
+		"verdict": "good"
+	},
+	"ref-sibling-type": {
+		"messages": [],
+		"verdict": "good"
+	},
 	"ref-valid": {
 		"messages": [],
 		"verdict": "good"
