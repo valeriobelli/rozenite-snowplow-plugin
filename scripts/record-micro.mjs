@@ -8,6 +8,7 @@ import { execFile } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { readFile, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
+import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 
 const run = promisify(execFile)
@@ -139,8 +140,40 @@ const getJson = async (path) => {
   return response.json()
 }
 
+const parseJson = (text) => {
+  try {
+    return JSON.parse(text)
+  } catch {
+    return null
+  }
+}
+
+const reportsOf = (message) => {
+  const { error, schemaKey } = message
+  // Other bad row types, such as tracker protocol violations, have no schema key; their messages are kept whole.
+  if (schemaKey === undefined) {
+    return [JSON.stringify(message)]
+  }
+  const reports = [...(error?.dataReports ?? []), ...(error?.schemaIssues ?? [])].map(
+    ({ message }) => `${schemaKey}: ${message}`
+  )
+  if (reports.length > 0) {
+    return reports
+  }
+  // Lookup histories carry registry URLs and timestamps, so only the stable error names are kept.
+  const lookups = [...new Set((error?.lookupHistory ?? []).flatMap(({ errors }) => errors.map((e) => e.error)))]
+  const suffix = lookups.length > 0 ? ` (${lookups.toSorted().join(', ')})` : ''
+  return [`${schemaKey}: ${error?.error ?? 'unknown error'}${suffix}`]
+}
+
+// Bad rows also carry timestamps, event ids and the registry port; keeping only the failure messages makes
+// re-recording produce the same file.
 const messagesOf = (bad) =>
-  (bad.errors ?? []).map((error) => (typeof error === 'string' ? error : JSON.stringify(error)))
+  (bad.errors ?? []).flatMap((error) => {
+    const row = typeof error === 'string' ? parseJson(error) : error
+    const messages = row?.data?.failure?.messages
+    return Array.isArray(messages) ? messages.flatMap(reportsOf) : []
+  })
 
 const readVerdicts = async () => {
   const [good, bad] = await Promise.all([getJson('/micro/good'), getJson('/micro/bad')])
@@ -190,6 +223,8 @@ const main = async () => {
       ids.toSorted((a, b) => a.localeCompare(b)).flatMap((id) => (results.has(id) ? [[id, results.get(id)]] : []))
     )
     await writeFile(resultsUrl, `${JSON.stringify(sorted, null, '\t')}\n`)
+    // The repo's formatter wraps lines by width, which JSON.stringify cannot match.
+    await run('pnpm', ['exec', 'oxfmt', fileURLToPath(resultsUrl)])
     Object.entries(sorted).forEach(([id, { verdict }]) => console.log(`${verdict.padEnd(4)} ${id}`))
     if (missing.length > 0) {
       console.error(`no verdict for: ${missing.join(', ')}`)
