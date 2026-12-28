@@ -1,0 +1,35 @@
+{
+  "name": "rozenite-snowplow-plugin-monorepo",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "android:example": "pnpm --filter snowplow-plugin-example android",
+    "build": "pnpm --filter rozenite-snowplow-plugin build",
+    "dev": "pnpm --filter rozenite-snowplow-plugin dev",
+    "format": "oxfmt ./packages ./example/src",
+    "format:check": "oxfmt --check ./packages ./example/src",
+    "ios:example": "pnpm --filter snowplow-plugin-example ios",
+    "knip": "knip",
+    "lint": "oxlint --deny-warnings --report-unused-disable-directives ./packages ./example/src",
+    "prepare": "lefthook install",
+    "start:example": "pnpm --filter snowplow-plugin-example start",
+    "typecheck": "pnpm --recursive typecheck"
+  },
+  "devDependencies": {
+    "@changesets/cli": "^3.2.0",
+    "@commitlint/cli": "^21.2.2",
+    "@commitlint/config-conventional": "^21.2.2",
+    "@commitlint/types": "^21.2.0",
+    "@types/node": "^24.13.3",
+    "eslint-plugin-functional": "^10.0.1",
+    "eslint-plugin-perfectionist": "^5.14.0",
+    "knip": "^6.59.0",
+    "lefthook": "^2.3.3",
+    "oxfmt": "^0.85.0",
+    "oxlint": "^1.100.0",
+    "oxlint-tsgolint": "^7.1.2000",
+    "typescript": "~6.0.3"
+  },
+  "packageManager": "pnpm@12.3.4+sha512.961aa41fb077da3a04a441d9f8e15ebc0c96da8ef710b2eb67bf9ee7cb0610eabd48f1fd85f51cffe73846785fa0f87c56a3a872a1d893f8446741b5cce45457"
+}

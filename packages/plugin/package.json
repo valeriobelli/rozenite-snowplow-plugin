@@ -1,0 +1,69 @@
+{
+	"name": "rozenite-snowplow-plugin",
+	"version": "0.0.0",
+	"description": "Rozenite DevTools plugin for Snowplow events, their delivery and their Iglu schemas",
+	"keywords": [
+		"analytics",
+		"devtools",
+		"iglu",
+		"react-native",
+		"rozenite",
+		"snowplow"
+	],
+	"homepage": "https://github.com/valeriobelli/rozenite-snowplow-plugin",
+	"bugs": {
+		"url": "https://github.com/valeriobelli/rozenite-snowplow-plugin/issues"
+	},
+	"license": "MIT",
+	"author": "Valerio Belli",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/valeriobelli/rozenite-snowplow-plugin.git"
+	},
+	"files": [
+		"dist",
+		"sdk.ts",
+		"src/shared",
+		"!src/shared/**/*.test.ts"
+	],
+	"main": "./dist/react-native/cjs/react-native.js",
+	"module": "./dist/react-native/react-native.js",
+	"types": "./dist/react-native/react-native.d.ts",
+	"exports": {
+		".": {
+			"types": "./dist/react-native/react-native.d.ts",
+			"import": "./dist/react-native/react-native.js",
+			"require": "./dist/react-native/cjs/react-native.js"
+		},
+		"./package.json": "./package.json",
+		"./sdk": {
+			"types": "./dist/sdk/sdk.d.ts",
+			"default": "./dist/sdk/sdk.js"
+		}
+	},
+	"publishConfig": {
+		"access": "public",
+		"registry": "https://registry.npmjs.org/"
+	},
+	"scripts": {
+		"build": "rozenite build",
+		"dev": "rozenite dev",
+		"test": "vitest --run",
+		"typecheck": "tsc --noEmit"
+	},
+	"dependencies": {
+		"@cfworker/json-schema": "4.2.0"
+	},
+	"devDependencies": {
+		"@rozenite/vite-plugin": "catalog:",
+		"@types/node": "catalog:",
+		"rozenite": "catalog:",
+		"vite": "^7.3.1",
+		"vitest": "^5.1.2"
+	},
+	"peerDependencies": {
+		"@snowplow/react-native-tracker": ">=4.2.0 <5",
+		"react": "*",
+		"react-native": "*"
+	}
+}

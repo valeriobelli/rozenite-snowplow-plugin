@@ -1,0 +1,35 @@
+{
+  "name": "snowplow-plugin-example",
+  "version": "0.0.1",
+  "private": true,
+  "scripts": {
+    "android": "WITH_ROZENITE=true react-native run-android",
+    "ios": "WITH_ROZENITE=true react-native run-ios",
+    "start": "WITH_ROZENITE=true react-native start",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@react-native-async-storage/async-storage": "^2.2.0",
+    "@snowplow/react-native-tracker": "^4.12.0",
+    "react": "catalog:",
+    "react-native": "0.86.3",
+    "react-native-get-random-values": "^2.1.0",
+    "react-native-safe-area-context": "^5.5.2",
+    "rozenite-snowplow-plugin": "workspace:*"
+  },
+  "devDependencies": {
+    "@babel/core": "^7.25.2",
+    "@babel/preset-env": "^7.25.3",
+    "@babel/runtime": "^7.25.0",
+    "@react-native-community/cli": "20.1.0",
+    "@react-native-community/cli-platform-android": "20.1.0",
+    "@react-native-community/cli-platform-ios": "20.1.0",
+    "@react-native/babel-preset": "0.86.3",
+    "@react-native/metro-config": "0.86.3",
+    "@rozenite/metro": "catalog:",
+    "@types/react": "catalog:"
+  },
+  "engines": {
+    "node": ">= 22.11.0"
+  }
+}

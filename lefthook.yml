@@ -1,0 +1,18 @@
+pre-commit:
+  parallel: true
+  commands:
+    lint:
+      # Same scope as `pnpm lint`.
+      glob:
+        - "packages/**/*.{js,mjs,mts,ts,tsx,jsx}"
+        - "example/src/**/*.{js,mjs,mts,ts,tsx,jsx}"
+      run: pnpm oxlint --deny-warnings --report-unused-disable-directives {staged_files}
+    format:
+      glob: "*.{js,mjs,mts,ts,tsx,jsx}"
+      run: pnpm oxfmt --write {staged_files}
+      stage_fixed: true
+
+commit-msg:
+  commands:
+    commitlint:
+      run: pnpm commitlint --edit {1}
