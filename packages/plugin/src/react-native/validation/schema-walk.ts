@@ -90,14 +90,8 @@ const EMAIL_ENDINGS = [
 	'us',
 ]
 
-// Domain endings are case-insensitive, and the library compiles patterns without the i flag.
-const anyCase = (text: string) =>
-	text
-		.split('')
-		.map((letter) => `[${letter}${letter.toUpperCase()}]`)
-		.join('')
-
-const EMAIL_ENDING_PATTERN = `\\.(?:${EMAIL_ENDINGS.map(anyCase).join('|')})$`
+// Lowercase only: nothing shows that Snowplow accepts an ending in capitals.
+const EMAIL_ENDING_PATTERN = `\\.(?:${EMAIL_ENDINGS.join('|')})$`
 
 const SINGLE_POSITIONS = new Set(['additionalItems', 'additionalProperties', 'items', 'not'])
 
@@ -145,7 +139,7 @@ const removed = (findings: Partial<Findings>): Piece => ({
 })
 
 const uncheckedPiece = (finding: string, guard: null | string): Piece =>
-	removed({ blocked: guard === null ? [] : [`${finding} is under ${guard}`], unchecked: [finding] })
+	removed({ blocked: guard === null ? [] : [`${finding}, which is under ${guard}`], unchecked: [finding] })
 
 const fromWalked = ({ email, schema, ...findings }: Walked): Piece => ({ ...findings, email, keep: true, schema })
 
@@ -182,7 +176,8 @@ const mapPiece = (key: string, map: JsonObject, at: string, guard: null | string
 	)
 
 	const blocked = badKeys.map(
-		([pattern]) => `the patternProperties key "${pattern}" at ${place(at)} cannot be compiled`
+		([pattern]) =>
+			`the patternProperties key "${pattern}" at ${place(at)}, which JavaScript cannot compile with the u flag`
 	)
 
 	const piece = fromChildren(children, (values) =>

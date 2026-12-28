@@ -24,7 +24,7 @@ const validateReady = (prepared: Ready, data: unknown): PartValidation => {
 	const { blocked, emailCheck, ignoredKeywords, schema, unchecked } = prepared
 
 	if (blocked !== null) {
-		return unverifiable(`Snowplow checks something here that the plugin cannot: ${blocked}.`, ignoredKeywords)
+		return unverifiable(`The plugin cannot check ${blocked}.`, ignoredKeywords)
 	}
 
 	const result = runValidator(schema, data)
@@ -33,17 +33,22 @@ const validateReady = (prepared: Ready, data: unknown): PartValidation => {
 		return unverifiable(result.reason, ignoredKeywords)
 	}
 
-	if (!result.valid) {
-		return { errors: toFieldErrors(result.errors, data), ignoredKeywords, state: 'invalid' }
-	}
-
 	const emailResult = emailCheck === null ? null : runValidator(emailCheck, data)
 
-	if (emailResult !== null && (emailResult.kind === 'unsupported' || !emailResult.valid)) {
+	if (emailResult?.kind === 'unsupported') {
+		return unverifiable(emailResult.reason, ignoredKeywords)
+	}
+
+	// Under not, oneOf or anyOf an uncommon ending can flip the verdict either way, so any difference counts.
+	if (emailResult !== null && emailResult.valid !== result.valid) {
 		return unverifiable(
-			'An email address ends in a domain outside the common ones, which Snowplow may reject.',
+			'An email address ends in a domain outside the common ones, and Snowplow checks the ending against its own list.',
 			ignoredKeywords
 		)
+	}
+
+	if (!result.valid) {
+		return { errors: toFieldErrors(result.errors, data), ignoredKeywords, state: 'invalid' }
 	}
 
 	if (unchecked.length > 0) {

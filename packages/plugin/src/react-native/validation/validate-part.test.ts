@@ -98,6 +98,63 @@ it.each([
 	expect(check({ properties: { email: { format: 'email', type: 'string' } } }, { email }).state).toBe(state)
 )
 
+it('matches email endings in lowercase only', () =>
+	expect(check({ format: 'email', type: 'string' }, 'A@EXAMPLE.COM').state).toBe('unverifiable'))
+
+it('is unverifiable for an uncommon email ending under not', () =>
+	expect(check({ not: { format: 'email' } }, 'qa@example.test')).toMatchObject({
+		errors: [],
+		state: 'unverifiable',
+	}))
+
+it('is unverifiable for an uncommon email ending under oneOf', () =>
+	expect(check({ oneOf: [{ format: 'email' }, { pattern: 'test$' }] }, 'qa@example.test')).toMatchObject({
+		errors: [],
+		state: 'unverifiable',
+	}))
+
+it.each(['a@example.com', 'qa@example.test'])('stays invalid for email %s beside a real error', (email) =>
+	expect(
+		check({ properties: { email: { format: 'email' }, price: { type: 'number' } } }, { email, price: '12' })
+	).toMatchObject({ errors: [{ path: '/price', received: '12', rule: 'expected number' }], state: 'invalid' })
+)
+
+it('says once why a blocked part cannot be checked', () =>
+	expect(check({ properties: { tel: { not: { format: 'phone' } } } }, { tel: 'a' }).reason).toBe(
+		'The plugin cannot check format phone at /properties/tel/not, which is under not.'
+	))
+
+it.each([
+	['oneOf', 'must match exactly one option'],
+	['anyOf', 'must match at least one option'],
+])('reports an extra property under a failing %s once', (keyword, rule) =>
+	expect(
+		check(
+			{ [keyword]: [{ additionalProperties: false, properties: { a: {} } }, { required: ['b'] }] },
+			{ a: 1, extra: 2 }
+		).errors
+	).toEqual([{ path: '', received: { a: 1, extra: 2 }, rule }])
+)
+
+it('reports a forbidden additional item', () =>
+	expect(check({ additionalItems: false, items: [{ type: 'number' }] }, [1, 2]).errors).toEqual([
+		{ path: '/1', received: 2, rule: 'not allowed by the schema' },
+	]))
+
+it('reports a failing schema dependency', () =>
+	expect(check({ dependencies: { a: { required: ['b'] } } }, { a: 1 }).errors).toEqual([
+		{ path: '/b', received: undefined, rule: 'required' },
+	]))
+
+it.each([
+	[{ exclusiveMinimum: true, minimum: 5 }, 5, 'at or below the minimum'],
+	[{ exclusiveMaximum: true, maximum: 5 }, 5, 'at or above the maximum'],
+	[{ minimum: 5 }, 4, 'below the minimum'],
+	[{ maximum: 5 }, 6, 'above the maximum'],
+])('words the limit of %o for %d as %s', (limits, value, rule) =>
+	expect(check({ properties: { a: limits } }, { a: value }).errors).toEqual([{ path: '/a', received: value, rule }])
+)
+
 it('reports a failing oneOf once', () =>
 	expect(check({ properties: { a: { oneOf: [{ type: 'string' }, { type: 'boolean' }] } } }, { a: 5 }).errors).toEqual([
 		{ path: '/a', received: 5, rule: 'must match exactly one option' },
