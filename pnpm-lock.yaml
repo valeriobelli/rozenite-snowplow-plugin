@@ -230,6 +230,9 @@ importers:
       '@cfworker/json-schema':
         specifier: 4.2.0
         version: 4.2.0
+      arktype:
+        specifier: ^3.0.11
+        version: 3.0.11
     devDependencies:
       '@rozenite/vite-plugin':
         specifier: 'catalog:'
@@ -2527,6 +2530,10 @@ packages:
   argue-cli@3.2.1:
     resolution: {integrity: sha512-h8QG03KSAympQnbZe0k5h/mnQCCkoKO9rVQ0L+F99+NNTV4vm18Lq70WwIKE0aLN3mM1EUf42l960bl6Dd0jOw==}
     engines: {node: '>=22'}
+
+  arktype@3.0.11:
+    resolution: {integrity: sha512-mkhguHJrbhTv6QOT4uJR4u/kvrSS33kpyU5ams9ZOTIQN6Nnv8OP3OjDFNjMd1PJJHsM+UYNqII0CO6t1TEknQ==}
+    hasBin: true
 
   asap@2.0.6:
     resolution: {integrity: sha512-BSHWgDSAiKs50o2Re8ppvp3seVHXSRM44cdSsT9FfNEUUZLOGWVCsiWaRPWM1Znn+mqZ1OfVZ3z3DWEzSp7hRA==}
@@ -7151,6 +7158,8 @@ snapshots:
   argparse@2.0.1: {}
 
   argue-cli@3.2.1: {}
+
+  arktype@3.0.11: {}
 
   asap@2.0.6: {}
 
