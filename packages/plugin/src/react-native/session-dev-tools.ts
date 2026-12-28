@@ -8,6 +8,7 @@ import type { SnowplowEventMap } from '../shared/protocol'
 import { connect } from './bridge-connection'
 import type { Session } from './session'
 import { guard } from './session-validation'
+import { useSnowplowAgentTools } from './use-snowplow-agent-tools'
 
 type Client = RozeniteDevToolsClient<SnowplowEventMap>
 
@@ -65,4 +66,5 @@ export const useSessionDevTools = (session: Session, channel?: Channel): void =>
 
 	useMountedAnnouncement(client)
 	useEffect(() => (client === null ? undefined : connect(client, session)), [client, session])
+	useSnowplowAgentTools(session)
 }

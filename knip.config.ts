@@ -19,8 +19,14 @@ const config: KnipConfig = {
 			project: ['src/**/*.{ts,tsx}', '*.{js,ts}'],
 		},
 		'packages/plugin': {
-			// The public entry, the file the release bundle test hands to Metro by path, and the panel Rozenite builds.
-			entry: ['react-native.ts', 'src/react-native/release-bundle-entry.ts', 'rozenite.config.ts', 'src/ui/panel.tsx'],
+			// Public entry, SDK, release-bundle fixture, and panel built by Rozenite.
+			entry: [
+				'react-native.ts',
+				'sdk.ts',
+				'src/react-native/release-bundle-entry.ts',
+				'rozenite.config.ts',
+				'src/ui/panel.tsx',
+			],
 			// The panel HTML that @rozenite/vite-plugin generates imports it.
 			ignoreDependencies: ['react-native-web'],
 			project: ['src/**/*.{ts,tsx}', '*.{ts,mts}'],

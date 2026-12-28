@@ -26,6 +26,8 @@ export interface Harness {
 	raw: (type: string, payload: unknown) => void
 	// Forgets what was received so far.
 	reset: () => void
+	// Messages the device sent for this plugin. Unmounting also unregisters the agent tools, for the agent plugin.
+	sentByDevice: () => number
 	snapshots: () => Snapshot[]
 	unmount: () => void
 	// Unmounts the first of two hosts and keeps the second.
@@ -48,6 +50,9 @@ export const settle = () =>
 const append = <T,>(entries: Map<number, T>, entry: T) => {
 	entries.set(entries.size, entry)
 }
+
+const pluginOf = (message: unknown) =>
+	typeof message === 'object' && message !== null && 'pluginId' in message ? message.pluginId : null
 
 const recording = (channel: Channel, from: Recorded['from'], log: Map<number, Recorded>): Channel => ({
 	...channel,
@@ -114,6 +119,8 @@ export const mount = async (session: Session, twice = false): Promise<Harness> =
 			changes.clear()
 			snapshots.clear()
 		},
+		sentByDevice: () =>
+			[...log.values()].filter(({ from, message }) => from === 'device' && pluginOf(message) === PLUGIN_ID).length,
 		snapshots: () => [...snapshots.values()],
 		unmount: view.unmount,
 		unmountFirst: () => view.rerender(hosts(false)),

@@ -107,6 +107,12 @@ settings:
 
 catalogs:
   default:
+    '@rozenite/agent-bridge':
+      specifier: ^2.8.1
+      version: 2.8.1
+    '@rozenite/agent-shared':
+      specifier: ^2.8.1
+      version: 2.8.1
     '@rozenite/metro':
       specifier: ^2.8.1
       version: 2.8.1
@@ -257,6 +263,12 @@ importers:
       '@cfworker/json-schema':
         specifier: 4.2.0
         version: 4.2.0
+      '@rozenite/agent-bridge':
+        specifier: 'catalog:'
+        version: 2.8.1(react@19.2.8)
+      '@rozenite/agent-shared':
+        specifier: 'catalog:'
+        version: 2.8.1
       '@rozenite/plugin-bridge':
         specifier: 'catalog:'
         version: 2.8.1(react@19.2.8)
@@ -2571,6 +2583,12 @@ packages:
     resolution: {integrity: sha512-YYcodNoko0rmfbnCZIy5m9TXIHNy1c5AxtQBANLZqvUQCVY5EmV4rZNQes15IIk/xJg9ISV0FVie4IzdWTOe8Q==}
     cpu: [x64]
     os: [win32]
+
+  '@rozenite/agent-bridge@2.8.1':
+    resolution: {integrity: sha512-dtlCilzWCTQLt5EgHN+F6C45PQguMr5C7q16YJ5y8yGOyglY6xd3fS3awE8QHhegfm8d9zBLEwHgQ9GT6DxWbg==}
+    engines: {node: '>=20'}
+    peerDependencies:
+      react: '>=17'
 
   '@rozenite/agent-sdk@2.8.1':
     resolution: {integrity: sha512-fRpWVU16Lk/OaSyFwMMCc0CYR0RBY7Qe3x4vCxxfAYvZnwJH2KhHbL+st1HrGa/nk3JcnqPodvgJvDa95N8k+Q==}
@@ -7597,6 +7615,13 @@ snapshots:
 
   '@rollup/rollup-win32-x64-msvc@4.71.1':
     optional: true
+
+  '@rozenite/agent-bridge@2.8.1(react@19.2.8)':
+    dependencies:
+      '@rozenite/agent-shared': 2.8.1
+      '@rozenite/plugin-bridge': 2.8.1(react@19.2.8)
+      react: 19.2.8
+      tslib: 2.9.1
 
   '@rozenite/agent-sdk@2.8.1':
     dependencies:

@@ -1,6 +1,7 @@
 import type { Channel, RozeniteDevToolsClient } from '@rozenite/plugin-bridge'
-import { getRozeniteDevToolsClient } from '@rozenite/plugin-bridge'
-import { connectFakePair, RozeniteChannelProvider } from '@rozenite/testing'
+// From plugin-bridge rather than @rozenite/testing, whose ESM build would bring a second plugin-bridge context.
+import { getRozeniteDevToolsClient, RozeniteChannelProvider } from '@rozenite/plugin-bridge'
+import { connectFakePair } from '@rozenite/testing'
 import { act, renderHook } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { vi } from 'vitest'

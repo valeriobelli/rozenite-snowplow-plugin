@@ -50,6 +50,7 @@ describe('the release bundle', () => {
 		expectEntryAndGuard(devModules)
 		expectEntryAndGuard(releaseModules)
 		expect(devModules.some((modulePath) => modulePath.includes('capture/event-store'))).toBe(true)
+		expect(devModules.some((modulePath) => modulePath.includes('@rozenite/agent-bridge'))).toBe(true)
 		expect(releaseModules.filter((modulePath) => DEVICE_ONLY.some((name) => modulePath.includes(name)))).toEqual([])
 	})
 })
