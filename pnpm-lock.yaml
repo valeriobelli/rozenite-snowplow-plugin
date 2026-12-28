@@ -243,6 +243,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 24.19.5
+      metro:
+        specifier: ^0.84.3
+        version: 0.84.6(supports-color@8.1.1)
       rozenite:
         specifier: 'catalog:'
         version: 2.8.1(supports-color@8.1.1)

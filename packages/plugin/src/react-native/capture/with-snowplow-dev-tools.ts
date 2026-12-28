@@ -17,7 +17,7 @@ interface TrackerPlugin {
 
 // Typed locally because a dev dependency on the React Native tracker makes pnpm hoist a second React next to the
 // example's. The example's type test (Task 10) checks this shape against the tracker's real Configuration.
-interface TrackerConfig {
+export interface TrackerConfig {
 	endpoint: string
 	namespace: string
 	onRequestFailure?: (data: RequestFailure, response?: Response) => void

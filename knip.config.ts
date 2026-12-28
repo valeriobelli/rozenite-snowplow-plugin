@@ -7,20 +7,20 @@ const config: KnipConfig = {
 		// Scripts run by hand, such as the Snowplow Micro recording.
 		'.': { entry: ['scripts/*.mjs'] },
 		example: {
-			entry: ['index.js', 'src/App.tsx'],
+			// Type tests are checked by tsc and never imported.
+			entry: ['index.js', 'src/App.tsx', 'src/*.typecheck.ts'],
 			ignoreDependencies: [
 				// @react-native/babel-preset loads these.
 				'@babel/preset-env',
 				'@babel/runtime',
-				// The tracker and its native dependencies come in with the tracker setup; the plugin is still imported by path.
-				'@react-native-async-storage/async-storage',
-				'@snowplow/react-native-tracker',
-				'react-native-get-random-values',
+				// The example imports the plugin by path.
 				'rozenite-snowplow-plugin',
 			],
 			project: ['src/**/*.{ts,tsx}', '*.{js,ts}'],
 		},
 		'packages/plugin': {
+			// The public entry, and the file the release bundle test hands to Metro by path.
+			entry: ['react-native.ts', 'src/react-native/release-bundle-entry.ts'],
 			project: ['src/**/*.{ts,tsx}', '*.{ts,mts}'],
 		},
 	},
