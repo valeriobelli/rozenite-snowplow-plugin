@@ -14,7 +14,7 @@ export type Part =
 	| { data: unknown; index: number; key: IgluKey; kind: PartKind; ok: true; uri: string }
 	| { index: number; kind: PartKind; ok: false; reason: string; uri: null | string }
 
-// Iglu's own grammar: the model starts at 1 and no number has a leading zero.
+// Same grammar as iglu-scala-core's SchemaKey.schemaUriRegex, so the panel accepts exactly the URIs the pipeline accepts.
 const IGLU_URI = /^iglu:([\w.-]{1,128})\/([\w-]{1,128})\/([\w-]{1,128})\/([1-9]\d*)-(0|[1-9]\d*)-(0|[1-9]\d*)$/u
 
 const ENVELOPE_KEYS = new Set(['data', 'schema'])
@@ -59,8 +59,12 @@ const checkPart = (kind: PartKind, index: number, value: unknown): Part => {
 		return failure(kind, index, `unexpected property "${unexpected}"`, uri)
 	}
 
-	if (uri === null) {
+	if (!Object.hasOwn(entries, 'schema')) {
 		return failure(kind, index, 'missing "schema"')
+	}
+
+	if (uri === null) {
+		return failure(kind, index, '"schema" is not a string')
 	}
 
 	const key = parseIgluUri(uri)

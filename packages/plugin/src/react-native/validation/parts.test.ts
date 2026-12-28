@@ -144,6 +144,24 @@ it('flags a part without a schema', () =>
 		uri: null,
 	}))
 
+it('flags a schema that is not a string', () =>
+	expect(extractParts(withContexts([{ data: {}, schema: 42 }]))).toContainEqual({
+		index: 0,
+		kind: 'entity',
+		ok: false,
+		reason: '"schema" is not a string',
+		uri: null,
+	}))
+
+it('runs the shape check on the event part', () => {
+	const payload = trackSelfDescribing({ data: {}, schema: CART })
+	const ue_pr = JSON.stringify({ data: { data: {}, extra: 1, schema: CART }, schema: UNSTRUCT_EVENT_SCHEMA })
+
+	expect(extractParts({ ...payload, ue_pr })).toEqual([
+		{ index: 0, kind: 'event', ok: false, reason: 'unexpected property "extra"', uri: CART },
+	])
+})
+
 it('flags a malformed Iglu URI', () => {
 	const payload = trackSelfDescribing({ data: {}, schema: 'iglu:com.acme/add_to_cart/jsonschema/1.0.0' })
 
