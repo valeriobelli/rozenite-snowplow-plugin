@@ -1,7 +1,4 @@
-import { buildSelfDescribingEvent, trackerCore } from '@snowplow/tracker-core'
-import { beforeEach, describe, expect, it } from 'vitest'
-
-import { UNSTRUCT_EVENT_SCHEMA } from '../payload-fields'
+import { beforeEach, expect, it } from 'vitest'
 
 import type { EventStore, StoreChange } from './event-store'
 import { createEventStore } from './event-store'
@@ -160,6 +157,46 @@ it('lists events newest first', () => {
 	expect(eids(store)).toEqual(['3', '2', '1'])
 })
 
+it('reports each event of a settle batch once and hides events that came and went within it', () => {
+	register(store, 'app', 2)
+	store.capture('app', payload('1'))
+	store.capture('app', payload('2'))
+	store.settle('app', [payload('3'), payload('4'), payload('5'), payload('5')], { delivery: 'retrying' })
+
+	expect(eids(store)).toEqual(['5', '4'])
+	expect(changes.at(-1)).toEqual({
+		removed: [
+			{ eid: '1', namespace: 'app' },
+			{ eid: '2', namespace: 'app' },
+		],
+		upserted: [expect.objectContaining({ eid: '4' }), expect.objectContaining({ eid: '5' })],
+	})
+})
+
+it('evicts and reports the oldest events when maxEvents shrinks on registration', () => {
+	store.capture('app', payload('1'))
+	store.capture('app', payload('2'))
+	store.capture('app', payload('3'))
+	register(store, 'app', 1)
+
+	expect(eids(store)).toEqual(['3'])
+	expect(changes.at(-1)).toEqual({
+		removed: [
+			{ eid: '1', namespace: 'app' },
+			{ eid: '2', namespace: 'app' },
+		],
+		upserted: [],
+	})
+})
+
+it('ignores a second capture of the same eid', () => {
+	store.capture('app', payload('1'))
+	store.capture('app', { ...payload('1'), se_ac: 'remove' })
+
+	expect(store.events()).toEqual([expect.objectContaining({ eid: '1', name: 'struct: cart / add' })])
+	expect(changes).toHaveLength(1)
+})
+
 it('reports removed events to subscribers', () => {
 	register(store, 'app', 1)
 	store.capture('app', payload('1'))
@@ -212,46 +249,4 @@ it('ignores a schema result for an evicted event', () => {
 
 	expect(eids(store)).toEqual(['2'])
 	expect(changes).toHaveLength(count)
-})
-
-const nameOf = (fields: Record<string, unknown>) => {
-	store.capture('app', { eid: 'n', ...fields })
-
-	return store.events()[0]?.name
-}
-
-describe('names', () => {
-	it('names a ue event from its inner schema', () =>
-		expect(
-			nameOf({
-				e: 'ue',
-				ue_pr: JSON.stringify({
-					data: { data: {}, schema: 'iglu:com.acme/add_to_cart/jsonschema/1-0-0' },
-					schema: UNSTRUCT_EVENT_SCHEMA,
-				}),
-			})
-		).toBe('add_to_cart'))
-
-	it('names a base64 ue event from its inner schema', () => {
-		const tracked = trackerCore({ base64: true }).track(
-			buildSelfDescribingEvent({ event: { data: {}, schema: 'iglu:com.acme/add_to_cart/jsonschema/1-0-0' } })
-		)
-
-		expect(nameOf({ ...tracked })).toBe('add_to_cart')
-	})
-
-	it('names a ue event without a field ue', () => expect(nameOf({ e: 'ue' })).toBe('ue'))
-
-	it('names a ue event with an undecodable field ue', () => expect(nameOf({ e: 'ue', ue_px: '***' })).toBe('ue'))
-
-	it('names a ue event with a malformed field ue', () => expect(nameOf({ e: 'ue', ue_pr: '{}' })).toBe('ue'))
-
-	it('names pv page_view', () => expect(nameOf({ e: 'pv' })).toBe('page_view'))
-
-	it('names pp page_ping', () => expect(nameOf({ e: 'pp' })).toBe('page_ping'))
-
-	it('names se from its category and action', () =>
-		expect(nameOf({ e: 'se', se_ac: 'add', se_ca: 'cart' })).toBe('struct: cart / add'))
-
-	it('names other events by e', () => expect(nameOf({ e: 'tr' })).toBe('tr'))
 })

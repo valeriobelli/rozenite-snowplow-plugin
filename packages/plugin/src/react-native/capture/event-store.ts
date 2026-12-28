@@ -78,6 +78,7 @@ const selfDescribingName = (payload: Record<string, unknown>) => {
 const text = (value: unknown) => (typeof value === 'string' ? value : '')
 
 const FIXED_NAMES = new Map([
+	['', 'unknown'],
 	['pp', 'page_ping'],
 	['pv', 'page_view'],
 ])
@@ -93,9 +94,9 @@ const eventName = (payload: Record<string, unknown>) => {
 }
 
 const eventTimestamp = (payload: Record<string, unknown>) => {
-	const timestamp = Number(payload.dtm ?? payload.stm)
+	const timestamp = [payload.dtm, payload.stm].map(Number).find((value) => Number.isFinite(value) && value > 0)
 
-	return Number.isFinite(timestamp) ? timestamp : Date.now()
+	return timestamp ?? Date.now()
 }
 
 const eidOf = (payload: Record<string, unknown>) => (typeof payload.eid === 'string' ? payload.eid : undefined)
@@ -218,18 +219,26 @@ const settle = (state: State, namespace: string, payloads: Record<string, unknow
 		return
 	}
 
-	const upserted = payloads.flatMap((payload) => settleOne(state, tracker, payload, outcome))
-	const removed = evictOverflow(state, tracker)
-	const removedEids = new Set(removed.map(({ eid }) => eid))
+	const before = new Set(tracker.buffer.keys())
+	// A Map keeps the last value set for each eid, so a payload settled twice in one batch is reported once.
+	const upserted = new Map(
+		payloads.flatMap((payload) => settleOne(state, tracker, payload, outcome)).map((event) => [event.eid, event])
+	)
+	const evicted = evictOverflow(state, tracker)
+	const evictedEids = new Set(evicted.map(({ eid }) => eid))
 
-	emit(state, { removed, upserted: upserted.filter(({ eid }) => !removedEids.has(eid)) })
+	// Subscribers never heard of an event that arrived and left within this batch.
+	emit(state, {
+		removed: evicted.filter(({ eid }) => before.has(eid)),
+		upserted: [...upserted.values()].filter(({ eid }) => !evictedEids.has(eid)),
+	})
 }
 
 const setSchemaResult = (
 	state: State,
 	namespace: string,
 	eid: string,
-	result: Pick<CapturedEvent, 'entitiesOnly' | 'parts' | 'schemaState'>
+	{ entitiesOnly, parts, schemaState }: Pick<CapturedEvent, 'entitiesOnly' | 'parts' | 'schemaState'>
 ) => {
 	const tracker = state.trackers.get(namespace)
 	const current = tracker?.buffer.get(eid)
@@ -238,12 +247,7 @@ const setSchemaResult = (
 		return
 	}
 
-	const event: CapturedEvent = {
-		...current,
-		entitiesOnly: result.entitiesOnly,
-		parts: result.parts,
-		schemaState: result.schemaState,
-	}
+	const event: CapturedEvent = { ...current, entitiesOnly, parts, schemaState }
 
 	add(state, tracker, event)
 	emit(state, { removed: [], upserted: [event] })
@@ -269,11 +273,11 @@ const subscribe = (state: State, listener: (change: StoreChange) => void) => {
 }
 
 const trackers = (state: State) =>
-	[...state.trackers.values()].map(({ buffer, config }) => ({
-		endpoint: config.endpoint,
+	[...state.trackers.values()].map(({ buffer, config: { endpoint, namespace, validation } }) => ({
+		endpoint,
 		eventCount: buffer.size,
-		namespace: config.namespace,
-		validation: config.validation,
+		namespace,
+		validation,
 	}))
 
 export const createEventStore = (): EventStore => {
