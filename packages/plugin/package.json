@@ -53,7 +53,7 @@
 	},
 	"dependencies": {
 		"@cfworker/json-schema": "4.2.0",
-		"arktype": "^3.0.11"
+		"arktype": "^2.2.10"
 	},
 	"devDependencies": {
 		"@rozenite/vite-plugin": "catalog:",
