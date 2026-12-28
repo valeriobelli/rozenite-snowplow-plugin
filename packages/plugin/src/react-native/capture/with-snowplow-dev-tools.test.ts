@@ -169,49 +169,63 @@ it('captures base64 payloads', async () => {
 	expect(store.events()[0]?.name).toBe('thing')
 })
 
+// Records exactly what the emitter hands to the wrapped callbacks, to compare identities with what the app gets.
+const recordEmitted = (wrapped: TestConfig) => {
+	const emitted: { failure: unknown[][]; success: unknown[][] } = { failure: [], success: [] }
+	const recording: TestConfig = {
+		...wrapped,
+		onRequestFailure: (failure, response) => {
+			emitted.failure.push([failure, response])
+			wrapped.onRequestFailure?.(failure, response)
+		},
+		onRequestSuccess: (batch, response) => {
+			emitted.success.push([batch, response])
+			wrapped.onRequestSuccess?.(batch, response)
+		},
+	}
+
+	return { emitted, recording }
+}
+
 it('calls the callbacks the app already had, with the same arguments', async () => {
 	const seen: unknown[][] = []
 	const onRequestSuccess = vi.fn<(batch: Record<string, unknown>[], response: Response) => void>()
 	const onRequestFailure = vi.fn<(failure: RequestFailure, response?: Response) => void>()
-	const { core } = startTracker(
-		wrap(
-			config({
-				onRequestFailure,
-				onRequestSuccess,
-				plugins: [
-					{
-						afterTrack: (payload) => {
-							seen.push([payload])
-						},
+	const settle = vi.spyOn(store, 'settle')
+	const wrapped = wrap(
+		config({
+			onRequestFailure,
+			onRequestSuccess,
+			plugins: [
+				{
+					afterTrack: (payload) => {
+						seen.push([payload])
 					},
-				],
-			})
-		)
+				},
+			],
+		})
 	)
+	const { emitted, recording } = recordEmitted(wrapped)
+	const { core } = startTracker(recording)
 
 	core.track(struct())
 
 	await vi.waitFor(() => expect(onRequestSuccess).toHaveBeenCalledTimes(1))
 
-	expect(onRequestSuccess).toHaveBeenCalledWith(
-		[expect.objectContaining({ eid: store.events()[0]?.eid })],
-		expect.objectContaining({ status: 200 })
-	)
+	expect(onRequestSuccess.mock.calls[0]?.[0]).toBe(emitted.success[0]?.[0])
+	expect(onRequestSuccess.mock.calls[0]?.[1]).toBe(emitted.success[0]?.[1])
 	expect(onRequestSuccess.mock.calls[0]?.[1]).toBeInstanceOf(Response)
+	expect(settle.mock.calls[0]?.[1]).toBe(emitted.success[0]?.[0])
 
 	status = 500
 	core.track(struct('b'))
 
 	await vi.waitFor(() => expect(onRequestFailure).toHaveBeenCalledTimes(1))
 
-	expect(onRequestFailure).toHaveBeenCalledWith(
-		expect.objectContaining({
-			events: [expect.objectContaining({ eid: store.events()[0]?.eid })],
-			status: 500,
-			willRetry: true,
-		}),
-		expect.any(Response)
-	)
+	expect(onRequestFailure.mock.calls[0]?.[0]).toBe(emitted.failure[0]?.[0])
+	expect(onRequestFailure.mock.calls[0]?.[1]).toBe(emitted.failure[0]?.[1])
+	expect(settle.mock.calls[1]?.[1]).toBe(onRequestFailure.mock.calls[0]?.[0].events)
+	expect(onRequestFailure.mock.calls[0]?.[0]).toMatchObject({ status: 500, willRetry: true })
 	expect(seen).toHaveLength(2)
 })
 
