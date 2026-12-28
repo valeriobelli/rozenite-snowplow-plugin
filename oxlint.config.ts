@@ -128,6 +128,29 @@ export default defineConfig({
 			},
 		},
 		{
+			// The panel may share the device's types, never its values: those would pull app runtime into the panel.
+			files: ['packages/plugin/src/ui/**'],
+			rules: {
+				'no-restricted-imports': [
+					'error',
+					{
+						patterns: [
+							{
+								allowTypeImports: true,
+								group: ['**/react-native/**'],
+								message: 'Panel code imports only types from device code.',
+							},
+						],
+					},
+				],
+			},
+		},
+		{
+			// Panel tests run the real device hook against the panel's; they never ship in the panel.
+			files: ['packages/plugin/src/ui/**/*.test.{ts,tsx}'],
+			rules: { 'no-restricted-imports': 'off' },
+		},
+		{
 			// Rozenite loads panels, configs and Vitest configs through their default export.
 			files: ['packages/plugin/src/ui/panel.tsx', '**/*.config.{ts,mts}', 'packages/plugin/rozenite.config.ts'],
 			rules: { 'import/no-default-export': 'off' },

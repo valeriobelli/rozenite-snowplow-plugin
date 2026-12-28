@@ -1,10 +1,12 @@
+import { normalizeUrl } from '../shared/registry-url'
+
 import type { EventStore } from './capture/event-store'
 import { createEventStore } from './capture/event-store'
 import { createWrapper } from './capture/with-snowplow-dev-tools'
 import type { RegistryClient, TestResult } from './registry/registry-client'
 import { createRegistryClient } from './registry/registry-client'
 import type { PanelConfig, RegistryList } from './registry/registry-list'
-import { createRegistryList, normalizeUrl } from './registry/registry-list'
+import { createRegistryList } from './registry/registry-list'
 import { createSchemaResolver } from './registry/schema-resolver'
 import { createValidation, followValidationFlag, guard } from './session-validation'
 
@@ -65,17 +67,18 @@ export const createSession = (deps: Deps): Session => {
 	const resolver = createSchemaResolver({ client, list })
 	const validation = createValidation({ resolver, store })
 
+	// Exposed too, so that any caller registering a tracker follows the latest validation flag.
+	const tracked = followValidationFlag(store)
+
 	store.subscribe(validation.listen)
 
 	const wrap = createWrapper({
 		onRegistries: (registries) => {
-			if (!list.addConfig(registries)) {
-				return
+			if (list.addConfig(registries)) {
+				validation.revalidate({ bypassCache: false })
 			}
-
-			validation.revalidate({ bypassCache: false })
 		},
-		store: followValidationFlag(store),
+		store: tracked,
 	})
 
 	const { notify, subscribe } = createListeners()
@@ -91,7 +94,7 @@ export const createSession = (deps: Deps): Session => {
 			}),
 		recheck: () => guard(() => validation.revalidate({ bypassCache: true })),
 		registries: () => list.views(),
-		store,
+		store: tracked,
 		subscribe,
 		testRegistry: (url) =>
 			testRegistry(list, client, url).finally(() => {

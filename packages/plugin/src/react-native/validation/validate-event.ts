@@ -12,7 +12,8 @@ export type EventValidation =
 
 type OkPart = Extract<Part, { ok: true }>
 
-const SEVERITY: PartResult['state'][] = ['invalid', 'not-found', 'unverifiable', 'checking', 'not-checked', 'valid']
+// No part is ever checking: a part result exists only once its lookup has ended.
+const SEVERITY: PartResult['state'][] = ['invalid', 'not-found', 'unverifiable', 'not-checked', 'valid']
 
 const UNEXPECTED = 'unexpected error while checking this part'
 
