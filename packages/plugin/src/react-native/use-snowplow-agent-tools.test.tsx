@@ -12,6 +12,11 @@ import { CONTEXTS_SCHEMA } from './payload-fields'
 import type { Session } from './session'
 import { createSession } from './session'
 
+// Hoisted above the imports: the hook picks the real agent tools at load only where this DevTools global exists.
+vi.hoisted(() => {
+	Reflect.set(globalThis, '__FUSEBOX_REACT_DEVTOOLS_DISPATCHER__', {})
+})
+
 const tracker = (namespace: string) => ({ endpoint: 'https://collector.test', namespace })
 
 const pageView = (eid: string) => ({ e: 'pv', eid })
@@ -106,6 +111,28 @@ it('does not repeat or skip rows when new events arrive between pages', async ()
 
 	expect(first.eids).toEqual(['app:3', 'app:2'])
 	expect(second).toEqual({ eids: ['app:1'], page: { hasMore: false, limit: 2 } })
+})
+
+it('restarts the listing when the row a cursor points at was evicted or cleared', async () => {
+	session.wrap(tracker('app'), { maxEvents: 2, validation: false })
+	;['1', '2'].forEach((eid) => session.store.capture('app', pageView(eid)))
+
+	const agent = await mountAgent(session)
+	const first = listed((await agent.call('list-events', { limit: 1 })).result)
+
+	;['3', '4'].forEach((eid) => session.store.capture('app', pageView(eid)))
+
+	const evicted = await agent.call('list-events', { cursor: first.page.nextCursor, limit: 1 })
+	const second = listed((await agent.call('list-events', { limit: 1 })).result)
+
+	session.store.clear()
+	session.store.capture('app', pageView('5'))
+
+	const cleared = await agent.call('list-events', { cursor: second.page.nextCursor, limit: 1 })
+
+	expect(first.eids).toEqual(['app:2'])
+	expect(evicted.result).toEqual({ items: [], page: { hasMore: false, limit: 1, reset: true } })
+	expect(cleared.result).toEqual({ items: [], page: { hasMore: false, limit: 1, reset: true } })
 })
 
 it('rejects a cursor from a listing with other filters', async () => {

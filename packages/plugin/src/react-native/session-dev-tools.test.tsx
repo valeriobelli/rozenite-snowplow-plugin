@@ -1,5 +1,7 @@
 // @vitest-environment happy-dom
 import type { Channel } from '@rozenite/plugin-bridge'
+import { getRozeniteDevToolsClient, RozeniteChannelProvider } from '@rozenite/plugin-bridge'
+import { connectFakePair } from '@rozenite/testing'
 import { cleanup, render } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 
@@ -52,6 +54,25 @@ it('stays silent where DevTools is missing', async () => {
 
 	await settle()
 	expect(view.container.textContent).toBe('app')
+})
+
+// This file never sets the Fusebox dispatcher global, so the hook loaded without the agent tools.
+it('registers no agent tools where the DevTools dispatcher is missing', async () => {
+	const pair = connectFakePair()
+	const agent = await getRozeniteDevToolsClient('rozenite-agent', { channel: pair.panel })
+	const registered = vi.fn<(payload: unknown) => void>()
+
+	agent.onMessage('register-tool', registered)
+
+	const view = render(
+		<RozeniteChannelProvider channel={pair.device}>
+			<Host channel={pair.device} />
+		</RozeniteChannelProvider>
+	)
+
+	await settle()
+	expect(view.container.textContent).toBe('app')
+	expect(registered).not.toHaveBeenCalled()
 })
 
 it('announces itself to the panel once connected', async () => {

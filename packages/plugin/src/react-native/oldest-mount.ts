@@ -26,7 +26,9 @@ const notify = ({ listeners }: Mounts) =>
 		listener()
 	})
 
-// True only for the oldest mounted caller per owner, and passes to the next one when it unmounts.
+// True only for the oldest mounted caller per owner, and passes to the next one when it unmounts. Known upstream limit:
+// the unmounting agent tool hooks close the channel they share with the next mount, so the next one answers only until
+// DevTools reconnects.
 export const useIsOldestMount = (owner: object): boolean => {
 	const [mount] = useState(() => Symbol('mount'))
 	const registry = mountsOf(owner)

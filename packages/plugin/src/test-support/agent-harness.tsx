@@ -1,4 +1,4 @@
-import type { RozeniteDevToolsClient } from '@rozenite/plugin-bridge'
+import type { Channel, RozeniteDevToolsClient } from '@rozenite/plugin-bridge'
 // From plugin-bridge rather than @rozenite/testing, whose ESM build would bring a second plugin-bridge context.
 import { getRozeniteDevToolsClient, RozeniteChannelProvider } from '@rozenite/plugin-bridge'
 import { connectFakePair, waitForMessage } from '@rozenite/testing'
@@ -49,11 +49,12 @@ export interface AgentHarness {
 }
 
 interface HostProps {
+	channel: Channel
 	session: Session
 }
 
-const Host = ({ session }: HostProps) => {
-	useSessionDevTools(session)
+const Host = ({ channel, session }: HostProps) => {
+	useSessionDevTools(session, channel)
 
 	return null
 }
@@ -93,9 +94,10 @@ export const mountAgent = async (session: Session, twice = false): Promise<Agent
 	})
 
 	const view = render(
+		// The agent tools take their channel from the provider, and the rest of the hook from the argument.
 		<RozeniteChannelProvider channel={pair.device}>
-			<Host session={session} />
-			{twice ? <Host session={session} /> : null}
+			<Host channel={pair.device} session={session} />
+			{twice ? <Host channel={pair.device} session={session} /> : null}
 		</RozeniteChannelProvider>
 	)
 

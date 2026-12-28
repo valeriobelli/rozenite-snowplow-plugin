@@ -8,8 +8,9 @@ export default defineConfig({
 	test: {
 		alias: {
 			// @rozenite/agent-bridge ships CommonJS, so Node gives it the CommonJS build of @rozenite/plugin-bridge while
-			// ESM imports get the ESM one. Two copies mean two React contexts, and the agent tools would not see the test's
-			// RozeniteChannelProvider. Pointing every import at the CommonJS build keeps one copy.
+			// ESM imports get the ESM one, and the agent tools would not see the test's RozeniteChannelProvider. Pointing every
+			// import at the CommonJS build keeps one copy in tests. Metro bundles both copies of plugin-bridge and
+			// agent-shared in an app, which works there because the Fusebox dispatcher keeps the last Domain per name.
 			'@rozenite/plugin-bridge': requireFromHere.resolve('@rozenite/plugin-bridge'),
 		},
 		environment: 'node',

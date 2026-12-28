@@ -59,7 +59,7 @@ const getEvent = async (session: Session, raw: unknown) => {
 }
 
 // Only the oldest mount registers, so a second mount neither answers each call twice nor unregisters the tools.
-export const useSnowplowAgentTools = (session: Session): void => {
+const useAgentTools = (session: Session): void => {
 	const enabled = useIsOldestMount(session)
 
 	useRozenitePluginAgentTool({
@@ -83,3 +83,11 @@ export const useSnowplowAgentTools = (session: Session): void => {
 		tool: snowplowToolDefinitions.listTrackers,
 	})
 }
+
+const useNoAgentTools = (_session: Session): void => undefined
+
+// Upstream's hook rethrows a setup error during render, which would reach the app, and setup fails wherever the Fusebox
+// dispatcher that carries every DevTools channel is missing, as under React Native's Jest preset. The dispatcher is
+// installed before the app's modules run, so checking once at load is enough.
+export const useSnowplowAgentTools: (session: Session) => void =
+	'__FUSEBOX_REACT_DEVTOOLS_DISPATCHER__' in globalThis ? useAgentTools : useNoAgentTools
