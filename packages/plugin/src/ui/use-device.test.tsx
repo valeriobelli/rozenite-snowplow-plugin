@@ -1,113 +1,16 @@
 // @vitest-environment happy-dom
-import type { RozeniteDevToolsClient } from '@rozenite/plugin-bridge'
-import { getRozeniteDevToolsClient } from '@rozenite/plugin-bridge'
-import { connectFakePair, RozeniteChannelProvider } from '@rozenite/testing'
-import { act, renderHook } from '@testing-library/react'
-import type { ReactNode } from 'react'
+import { act } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
-import { PLUGIN_ID } from '../shared/constants'
-import type { SnowplowEventMap } from '../shared/protocol'
-import type { CapturedEvent } from '../shared/types'
-
-import { useDevice } from './use-device'
-
-type Snapshot = SnowplowEventMap['snowplow:snapshot']
-
-type Kind = keyof SnowplowEventMap
-
-interface Received {
-	kind: Kind
-	payload: unknown
-}
-
-interface Setup {
-	device: RozeniteDevToolsClient<SnowplowEventMap>
-	// Sends without the type check, as a broken or older app could.
-	raw: (type: string, payload: unknown) => void
-	received: Received[]
-	result: { current: ReturnType<typeof useDevice> }
-	unmount: () => void
-}
-
-const event = (eid: string, overrides: Partial<CapturedEvent> = {}): CapturedEvent => ({
-	delivery: 'queued',
-	eid,
-	entitiesOnly: false,
-	name: `event ${eid}`,
-	namespace: 'app',
-	parts: [],
-	payload: {},
-	previousSession: false,
-	schemaState: 'checking',
-	timestamp: 1,
-	...overrides,
-})
-
-const TRACKER = { endpoint: 'https://collector.test', eventCount: 1, namespace: 'app', validation: true }
-
-const CONFIG_REGISTRY = {
-	keySet: false,
-	name: 'Config',
-	source: 'config' as const,
-	url: 'https://config.test',
-	warning: null,
-}
-
-const snapshot = (events: CapturedEvent[]): Snapshot => ({
-	events,
-	registries: [CONFIG_REGISTRY],
-	trackers: [TRACKER],
-	validation: true,
-})
-
-const KINDS: Kind[] = [
-	'snowplow:request-snapshot',
-	'snowplow:set-config',
-	'snowplow:clear',
-	'snowplow:recheck',
-	'snowplow:test-registry',
-]
-
-// Lets the fake channel deliver and React commit what it received.
-const flush = async (ms = 0) => {
-	await act(async () => {
-		await vi.advanceTimersByTimeAsync(ms)
-	})
-}
-
-const setup = async (): Promise<Setup> => {
-	const pair = connectFakePair()
-	const device = await getRozeniteDevToolsClient<SnowplowEventMap>(PLUGIN_ID, { channel: pair.device })
-	const received: Received[] = []
-
-	KINDS.forEach((kind) => {
-		device.onMessage(kind, (payload) => {
-			received.push({ kind, payload })
-		})
-	})
-
-	const wrapper = ({ children }: { children: ReactNode }) => (
-		// Rozenite's prop, not an ARIA role: it tells the bridge this side is the panel.
-		// oxlint-disable-next-line jsx-a11y/aria-role
-		<RozeniteChannelProvider channel={pair.panel} role="panel">
-			{children}
-		</RozeniteChannelProvider>
-	)
-	const { result, unmount } = renderHook(() => useDevice(), { wrapper })
-
-	await flush()
-
-	return {
-		device,
-		raw: (type, payload) => pair.device.send({ payload, pluginId: PLUGIN_ID, type }),
-		received,
-		result,
-		unmount,
-	}
-}
-
-const requests = (received: Received[]) => received.filter(({ kind }) => kind === 'snowplow:request-snapshot')
+import {
+	CONFIG_REGISTRY,
+	event,
+	flush,
+	mountPanel as setup,
+	requests,
+	snapshot,
+	TRACKER,
+} from '../test-support/panel-harness'
 
 beforeEach(() => {
 	vi.useFakeTimers()
@@ -128,8 +31,8 @@ it('repeats the snapshot request every 500 ms until it gets one', async () => {
 	const { device, received, result } = await setup()
 
 	expect(result.current.status).toBe('waiting')
-	expect(requests(received)).toHaveLength(1)
-	expect(requests(received)[0]?.payload).toEqual({
+	expect(requests(received())).toHaveLength(1)
+	expect(requests(received())[0]?.payload).toEqual({
 		keys: {},
 		registries: [{ name: 'Panel', url: 'https://panel.test' }],
 	})
@@ -137,7 +40,7 @@ it('repeats the snapshot request every 500 ms until it gets one', async () => {
 	await flush(500)
 	await flush(500)
 
-	expect(requests(received)).toHaveLength(3)
+	expect(requests(received())).toHaveLength(3)
 
 	device.send('snowplow:snapshot', snapshot([event('a')]))
 	await flush()
@@ -150,7 +53,7 @@ it('repeats the snapshot request every 500 ms until it gets one', async () => {
 
 	await flush(2000)
 
-	expect(requests(received)).toHaveLength(3)
+	expect(requests(received())).toHaveLength(3)
 })
 
 it('ignores malformed snapshots and keeps asking', async () => {
@@ -160,20 +63,20 @@ it('ignores malformed snapshots and keeps asking', async () => {
 	await flush(500)
 
 	expect(result.current.status).toBe('waiting')
-	expect(requests(received)).toHaveLength(2)
+	expect(requests(received())).toHaveLength(2)
 })
 
 it('asks again on plugin-mounted and replaces its contents', async () => {
-	const { device, received, result } = await setup()
+	const { device, received, reset, result } = await setup()
 
 	device.send('snowplow:snapshot', snapshot([event('old')]))
 	await flush()
-	received.length = 0
+	reset()
 
 	device.send('plugin-mounted', {})
 	await flush()
 
-	expect(requests(received)).toHaveLength(1)
+	expect(requests(received())).toHaveLength(1)
 
 	device.send('snowplow:snapshot', snapshot([event('new')]))
 	await flush()
@@ -182,7 +85,7 @@ it('asks again on plugin-mounted and replaces its contents', async () => {
 
 	await flush(1000)
 
-	expect(requests(received)).toHaveLength(1)
+	expect(requests(received())).toHaveLength(1)
 })
 
 it('sends registries and all keys in one message', async () => {
@@ -204,7 +107,7 @@ it('sends registries and all keys in one message', async () => {
 		registries: [{ name: 'Panel', url: 'https://panel.test' }],
 	}
 
-	expect(received.filter(({ kind }) => kind === 'snowplow:set-config')).toEqual([
+	expect(received().filter(({ kind }) => kind === 'snowplow:set-config')).toEqual([
 		{ kind: 'snowplow:set-config', payload: config },
 	])
 	expect(result.current.config).toEqual(config)
@@ -249,8 +152,8 @@ it('sends clear and recheck', async () => {
 	})
 	await flush()
 
-	expect(received).toEqual([
-		...requests(received),
+	expect(received()).toEqual([
+		...requests(received()),
 		{ kind: 'snowplow:clear', payload: {} },
 		{ kind: 'snowplow:recheck', payload: {} },
 	])
@@ -282,4 +185,40 @@ it('gives up on a registry test the app does not answer', async () => {
 	await flush(15_000)
 
 	await expect(answer).resolves.toEqual({ kind: 'failed', reason: 'no answer from the app' })
+})
+
+it('keeps every key when the config changes before the first snapshot', async () => {
+	const { received, result } = await setup()
+	const config = {
+		keys: { 'https://config.test': 'config-key', 'https://panel.test': 'panel-key' },
+		registries: [{ name: 'Panel', url: 'https://panel.test' }],
+	}
+
+	act(() => {
+		result.current.setConfig(config)
+	})
+	await flush()
+
+	expect(received().filter(({ kind }) => kind === 'snowplow:set-config')).toEqual([
+		{ kind: 'snowplow:set-config', payload: config },
+	])
+})
+
+it('asks for the next snapshot with the latest config', async () => {
+	const { device, received, reset, result } = await setup()
+
+	device.send('snowplow:snapshot', snapshot([]))
+	await flush()
+	act(() => {
+		result.current.setConfig({ keys: { 'https://config.test': 'new-key' }, registries: [] })
+	})
+	await flush()
+	reset()
+
+	device.send('plugin-mounted', {})
+	await flush()
+
+	expect(requests(received())).toEqual([
+		{ kind: 'snowplow:request-snapshot', payload: { keys: { 'https://config.test': 'new-key' }, registries: [] } },
+	])
 })

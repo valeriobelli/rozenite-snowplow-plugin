@@ -93,6 +93,8 @@ const listen = (client: Client, setView: ViewSetter, setAsking: (asking: boolean
 
 		setView((current) => (current === null ? null : mergeChanges(current, changes)))
 	}),
+	// The status stays 'ready' and the old events stay up: the app answers within one round trip, and the snapshot then
+	// replaces them, which avoids a blank flash on every app reload.
 	client.onMessage('plugin-mounted', () => setAsking(true)),
 ]
 
@@ -160,8 +162,12 @@ export const useDevice = (): Device => {
 	const client = useRozeniteDevToolsClient<SnowplowEventMap>({ pluginId: PLUGIN_ID })
 	const { config, latest, save } = useConfig(client)
 	const view = useSnapshot(client, latest)
-	// Keys of registries declared in the app's config survive even though the panel does not list them.
-	const setConfig = useCallback((next: PanelConfig) => save(next, configUrlsOf(view)), [save, view])
+	// Keys of registries declared in the app's config survive even though the panel does not list them. Before the
+	// first snapshot those registries are unknown, so no key that might belong to one is dropped.
+	const setConfig = useCallback(
+		(next: PanelConfig) => save(next, view === null ? Object.keys(next.keys) : configUrlsOf(view)),
+		[save, view]
+	)
 
 	return useMemo(
 		() => ({
