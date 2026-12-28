@@ -1,5 +1,6 @@
 import type { FieldError } from '../../shared/types'
 
+import { escapeToken } from './json-pointer'
 import { valueAt } from './run-validator'
 import type { RawError } from './run-validator'
 
@@ -44,8 +45,6 @@ const REQUIRED = /^Instance does not have required property "(.*)"\.$/su
 const DEPENDENCY = /^Instance has ".*" but does not have "(.*)"\.$/su
 
 const QUOTED = /"([^"]*)"/gu
-
-const escapeToken = (token: string) => token.replaceAll('~', '~0').replaceAll('/', '~1')
 
 // The library writes locations as `#` plus a URI-encoded JSON pointer.
 const pointerOf = (location: string) => decodeURIComponent(location.slice(1))

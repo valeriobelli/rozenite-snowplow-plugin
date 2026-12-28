@@ -1,3 +1,4 @@
+import { escapeToken } from './json-pointer'
 import { isJsonObject } from './run-validator'
 import type { JsonObject } from './run-validator'
 
@@ -125,8 +126,6 @@ const compiles = (source: string): boolean => {
 		return false
 	}
 }
-
-const escapeToken = (token: string) => token.replaceAll('~', '~0').replaceAll('/', '~1')
 
 const place = (at: string) => (at === '' ? 'the root' : at)
 

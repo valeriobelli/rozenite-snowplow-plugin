@@ -1,6 +1,8 @@
 import { validate } from '@cfworker/json-schema'
 import type { OutputUnit } from '@cfworker/json-schema'
 
+import { unescapeToken } from './json-pointer'
+
 export type JsonObject = Record<string, unknown>
 
 export interface RawError {
@@ -77,8 +79,6 @@ const childAt = (node: unknown, token: string): unknown => {
 
 	return isJsonObject(node) && Object.hasOwn(node, token) ? node[token] : undefined
 }
-
-const unescapeToken = (token: string) => token.replaceAll('~1', '/').replaceAll('~0', '~')
 
 export const valueAt = (root: unknown, pointer: string): unknown =>
 	pointer
