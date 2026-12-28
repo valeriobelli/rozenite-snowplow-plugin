@@ -1,6 +1,9 @@
-import { ScrollView, StyleSheet, Text } from 'react-native'
+import { Button, ScrollView, StyleSheet, Text } from 'react-native'
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context'
 
+import { useSnowplowDevTools } from '../../packages/plugin/react-native'
+
+import { trackLinkClick } from './tracker'
 import { VALIDATOR_CASES } from './validator-cases'
 
 const styles = StyleSheet.create({
@@ -17,19 +20,26 @@ const runCase = (passes: () => boolean) => {
 	}
 }
 
+const onTrackValid = () => void trackLinkClick()
+
 const results = VALIDATOR_CASES.map(({ name, passes }) => ({ name, passed: runCase(passes) }))
 
-export const App = () => (
-	<SafeAreaProvider>
-		<SafeAreaView style={styles.container}>
-			<ScrollView contentContainerStyle={styles.content}>
-				<Text style={styles.title}>Validator spike</Text>
-				{results.map(({ name, passed }) => (
-					<Text key={name}>
-						{passed ? 'PASS' : 'FAIL'} {name}
-					</Text>
-				))}
-			</ScrollView>
-		</SafeAreaView>
-	</SafeAreaProvider>
-)
+export const App = () => {
+	useSnowplowDevTools()
+
+	return (
+		<SafeAreaProvider>
+			<SafeAreaView style={styles.container}>
+				<ScrollView contentContainerStyle={styles.content}>
+					<Button onPress={onTrackValid} testID="track-valid-event" title="Track a valid event" />
+					<Text style={styles.title}>Validator spike</Text>
+					{results.map(({ name, passed }) => (
+						<Text key={name}>
+							{passed ? 'PASS' : 'FAIL'} {name}
+						</Text>
+					))}
+				</ScrollView>
+			</SafeAreaView>
+		</SafeAreaProvider>
+	)
+}

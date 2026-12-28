@@ -4,8 +4,8 @@ const config: KnipConfig = {
 	// Types such as RawError are exported as part of a module's contract and used by its other exports.
 	ignoreExportsUsedInFile: { interface: true, type: true },
 	workspaces: {
-		// Scripts run by hand, such as the Snowplow Micro recording.
-		'.': { entry: ['scripts/*.mjs'] },
+		// Scripts run by hand, such as the Snowplow Micro recording, and the end-to-end config and tests e2e loads.
+		'.': { entry: ['scripts/*.mjs', 'e2e/e2e.config.ts', 'e2e/tests/**/*.e2e.ts'] },
 		example: {
 			// Type tests are checked by tsc and never imported.
 			entry: ['index.js', 'src/App.tsx', 'src/*.typecheck.ts'],
