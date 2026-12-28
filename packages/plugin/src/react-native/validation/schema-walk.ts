@@ -204,6 +204,7 @@ const childPiece = (key: string, value: unknown, at: string, guard: null | strin
 		return uncheckedPiece(`pattern at ${place(at)}`, guard)
 	}
 
+	// Snowplow, like the library, ignores keywords beside $ref in draft 4 — fidelity case ref-sibling-*.
 	if (key === '$ref') {
 		return kept(value, { ...NONE, hasRef: typeof value === 'string' })
 	}
