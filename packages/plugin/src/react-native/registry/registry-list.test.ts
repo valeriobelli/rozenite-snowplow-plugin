@@ -47,7 +47,7 @@ it('keeps the first of two equal URLs, ignoring a trailing slash', () => {
 
 	expect(list.all().map(({ name, source }) => ({ name, source }))).toEqual([
 		{ name: 'Panel', source: 'panel' },
-		{ name: 'Central copy', source: 'panel' },
+		{ name: 'Central copy', source: 'central' },
 	])
 })
 
@@ -67,11 +67,18 @@ it('matches a key to its URL only', () => {
 	])
 })
 
-it('reports a change only when the config adds a registry', () => {
+it('reports a change only when the config adds a registry not yet in its config list', () => {
 	expect(list.addConfig([{ name: 'A', url: 'https://a.test' }])).toBe(true)
 	expect(list.addConfig([{ name: 'A', url: 'https://a.test/' }])).toBe(false)
 	expect(list.addConfig([])).toBe(false)
 	expect(urls()).toEqual(['https://a.test', IGLU_CENTRAL_URL])
+})
+
+it('treats a whitespace key as no key', () => {
+	list.setPanelConfig({ keys: { 'https://a.test': '  ' }, registries: [{ name: 'A', url: 'https://a.test' }] })
+
+	expect(list.all()[0]?.key).toBeNull()
+	expect(list.views()[0]?.keySet).toBe(false)
 })
 
 it('reports no change for the same panel config', () => {

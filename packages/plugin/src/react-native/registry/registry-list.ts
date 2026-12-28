@@ -12,7 +12,7 @@ export interface Registry {
 	url: string
 }
 
-export interface RegistryView {
+interface RegistryView {
 	keySet: boolean
 	name: string
 	source: Registry['source']
@@ -54,18 +54,14 @@ const normalizeEntry = ({ name, url }: RegistryEntry): RegistryEntry => ({ name,
 const normalizePanel = (config: PanelConfig): Panel => {
 	// The first spelling of a URL wins, as it does for registries.
 	const keys = Object.entries(config.keys)
-		.filter(([, key]) => key !== '')
+		.filter(([, key]) => key.trim() !== '')
 		.map(([url, key]): [string, string] => [normalizeUrl(url), key])
 		.filter(([url], index, entries) => entries.findIndex(([other]) => other === url) === index)
 
 	return { keys: new Map(keys), registries: config.registries.map(normalizeEntry) }
 }
 
-const keyEntries = (keys: Map<string, string>) => {
-	const entries = [...keys.entries()]
-
-	return [...entries].sort(([a], [b]) => a.localeCompare(b))
-}
+const keyEntries = (keys: Map<string, string>) => [...keys.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
 
 const samePanel = (a: Panel, b: Panel) =>
 	JSON.stringify([a.registries, keyEntries(a.keys)]) === JSON.stringify([b.registries, keyEntries(b.keys)])
@@ -75,6 +71,7 @@ const EMPTY_PANEL: Panel = { keys: new Map(), registries: [] }
 interface State {
 	// Insertion order is wrap order, and a known URL is never set again, so the first name wins.
 	config: Map<string, RegistryEntry>
+	// A Map holds the one replaceable panel config, because state cannot use let.
 	panel: Map<'current', Panel>
 	redirected: Set<string>
 }
@@ -91,18 +88,23 @@ const listAll = (state: State): Registry[] => {
 
 	return sourced
 		.filter(({ url }, index) => sourced.findIndex((other) => other.url === url) === index)
-		.map((entry) => ({ ...entry, key: keys.get(entry.url) ?? null }))
+		.map((entry) => ({
+			...entry,
+			key: keys.get(entry.url) ?? null,
+			// Later code decides whether only Iglu Central is configured from source, so its URL must keep that source
+			// whoever listed it, or private vendor names could be sent there.
+			source: entry.url === IGLU_CENTRAL_URL ? ('central' as const) : entry.source,
+		}))
 }
 
 const addConfigTo = (state: State, registries: RegistryEntry[]) => {
-	const added = registries.map(normalizeEntry).filter((entry) => {
-		if (state.config.has(entry.url)) {
-			return false
-		}
+	const entries = registries.map(normalizeEntry)
+	const added = entries.filter(
+		({ url }, index) => !state.config.has(url) && entries.findIndex((other) => other.url === url) === index
+	)
 
+	added.forEach((entry) => {
 		state.config.set(entry.url, entry)
-
-		return true
 	})
 
 	return added.length > 0
