@@ -1,6 +1,8 @@
 import type { CapturedEvent } from '../../shared/types'
 import { readEvent } from '../payload-fields'
 
+import { notifyAll } from './notify'
+
 export interface Outcome {
 	delivery: 'delivered' | 'failed' | 'retrying'
 	message?: string
@@ -132,9 +134,7 @@ const emit = (state: State, change: StoreChange) => {
 		return
 	}
 
-	state.listeners.forEach((listener) => {
-		listener(change)
-	})
+	notifyAll(state.listeners, change)
 }
 
 const remove = (state: State, tracker: Tracker, eids: string[]): EventKey[] =>

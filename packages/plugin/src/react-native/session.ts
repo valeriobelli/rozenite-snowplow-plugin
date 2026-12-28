@@ -45,6 +45,9 @@ export const createSession = (deps: Deps): Session => {
 	const resolver = createSchemaResolver({ client, list })
 	const validation = createValidation({ resolver, store })
 
+	// Exposed too, so that any caller registering a tracker follows the latest validation flag.
+	const tracked = followValidationFlag(store)
+
 	store.subscribe(validation.listen)
 
 	const wrap = createWrapper({
@@ -55,7 +58,7 @@ export const createSession = (deps: Deps): Session => {
 
 			validation.revalidate({ bypassCache: false })
 		},
-		store: followValidationFlag(store),
+		store: tracked,
 	})
 
 	return {
@@ -69,7 +72,7 @@ export const createSession = (deps: Deps): Session => {
 			}),
 		recheck: () => guard(() => validation.revalidate({ bypassCache: true })),
 		registries: () => list.views(),
-		store,
+		store: tracked,
 		testRegistry: (url) => testRegistry(list, client, url),
 		wrap,
 	}

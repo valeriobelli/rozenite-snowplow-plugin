@@ -126,3 +126,37 @@ it('follows the latest validation flag when a namespace is registered again', as
 	expect(stateOf(session, '1')).toBeNull()
 	expect(session.store.events()[0]?.parts).toEqual([])
 })
+
+it('follows the latest validation flag when the store registers a namespace directly', () => {
+	session.store.registerTracker({
+		endpoint: 'https://collector.test',
+		maxEvents: 10,
+		namespace: 'app',
+		validation: false,
+	})
+	session.store.capture('app', selfDescribing('1', 'open', { value: 'x' }))
+	session.store.registerTracker({
+		endpoint: 'https://collector.test',
+		maxEvents: 10,
+		namespace: 'app',
+		validation: true,
+	})
+
+	expect(stateOf(session, '1')).toBe('checking')
+})
+
+it('moves every event to checking on recheck even when a subscriber throws', async () => {
+	session.wrap(tracker('app'), { registries: acme })
+	session.applyPanelConfig(keyed)
+	session.store.capture('app', selfDescribing('1', 'click', { value: 'x' }))
+	session.store.capture('app', selfDescribing('2', 'click', { value: 'x' }))
+	await vi.waitFor(() => expect(session.store.events().map((event) => event.schemaState)).toEqual(['valid', 'valid']))
+
+	session.store.subscribe(() => {
+		throw new Error('boom')
+	})
+	session.recheck()
+
+	expect(session.store.events().map((event) => event.schemaState)).toEqual(['checking', 'checking'])
+	await vi.waitFor(() => expect(session.store.events().map((event) => event.schemaState)).toEqual(['valid', 'valid']))
+})

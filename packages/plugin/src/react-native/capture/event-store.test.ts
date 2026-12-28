@@ -250,3 +250,17 @@ it('ignores a schema result for an evicted event', () => {
 	expect(eids(store)).toEqual(['2'])
 	expect(changes).toHaveLength(count)
 })
+
+it('keeps notifying the other subscribers when one throws', () => {
+	const seen: string[] = []
+
+	store.subscribe(() => {
+		throw new Error('boom')
+	})
+	store.subscribe((change) => {
+		seen.push(...change.upserted.map((event) => event.eid))
+	})
+
+	expect(() => store.capture('app', payload('1'))).not.toThrow()
+	expect(seen).toEqual(['1'])
+})
