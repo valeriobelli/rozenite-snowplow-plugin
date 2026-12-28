@@ -41,7 +41,7 @@ const TIMEOUT_MS = 5000
 
 const SelfDescribing = type({ self: { format: 'string', name: 'string', vendor: 'string', version: 'string' } })
 
-const ServerMeta = type({ authInfo: { key: 'string[]', schema: 'string | null' } })
+const ServerMeta = type({ authInfo: { schema: 'string | null' } })
 
 const ORIGIN = /^[a-z][\d+.a-z-]*:\/\/[^/?#]*/iu
 
@@ -62,12 +62,19 @@ const endedElsewhere = (registry: Registry, response: Response) =>
 
 const failed = (reason: string): Failure => ({ kind: 'failed', reason })
 
+// A function, so TypeScript does not keep the narrowing from the first check: the signal can abort while awaiting.
+const isAborted = (signal?: AbortSignal) => signal?.aborted === true
+
 const send = async (
 	fetchImpl: typeof fetch,
 	registry: Registry,
 	path: string,
 	options: SendOptions
 ): Promise<Reply> => {
+	if (isAborted(options.signal)) {
+		return failed('cancelled')
+	}
+
 	const controller = new AbortController()
 	const cancel = () => {
 		controller.abort()
@@ -76,10 +83,6 @@ const send = async (
 
 	// AbortSignal.any is not in every Hermes version, so the caller's signal is forwarded by hand.
 	options.signal?.addEventListener('abort', cancel)
-
-	if (options.signal?.aborted === true) {
-		cancel()
-	}
 
 	try {
 		const response = await fetchImpl(`${registry.url}${path}`, {
@@ -98,7 +101,7 @@ const send = async (
 
 		return { kind: 'body', text: await response.text() }
 	} catch {
-		if (options.signal?.aborted === true) {
+		if (isAborted(options.signal)) {
 			return failed('cancelled')
 		}
 
@@ -172,9 +175,8 @@ const readServerMeta = (text: string): TestResult => {
 		return { kind: 'untestable' }
 	}
 
-	const { key, schema } = meta.authInfo
-
-	return schema !== null || key.length > 0 ? { kind: 'ok' } : { kind: 'rejected' }
+	// Reading private schemas needs a schema permission; key permissions alone do not grant it.
+	return meta.authInfo.schema === null ? { kind: 'rejected' } : { kind: 'ok' }
 }
 
 const testWith = async (fetchImpl: typeof fetch, registry: Registry): Promise<TestResult> => {

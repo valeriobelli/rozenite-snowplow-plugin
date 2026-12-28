@@ -69,8 +69,9 @@ const createGeneration = (bypassCache: boolean): Generation => ({
 
 const ask = async (deps: Deps, generation: Generation, registry: Registry, key: IgluKey): Promise<Answer> => {
 	const { signal } = generation.controller
-	const answer = await deps.client
-		.fetchSchema(registry, key, { bypassCache: generation.bypassCache, signal })
+	// Wrapped so that a client throwing synchronously still ends as an answer.
+	const answer = await Promise.resolve()
+		.then(() => deps.client.fetchSchema(registry, key, { bypassCache: generation.bypassCache, signal }))
 		.catch((): Answer => ({ kind: 'failed', reason: 'unexpected error' }))
 
 	// After a reset the key may have changed, and the warning is about the key in use.
@@ -89,15 +90,17 @@ const fetchOnce = (deps: Deps, generation: Generation, registry: Registry, key: 
 		return Promise.resolve(known)
 	}
 
-	const request = ask(deps, generation, registry, key).then((answer) => {
-		generation.inflight.delete(id)
+	const request = ask(deps, generation, registry, key)
+		.then((answer) => {
+			if (answer.kind !== 'failed') {
+				generation.cache.set(id, answer)
+			}
 
-		if (answer.kind !== 'failed') {
-			generation.cache.set(id, answer)
-		}
-
-		return answer
-	})
+			return answer
+		})
+		.finally(() => {
+			generation.inflight.delete(id)
+		})
 
 	generation.inflight.set(id, request)
 
@@ -119,8 +122,13 @@ const lookup = async (deps: Deps, generation: Generation, registry: Registry, ke
 
 	const version = parseVersion(superseding)
 
+	if (typeof superseding !== 'string') {
+		return { kind: 'failed', reason: 'superseded by a value that is not a version' }
+	}
+
 	if (version === null || !isGreater(version, key.version)) {
-		return { kind: 'failed', reason: `superseded by an invalid version ${JSON.stringify(superseding)}` }
+		// The value comes from the registry, so a long one is cut before it reaches the panel.
+		return { kind: 'failed', reason: `superseded by an invalid version "${superseding.slice(0, 40)}"` }
 	}
 
 	const newer = await fetchOnce(deps, generation, registry, { ...key, version })

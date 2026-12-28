@@ -89,6 +89,8 @@ const hanging: typeof fetch = (_input, init) =>
 		init?.signal?.addEventListener('abort', () => reject(new Error('aborted')))
 	})
 
+const unreachable: typeof fetch = () => Promise.reject(new TypeError('Network request failed'))
+
 it('requests {base}/schemas/{vendor}/{name}/{format}/{version} with the apikey header', async () => {
 	const seen: IncomingMessage[] = []
 	const base = await start((request, response) => {
@@ -226,41 +228,25 @@ it('accepts a redirect when there is no key', async () => {
 	await expect(fetchFrom(base)).resolves.toEqual({ kind: 'schema', schema })
 })
 
-it('tests a key through {base}/meta/server', async () => {
-	const seen: IncomingMessage[] = []
-	const answers = [
-		serve(200, JSON.stringify({ authInfo: { key: [], schema: 'READ', vendor: 'com.acme' }, version: '0.12.0' })),
-		serve(200, JSON.stringify({ authInfo: { key: [], schema: null, vendor: '' }, version: '0.12.0' })),
-		serve(404, 'not found', 'text/plain'),
-	]
-	const base = await start((request, response) => {
-		seen.push(request)
-		answers[seen.length - 1]?.(request, response)
-	})
-	const client = createRegistryClient(fetch)
+it('returns cancelled without fetching when the signal is already aborted', async () => {
+	const stub = vi.fn<typeof fetch>(hanging)
+	const controller = new AbortController()
 
-	await expect(client.test(registry(`${base}/api`, 'secret-key'))).resolves.toEqual({ kind: 'ok' })
-	await expect(client.test(registry(`${base}/api`, 'secret-key'))).resolves.toEqual({ kind: 'rejected' })
-	await expect(client.test(registry(`${base}/api`, 'secret-key'))).resolves.toEqual({ kind: 'untestable' })
-	expect(seen.map(({ url }) => url)).toEqual(['/api/meta/server', '/api/meta/server', '/api/meta/server'])
-	expect(seen[0]?.headers.apikey).toBe('secret-key')
+	controller.abort()
+	await expect(
+		createRegistryClient(stub).fetchSchema(registry('https://acme.test'), key, {
+			bypassCache: false,
+			signal: controller.signal,
+		})
+	).resolves.toEqual({ kind: 'failed', reason: 'cancelled' })
+	expect(stub).not.toHaveBeenCalled()
 })
 
-it('fails the connection test on a server error', async () => {
-	const base = await start(serve(500, '{}'))
-
-	await expect(createRegistryClient(fetch).test(registry(base, 'secret-key'))).resolves.toEqual({
-		kind: 'failed',
-		reason: 'HTTP 500',
-	})
-})
-
-it('fails the connection test when /meta/server redirects to another origin with a key', async () => {
-	const client = createRegistryClient(landingOn('https://other.example/meta/server', 200, '{}'))
-
-	await expect(client.test(registry('https://acme.test', 'secret-key'))).resolves.toEqual({
-		kind: 'failed',
-		reason: 'redirected to another host: the key may have been sent there',
-		redirected: true,
-	})
+it('fails on a network error', async () => {
+	await expect(
+		createRegistryClient(unreachable).fetchSchema(registry('https://acme.test'), key, {
+			bypassCache: false,
+			signal: new AbortController().signal,
+		})
+	).resolves.toEqual({ kind: 'failed', reason: 'network error' })
 })

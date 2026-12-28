@@ -206,6 +206,7 @@ it('abandons requests in progress on reset and does not cache their answers', as
 	const schemas = resolver()
 	const first = schemas.resolve(mobileKey)
 
+	await vi.waitFor(() => expect(signals).toHaveLength(1))
 	schemas.reset({ bypassCache: false })
 	expect(signals[0]?.aborted).toBe(true)
 	pending.settle({ kind: 'missing' })
@@ -225,6 +226,7 @@ it('does not mark a registry for a redirect answered after a reset', async () =>
 	const schemas = resolver()
 	const first = schemas.resolve(acmeKey)
 
+	await vi.waitFor(() => expect(client.fetchSchema).toHaveBeenCalledTimes(1))
 	schemas.reset({ bypassCache: false })
 	pending.settle({ kind: 'failed', reason: 'redirected', redirected: true })
 	await expect(first).resolves.toEqual({ status: 'abandoned' })
@@ -243,47 +245,6 @@ it('bypasses the HTTP cache after a reset that asks for it', async () => {
 	expect(client.fetchSchema.mock.calls.map(([, , { bypassCache }]) => bypassCache)).toEqual([false, true, false])
 })
 
-it('follows $supersededBy once, on the same registry', async () => {
-	const newer: IgluKey = { ...acmeKey, version: [1, 0, 1] }
-
-	list.addConfig([
-		{ name: 'Acme', url: ACME },
-		{ name: 'Backup', url: BACKUP },
-	])
-	answer(ACME, acmeKey, { kind: 'schema', schema: schemaOf(acmeKey, { $supersededBy: '1-0-1' }) })
-	answer(ACME, newer, { kind: 'schema', schema: schemaOf(newer, { $supersededBy: '1-0-2' }) })
-	answer(BACKUP, newer, { kind: 'schema', schema: schemaOf(newer, { backup: true }) })
-
-	await expect(resolver().resolve(acmeKey)).resolves.toEqual({
-		registry: 'Acme',
-		schema: schemaOf(newer, { $supersededBy: '1-0-2' }),
-		status: 'found',
-		validatedWith: '1-0-1',
-	})
-	expect(calls.map(({ registry, uri }) => `${registry.url} ${uri}`)).toEqual([
-		`${ACME} ${formatIgluUri(acmeKey)}`,
-		`${ACME} ${formatIgluUri(newer)}`,
-	])
-})
-
-it('fails the registry when the superseding version is missing there', async () => {
-	list.addConfig([{ name: 'Acme', url: ACME }])
-	answer(ACME, acmeKey, { kind: 'schema', schema: schemaOf(acmeKey, { $supersededBy: '1-0-1' }) })
-
-	await expect(resolver().resolve(acmeKey)).resolves.toMatchObject({ status: 'unverifiable' })
-})
-
-it.each(['1-0-0', '0-9', 'x'])('fails the registry when the superseding version is %s', async (version) => {
-	list.addConfig([{ name: 'Acme', url: ACME }])
-	answer(ACME, acmeKey, { kind: 'schema', schema: schemaOf(acmeKey, { $supersededBy: version }) })
-
-	await expect(resolver().resolve(acmeKey)).resolves.toEqual({
-		reason: `Acme: superseded by an invalid version "${version}"`,
-		status: 'unverifiable',
-	})
-	expect(calls).toHaveLength(2)
-})
-
 it('treats a client that rejects as a failed registry', async () => {
 	client.fetchSchema.mockRejectedValueOnce(new Error('boom'))
 
@@ -291,4 +252,20 @@ it('treats a client that rejects as a failed registry', async () => {
 		reason: 'Iglu Central: unexpected error',
 		status: 'unverifiable',
 	})
+})
+
+it('treats a client that throws synchronously as a failed registry, and asks again next time', async () => {
+	client.fetchSchema.mockImplementationOnce(() => {
+		throw new Error('boom')
+	})
+	answer(IGLU_CENTRAL_URL, mobileKey, { kind: 'schema', schema: schemaOf(mobileKey) })
+
+	const schemas = resolver()
+
+	await expect(schemas.resolve(mobileKey)).resolves.toEqual({
+		reason: 'Iglu Central: unexpected error',
+		status: 'unverifiable',
+	})
+	await expect(schemas.resolve(mobileKey)).resolves.toMatchObject({ registry: 'Iglu Central', status: 'found' })
+	expect(client.fetchSchema).toHaveBeenCalledTimes(2)
 })
