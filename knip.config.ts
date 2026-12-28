@@ -4,6 +4,8 @@ const config: KnipConfig = {
 	// Types such as RawError are exported as part of a module's contract and used by its other exports.
 	ignoreExportsUsedInFile: { interface: true, type: true },
 	workspaces: {
+		// Scripts run by hand, such as the Snowplow Micro recording.
+		'.': { entry: ['scripts/*.mjs'] },
 		example: {
 			entry: ['index.js', 'src/App.tsx'],
 			ignoreDependencies: [
