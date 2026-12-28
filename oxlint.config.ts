@@ -44,6 +44,8 @@ export default defineConfig({
 		'functional/readonly-type': ['error', 'generic'],
 		'import/no-cycle': 'error',
 		'import/no-default-export': 'error',
+		// Panels load their styles by importing the stylesheet for its side effect.
+		'import/no-unassigned-import': ['error', { allow: ['**/*.css'] }],
 		'perfectionist/sort-interfaces': 'error',
 		'perfectionist/sort-object-types': 'error',
 		'perfectionist/sort-objects': 'error',

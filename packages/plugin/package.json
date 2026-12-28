@@ -22,7 +22,6 @@
 	},
 	"files": [
 		"dist",
-		"sdk.ts",
 		"src/shared",
 		"!src/shared/**/*.test.ts"
 	],
@@ -35,11 +34,7 @@
 			"import": "./dist/react-native/react-native.js",
 			"require": "./dist/react-native/cjs/react-native.js"
 		},
-		"./package.json": "./package.json",
-		"./sdk": {
-			"types": "./dist/sdk/sdk.d.ts",
-			"default": "./dist/sdk/sdk.js"
-		}
+		"./package.json": "./package.json"
 	},
 	"publishConfig": {
 		"access": "public",
@@ -58,6 +53,7 @@
 	},
 	"devDependencies": {
 		"@rozenite/testing": "catalog:",
+		"@rozenite/ui": "catalog:",
 		"@rozenite/vite-plugin": "catalog:",
 		"@snowplow/tracker-core": "^4.12.0",
 		"@testing-library/dom": "^10.4.0",
@@ -68,6 +64,7 @@
 		"metro": "^0.84.3",
 		"react": "catalog:",
 		"react-dom": "catalog:",
+		"react-native-web": "^0.21.4",
 		"rozenite": "catalog:",
 		"vite": "^7.3.1",
 		"vitest": "^5.1.2"

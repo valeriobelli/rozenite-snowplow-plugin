@@ -16,6 +16,7 @@ catalog:
   '@rozenite/metro': '^2.8.1'
   '@rozenite/plugin-bridge': '^2.8.1'
   '@rozenite/testing': '^2.8.1'
+  '@rozenite/ui': '^2.8.1'
   '@rozenite/vite-plugin': '^2.8.1'
 
 minimumReleaseAgeExclude:
