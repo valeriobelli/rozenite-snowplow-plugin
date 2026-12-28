@@ -284,8 +284,7 @@ it('stops sending after unmount', async () => {
 	session.wrap(tracker('app'), { validation: false })
 
 	const harness = await mount(session)
-	const sentByDevice = () => harness.log().filter(({ from }) => from === 'device').length
-	const before = sentByDevice()
+	const before = harness.sentByDevice()
 
 	session.store.capture('app', event('1'))
 	harness.unmount()
@@ -293,5 +292,5 @@ it('stops sending after unmount', async () => {
 	session.wrap(tracker('web'), { registries: [{ name: 'Acme', url: ACME }] })
 	await settle()
 
-	expect(sentByDevice()).toBe(before)
+	expect(harness.sentByDevice()).toBe(before)
 })

@@ -19,8 +19,8 @@ const config: KnipConfig = {
 			project: ['src/**/*.{ts,tsx}', '*.{js,ts}'],
 		},
 		'packages/plugin': {
-			// The public entry, and the file the release bundle test hands to Metro by path.
-			entry: ['react-native.ts', 'src/react-native/release-bundle-entry.ts'],
+			// The public entry, the agent SDK entry, and the file the release bundle test hands to Metro by path.
+			entry: ['react-native.ts', 'sdk.ts', 'src/react-native/release-bundle-entry.ts'],
 			project: ['src/**/*.{ts,tsx}', '*.{ts,mts}'],
 		},
 	},

@@ -53,6 +53,8 @@
 	},
 	"dependencies": {
 		"@cfworker/json-schema": "4.2.0",
+		"@rozenite/agent-bridge": "catalog:",
+		"@rozenite/agent-shared": "catalog:",
 		"@rozenite/plugin-bridge": "catalog:",
 		"arktype": "^2.2.10"
 	},

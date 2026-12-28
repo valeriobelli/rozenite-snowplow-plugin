@@ -1,6 +1,7 @@
 import type { Channel, RozeniteDevToolsClient } from '@rozenite/plugin-bridge'
-import { getRozeniteDevToolsClient } from '@rozenite/plugin-bridge'
-import { connectFakePair, RozeniteChannelProvider, waitForMessage } from '@rozenite/testing'
+// From plugin-bridge rather than @rozenite/testing, whose ESM build would bring a second plugin-bridge context.
+import { getRozeniteDevToolsClient, RozeniteChannelProvider } from '@rozenite/plugin-bridge'
+import { connectFakePair, waitForMessage } from '@rozenite/testing'
 import { render } from '@testing-library/react'
 
 import type { Session } from '../react-native/session'
@@ -26,6 +27,8 @@ export interface Harness {
 	raw: (type: string, payload: unknown) => void
 	// Forgets what was received so far.
 	reset: () => void
+	// Messages the device sent for this plugin. Unmounting also unregisters the agent tools, for the agent plugin.
+	sentByDevice: () => number
 	snapshots: () => Snapshot[]
 	unmount: () => void
 }
@@ -45,6 +48,9 @@ export const settle = () =>
 const append = <T,>(entries: Map<number, T>, entry: T) => {
 	entries.set(entries.size, entry)
 }
+
+const pluginOf = (message: unknown) =>
+	typeof message === 'object' && message !== null && 'pluginId' in message ? message.pluginId : null
 
 const recording = (channel: Channel, from: Recorded['from'], log: Map<number, Recorded>): Channel => ({
 	...channel,
@@ -110,6 +116,8 @@ export const mount = async (session: Session, twice = false): Promise<Harness> =
 			changes.clear()
 			snapshots.clear()
 		},
+		sentByDevice: () =>
+			[...log.values()].filter(({ from, message }) => from === 'device' && pluginOf(message) === PLUGIN_ID).length,
 		snapshots: () => [...snapshots.values()],
 		unmount: view.unmount,
 	}
