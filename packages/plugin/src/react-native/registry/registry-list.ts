@@ -1,4 +1,5 @@
 import { IGLU_CENTRAL_URL } from '../../shared/constants'
+import { normalizeUrl } from '../../shared/registry-url'
 
 export interface PanelConfig {
 	keys: Record<string, string>
@@ -44,10 +45,6 @@ interface Panel {
 const CENTRAL: RegistryEntry = { name: 'Iglu Central', url: IGLU_CENTRAL_URL }
 
 const REDIRECT_WARNING = 'redirected to another host: the key may have been sent there'
-
-const TRAILING_SLASHES = /\/+$/u
-
-export const normalizeUrl = (url: string): string => url.trim().replace(TRAILING_SLASHES, '')
 
 const normalizeEntry = ({ name, url }: RegistryEntry): RegistryEntry => ({ name, url: normalizeUrl(url) })
 

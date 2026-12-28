@@ -3,7 +3,7 @@ import { beforeEach, expect, it } from 'vitest'
 import { IGLU_CENTRAL_URL } from '../../shared/constants'
 
 import type { PanelConfig, RegistryList } from './registry-list'
-import { createRegistryList, normalizeUrl } from './registry-list'
+import { createRegistryList } from './registry-list'
 
 const REDIRECT_WARNING = 'redirected to another host: the key may have been sent there'
 
@@ -50,8 +50,6 @@ it('keeps the first of two equal URLs, ignoring a trailing slash', () => {
 		{ name: 'Central copy', source: 'central' },
 	])
 })
-
-it('trims spaces and trailing slashes', () => expect(normalizeUrl('  https://a.b/api// ')).toBe('https://a.b/api'))
 
 it('matches a key to its URL only', () => {
 	list.addConfig([

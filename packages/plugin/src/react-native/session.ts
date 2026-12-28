@@ -1,10 +1,12 @@
+import { normalizeUrl } from '../shared/registry-url'
+
 import type { EventStore } from './capture/event-store'
 import { createEventStore } from './capture/event-store'
 import { createWrapper } from './capture/with-snowplow-dev-tools'
 import type { RegistryClient, TestResult } from './registry/registry-client'
 import { createRegistryClient } from './registry/registry-client'
 import type { PanelConfig, RegistryList } from './registry/registry-list'
-import { createRegistryList, normalizeUrl } from './registry/registry-list'
+import { createRegistryList } from './registry/registry-list'
 import { createSchemaResolver } from './registry/schema-resolver'
 import { createValidation, followValidationFlag, guard } from './session-validation'
 
