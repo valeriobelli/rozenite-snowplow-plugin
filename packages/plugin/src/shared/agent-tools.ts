@@ -1,43 +1,48 @@
 import type { AgentToolContract, JSONSchema7, PageEnvelope } from '@rozenite/agent-shared'
 import { defineAgentToolContract, definePaginatedAgentToolContract } from '@rozenite/agent-shared'
-import { type } from 'arktype'
+import * as Schema from 'effect/Schema'
 
 import type { CapturedEvent, DeliveryState, SchemaState } from './types'
 import { DELIVERY_STATES, SCHEMA_STATES } from './types'
 
-// arktype emits a draft 2020-12 `$schema` key, and an agent tool advertises JSON Schema 7, so the key is dropped.
-const toInputSchema = (schema: { toJsonSchema: () => object }): JSONSchema7 =>
-	Object.fromEntries(Object.entries(schema.toJsonSchema()).filter(([key]) => key !== '$schema'))
+// Unknown keys are rejected, so a misspelt filter fails instead of silently listing every event. Parsing with this
+// option and advertising the JSON Schema built with it keep the two in step.
+export const ARGS_OPTIONS = { onExcessProperty: 'error' } as const
 
-// Descriptions are noun phrases because arktype reuses them in "<argument> must be <description>" errors. The state
-// enums carry none, so their errors list every allowed value.
-const namespace = type('string').describe('a tracker namespace, as returned by list-trackers')
+// Effect emits a draft 2020-12 document; these schemas use only keywords that mean the same in JSON Schema 7, the
+// draft an agent tool advertises, and none of them needs a definition.
+const toInputSchema = (schema: Schema.Top): JSONSchema7 => Schema.toJsonSchemaDocument(schema, ARGS_OPTIONS).schema
 
-// Unknown keys are rejected, so a misspelt filter fails instead of silently listing every event.
-export const listEventsArgs = type({
-	'+': 'reject',
-	'cursor?': type('string').describe('the nextCursor of a previous page, passed back unchanged'),
-	'delivery?': type.enumerated(...DELIVERY_STATES),
-	'limit?': type('1 <= number.integer <= 100').describe('an integer from 1 to 100'),
-	'name?': type('string').describe('an event name, as shown in list-events rows'),
-	'namespace?': namespace,
-	'schemaState?': type.enumerated(...SCHEMA_STATES),
+const describedString = (description: string) => Schema.String.annotate({ description })
+
+const namespace = describedString('a tracker namespace, as returned by list-trackers')
+
+export const listEventsArgs = Schema.Struct({
+	cursor: Schema.optionalKey(describedString('the nextCursor of a previous page, passed back unchanged')),
+	delivery: Schema.optionalKey(Schema.Literals(DELIVERY_STATES)),
+	limit: Schema.optionalKey(
+		Schema.Number.check(Schema.isInt(), Schema.isBetween({ maximum: 100, minimum: 1 })).annotate({
+			description: 'an integer from 1 to 100',
+		})
+	),
+	name: Schema.optionalKey(describedString('an event name, as shown in list-events rows')),
+	namespace: Schema.optionalKey(namespace),
+	schemaState: Schema.optionalKey(Schema.Literals(SCHEMA_STATES)),
 })
 
-export const getEventArgs = type({
-	'+': 'reject',
-	eid: type('string').describe('an event id, as returned by list-events'),
+export const getEventArgs = Schema.Struct({
+	eid: describedString('an event id, as returned by list-events'),
 	namespace,
 })
 
-// An agent may send no arguments at all, which `type({})` rejects, so this schema is written by hand.
+// An agent may send no arguments at all, which an empty struct rejects, so this schema is written by hand.
 const NO_ARGS_INPUT_SCHEMA: JSONSchema7 = { additionalProperties: false, properties: {}, type: 'object' }
 
 export type NoArgs = undefined
 
-export type ListEventsArgs = typeof listEventsArgs.infer
+export type ListEventsArgs = typeof listEventsArgs.Type
 
-export type GetEventArgs = typeof getEventArgs.infer
+export type GetEventArgs = typeof getEventArgs.Type
 
 // A type alias, not an interface: paginated rows must fit Record<string, unknown>, and an interface has no implicit
 // index signature.

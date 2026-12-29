@@ -1,4 +1,4 @@
-import { type } from 'arktype'
+import * as Schema from 'effect/Schema'
 
 import type { IgluKey } from '../validation/parts'
 import type { JsonObject } from '../validation/run-validator'
@@ -39,9 +39,14 @@ interface SendOptions {
 
 const TIMEOUT_MS = 5000
 
-const SelfDescribing = type({ self: { format: 'string', name: 'string', vendor: 'string', version: 'string' } })
+// Guards, not decoders: decoding strips undeclared keys, and the whole schema must be kept.
+const isSelfDescribing = Schema.is(
+	Schema.Struct({
+		self: Schema.Struct({ format: Schema.String, name: Schema.String, vendor: Schema.String, version: Schema.String }),
+	})
+)
 
-const ServerMeta = type({ authInfo: { schema: 'string | null' } })
+const isServerMeta = Schema.is(Schema.Struct({ authInfo: Schema.Struct({ schema: Schema.NullOr(Schema.String) }) }))
 
 const ORIGIN = /^[a-z][\d+.a-z-]*:\/\/[^/?#]*/iu
 
@@ -129,9 +134,9 @@ const readSchema = (text: string, key: IgluKey): Answer => {
 		return failed('the answer is not JSON')
 	}
 
-	const schema = SelfDescribing(json.value)
+	const schema = json.value
 
-	if (schema instanceof type.errors) {
+	if (!isSelfDescribing(schema)) {
 		return failed('the answer is not a self-describing schema')
 	}
 
@@ -168,15 +173,14 @@ const fetchSchemaWith = async (
 
 const readServerMeta = (text: string): TestResult => {
 	const json = parseJson(text)
-	const meta = json.ok ? ServerMeta(json.value) : null
 
 	// A static server may answer any path with a page of its own.
-	if (meta === null || meta instanceof type.errors) {
+	if (!json.ok || !isServerMeta(json.value)) {
 		return { kind: 'untestable' }
 	}
 
 	// Reading private schemas needs a schema permission; key permissions alone do not grant it.
-	return meta.authInfo.schema === null ? { kind: 'rejected' } : { kind: 'ok' }
+	return json.value.authInfo.schema === null ? { kind: 'rejected' } : { kind: 'ok' }
 }
 
 const testWith = async (fetchImpl: typeof fetch, registry: Registry): Promise<TestResult> => {

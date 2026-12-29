@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { cleanup } from '@testing-library/react'
-import { type } from 'arktype'
+import * as Schema from 'effect/Schema'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { mountAgent } from '../test-support/agent-harness'
@@ -26,13 +26,13 @@ const ACME_REGISTRY = { name: 'Acme', url: ACME }
 let registry: FakeRegistry
 let session: Session
 
-const Page = type({
-	items: type({ eid: 'string', namespace: 'string' }).array(),
-	page: { hasMore: 'boolean', limit: 'number', 'nextCursor?': 'string' },
+const Page = Schema.Struct({
+	items: Schema.Array(Schema.Struct({ eid: Schema.String, namespace: Schema.String })),
+	page: Schema.Struct({ hasMore: Schema.Boolean, limit: Schema.Number, nextCursor: Schema.optionalKey(Schema.String) }),
 })
 
 const listed = (result: unknown) => {
-	const { items, page } = Page.assert(result)
+	const { items, page } = Schema.decodeUnknownSync(Page)(result)
 
 	return { eids: items.map(({ eid, namespace }) => `${namespace}:${eid}`), page }
 }
@@ -229,7 +229,7 @@ it('rejects an unknown schema state with a clear error', async () => {
 
 	expect(await agent.call('list-events', { schemaState: 'bad' })).toMatchObject({
 		error:
-			'schemaState must be "checking", "invalid", "no-schema", "not-checked", "not-found", "unverifiable" or "valid" (was "bad")',
+			'Expected "checking" | "valid" | "invalid" | "not-found" | "unverifiable" | "not-checked" | "no-schema"\n  at ["schemaState"]',
 		success: false,
 	})
 })
@@ -238,7 +238,7 @@ it('rejects get-event without eid', async () => {
 	const agent = await mountAgent(session)
 
 	expect(await agent.call('get-event', { namespace: 'app' })).toMatchObject({
-		error: 'eid must be a string (was missing)',
+		error: 'Missing key\n  at ["eid"]',
 		success: false,
 	})
 })
@@ -247,7 +247,7 @@ it('rejects limit 0', async () => {
 	const agent = await mountAgent(session)
 
 	expect(await agent.call('list-events', { limit: 0 })).toMatchObject({
-		error: 'limit must be an integer from 1 to 100 (was 0)',
+		error: 'Expected a value between 1 and 100\n  at ["limit"]',
 		success: false,
 	})
 })

@@ -205,6 +205,9 @@ importers:
 
   example:
     dependencies:
+      '@bacons/text-decoder':
+        specifier: 0.0.0
+        version: 0.0.0(react-native@0.86.3(@babel/core@7.29.21(supports-color@8.1.1))(@react-native-community/cli@20.1.0(supports-color@8.1.1)(typescript@6.0.3))(@react-native/metro-config@0.86.3(@babel/core@7.29.21(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.2.8)(supports-color@8.1.1))
       '@react-native-async-storage/async-storage':
         specifier: ^2.2.0
         version: 2.2.1(react-native@0.86.3(@babel/core@7.29.21(supports-color@8.1.1))(@react-native-community/cli@20.1.0(supports-color@8.1.1)(typescript@6.0.3))(@react-native/metro-config@0.86.3(@babel/core@7.29.21(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.2.8)(supports-color@8.1.1))
@@ -275,6 +278,9 @@ importers:
       arktype:
         specifier: ^2.2.10
         version: 2.2.10
+      effect:
+        specifier: 4.2.2
+        version: 4.2.2
     devDependencies:
       '@rozenite/testing':
         specifier: 'catalog:'
@@ -924,6 +930,11 @@ packages:
   '@babel/types@7.29.20':
     resolution: {integrity: sha512-Ba/6lOf3owPUZdMZL2e28M8VRCJ9MTC8Kni0sIdTAneihvp+frPRIuVDBMktmpx2Wpk74ZH7OYQ+SZq+KN58Kg==}
     engines: {node: '>=6.9.0'}
+
+  '@bacons/text-decoder@0.0.0':
+    resolution: {integrity: sha512-8KNbnXSHfhZRR1S1IQEdWQNa9HE/ylWRisDdkoCmHiaP53mksnPaxyqUSlwpJ3DyG1xEekRwFDEG+pbCbSsrkQ==}
+    peerDependencies:
+      react-native: '*'
 
   '@base-ui/react@1.10.0':
     resolution: {integrity: sha512-2Q9d8oJc8kLosXENpQrEknEKWq21CRn/Ow9IPR1JeCWryZAse3mnfzLnKIhH4qbePSenfFP8rUuSG8lhCknBBg==}
@@ -3456,6 +3467,9 @@ packages:
 
   ee-first@1.1.1:
     resolution: {integrity: sha512-WMwm9LhRUo+WUaRN+vRuETqG89IgZphVSNkdFgeb6sS/E4OrDIN7t48CAewSHXc6C8lefD8KKfr5vY61brQlow==}
+
+  effect@4.2.2:
+    resolution: {integrity: sha512-iYBilUlMJY+NaRfUTB9XmljxG4Dm/q7NDTo6CP5qocYvB91+3XzcFtJnVxKHqU09HZ509TxPtQegXad6Uqnrpg==}
 
   ejs@3.1.10:
     resolution: {integrity: sha512-UeJmFfOrAQS8OJWPZ4qtgHyWExa088/MtK5UEyoJGFH67cDEXkZSviOiKRCZ4Xij0zxI3JECgYs3oKx+AizQBA==}
@@ -6260,6 +6274,10 @@ snapshots:
       '@babel/helper-string-parser': 7.29.20
       '@babel/helper-validator-identifier': 7.29.20
 
+  '@bacons/text-decoder@0.0.0(react-native@0.86.3(@babel/core@7.29.21(supports-color@8.1.1))(@react-native-community/cli@20.1.0(supports-color@8.1.1)(typescript@6.0.3))(@react-native/metro-config@0.86.3(@babel/core@7.29.21(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.2.8)(supports-color@8.1.1))':
+    dependencies:
+      react-native: 0.86.3(@babel/core@7.29.21(supports-color@8.1.1))(@react-native-community/cli@20.1.0(supports-color@8.1.1)(typescript@6.0.3))(@react-native/metro-config@0.86.3(@babel/core@7.29.21(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.2.8)(supports-color@8.1.1)
+
   '@base-ui/react@1.10.0(@types/react@19.3.4)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
     dependencies:
       '@babel/runtime': 7.29.20
@@ -8555,6 +8573,8 @@ snapshots:
       zod: 4.6.7
 
   ee-first@1.1.1: {}
+
+  effect@4.2.2: {}
 
   ejs@3.1.10:
     dependencies:

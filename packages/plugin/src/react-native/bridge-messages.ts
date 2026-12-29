@@ -1,4 +1,5 @@
-import { type } from 'arktype'
+import * as Option from 'effect/Option'
+import * as Schema from 'effect/Schema'
 
 import type { SnowplowEventMap } from '../shared/protocol'
 
@@ -6,23 +7,23 @@ import type { PanelConfig } from './registry/registry-list'
 
 // Each decoder returns null for a payload that does not match: an older or broken panel must not reach the session.
 
-const Config = type({ keys: 'Record<string, string>', registries: type({ name: 'string', url: 'string' }).array() })
+const Config = Schema.Struct({
+	keys: Schema.Record(Schema.String, Schema.String),
+	registries: Schema.mutable(Schema.Array(Schema.Struct({ name: Schema.String, url: Schema.String }))),
+})
 
-const TestRequest = type({ requestId: 'string', url: 'string' })
+const TestRequest = Schema.Struct({ requestId: Schema.String, url: Schema.String })
 
-const Empty = type('object')
+const decodeConfigOption = Schema.decodeUnknownOption(Config)
 
-export const decodeConfig = (payload: unknown): null | PanelConfig => {
-	const decoded = Config(payload)
+const decodeTestRequestOption = Schema.decodeUnknownOption(TestRequest)
 
-	return decoded instanceof type.errors ? null : decoded
-}
+const isObject = Schema.is(Schema.Record(Schema.String, Schema.Unknown))
 
-export const decodeTestRequest = (payload: unknown): null | SnowplowEventMap['snowplow:test-registry'] => {
-	const decoded = TestRequest(payload)
+export const decodeConfig = (payload: unknown): null | PanelConfig => Option.getOrNull(decodeConfigOption(payload))
 
-	return decoded instanceof type.errors ? null : decoded
-}
+export const decodeTestRequest = (payload: unknown): null | SnowplowEventMap['snowplow:test-registry'] =>
+	Option.getOrNull(decodeTestRequestOption(payload))
 
 // Clear and recheck carry nothing, so any object will do.
-export const isEmptyMessage = (payload: unknown): boolean => !(Empty(payload) instanceof type.errors)
+export const isEmptyMessage = (payload: unknown): boolean => isObject(payload)

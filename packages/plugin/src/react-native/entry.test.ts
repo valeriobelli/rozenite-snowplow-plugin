@@ -16,6 +16,8 @@ const createConfig = () => ({ endpoint: 'https://collector.example.com', namespa
 
 afterEach(() => {
 	vi.unstubAllEnvs()
+	vi.unstubAllGlobals()
+	vi.restoreAllMocks()
 })
 
 describe('in production', () => {
@@ -42,6 +44,18 @@ describe('in development', () => {
 
 		expect(result).not.toBe(config)
 		expect(result.plugins).toHaveLength(config.plugins.length + 1)
+	})
+
+	it('turns itself off with a warning where TextDecoder is missing', async () => {
+		vi.stubGlobal('TextDecoder', null)
+		const warn = vi.fn<(message: string) => void>()
+		vi.spyOn(console, 'warn').mockImplementation(warn)
+		const { useSnowplowDevTools, withSnowplowDevTools } = await loadEntry('development')
+		const config = createConfig()
+
+		expect(withSnowplowDevTools(config)).toBe(config)
+		expect(() => useSnowplowDevTools()).not.toThrow()
+		expect(warn).toHaveBeenCalledWith(expect.stringContaining('TextDecoder'))
 	})
 })
 

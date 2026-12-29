@@ -10,12 +10,6 @@ const config = {
 	resolver: {
 		nodeModulesPaths: [path.resolve(__dirname, 'node_modules'), path.resolve(workspaceRoot, 'node_modules')],
 	},
-	// Workaround, not a fix: with React Native's default inlineRequires, arktype's @ark/schema evaluates its circular
-	// imports in another order and throws at load ("Cannot read property 'name' of undefined" in BaseScope), so every
-	// device module that imports arktype fails. Remove this once the plugin's device code loads on the default config.
-	transformer: {
-		getTransformOptions: async () => ({ transform: { experimentalImportSupport: false, inlineRequires: false } }),
-	},
 	watchFolders: [workspaceRoot],
 }
 

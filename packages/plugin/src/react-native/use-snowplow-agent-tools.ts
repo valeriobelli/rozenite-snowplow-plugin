@@ -1,9 +1,9 @@
 import { paginateArray, useRozenitePluginAgentTool } from '@rozenite/agent-bridge'
-import type { Type } from 'arktype'
-import { type } from 'arktype'
+import * as Result from 'effect/Result'
+import * as Schema from 'effect/Schema'
 
 import type { EventRow, ListEventsArgs } from '../shared/agent-tools'
-import { getEventArgs, listEventsArgs, snowplowToolDefinitions } from '../shared/agent-tools'
+import { ARGS_OPTIONS, getEventArgs, listEventsArgs, snowplowToolDefinitions } from '../shared/agent-tools'
 import { PLUGIN_ID } from '../shared/constants'
 import type { CapturedEvent } from '../shared/types'
 
@@ -11,10 +11,10 @@ import { useIsOldestMount } from './oldest-mount'
 import type { Session } from './session'
 
 // The bridge passes arguments through unchecked, and a rejection is how it reports a failed call to the agent.
-const parse = <S extends Type>(schema: S, raw: unknown): Promise<S['infer']> => {
-	const args = schema(raw)
+const parse = <S extends Schema.Decoder<unknown>>(schema: S, raw: unknown): Promise<S['Type']> => {
+	const args = Schema.decodeUnknownResult(schema, ARGS_OPTIONS)(raw)
 
-	return args instanceof type.errors ? Promise.reject(new TypeError(args.summary)) : Promise.resolve(args)
+	return Result.isFailure(args) ? Promise.reject(new TypeError(args.failure.message)) : Promise.resolve(args.success)
 }
 
 const toRow = ({ delivery, eid, name, namespace, schemaState, timestamp }: CapturedEvent): EventRow => ({

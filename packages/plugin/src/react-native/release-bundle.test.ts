@@ -1,6 +1,6 @@
 import path from 'node:path'
 
-import { type } from 'arktype'
+import * as Schema from 'effect/Schema'
 import { loadConfig, mergeConfig, runBuild } from 'metro'
 import { describe, expect, it } from 'vitest'
 
@@ -13,10 +13,11 @@ const DEVICE_ONLY = [
 	'registry/',
 	'@cfworker/json-schema',
 	'@rozenite/agent-bridge',
+	'node_modules/effect/',
 	'src/ui/',
 ]
 
-const SourceMap = type({ sources: 'string[]' })
+const SourceMap = Schema.Struct({ sources: Schema.mutable(Schema.Array(Schema.String)) })
 
 // The example app's own Metro config, so the test bundles the way an app does. The React Native CLI replaces the
 // InitializeCore lookup, which fails outside it; the test bundle does not need that module.
@@ -29,7 +30,7 @@ const modulesOf = async (dev: boolean) => {
 	const { map } = await runBuild(config, { dev, entry, minify: !dev, platform: 'ios', sourceMap: true })
 
 	// A release bundle has numeric module IDs, so the source map is the only list of paths.
-	return SourceMap.assert(JSON.parse(map)).sources
+	return Schema.decodeUnknownSync(SourceMap)(JSON.parse(map)).sources
 }
 
 // Without these, the negative check below would pass on an empty list.
