@@ -1,4 +1,5 @@
-import { type } from 'arktype'
+import * as Option from 'effect/Option'
+import * as Schema from 'effect/Schema'
 
 import type { PanelConfig } from '../react-native/registry/registry-list'
 
@@ -14,9 +15,11 @@ const REGISTRIES_KEY = 'rozenite-snowplow-plugin:registries'
 
 const KEYS_KEY = 'rozenite-snowplow-plugin:keys'
 
-const StoredRegistries = type('string.json.parse').to(type({ name: 'string', url: 'string' }).array())
+const decodeStoredRegistries = Schema.decodeUnknownOption(
+	Schema.fromJsonString(Schema.mutable(Schema.Array(Schema.Struct({ name: Schema.String, url: Schema.String }))))
+)
 
-const StoredKeys = type('string.json.parse').to('Record<string, string>')
+const decodeStoredKeys = Schema.decodeUnknownOption(Schema.fromJsonString(Schema.Record(Schema.String, Schema.String)))
 
 // Storage can be missing, blocked by the browser or full; any of these leaves the panel working from memory.
 const attempt = <T>(run: () => T, fallback: T): T => {
@@ -27,12 +30,8 @@ const attempt = <T>(run: () => T, fallback: T): T => {
 	}
 }
 
-const read = <T>(storage: () => Storage, key: string, decode: (raw: unknown) => T | type.errors, fallback: T) =>
-	attempt(() => {
-		const decoded = decode(storage().getItem(key))
-
-		return decoded instanceof type.errors ? fallback : decoded
-	}, fallback)
+const read = <T>(storage: () => Storage, key: string, decode: (raw: unknown) => Option.Option<T>, fallback: T) =>
+	attempt(() => Option.getOrElse(decode(storage().getItem(key)), () => fallback), fallback)
 
 const write = (storage: () => Storage, key: string, value: unknown) =>
 	attempt(() => {
@@ -47,8 +46,8 @@ export const createPanelStorage = (local: () => Storage, session: () => Storage)
 	return {
 		load: () =>
 			memory.get('config') ?? {
-				keys: read(session, KEYS_KEY, StoredKeys, EMPTY_CONFIG.keys),
-				registries: read(local, REGISTRIES_KEY, StoredRegistries, EMPTY_CONFIG.registries),
+				keys: read(session, KEYS_KEY, decodeStoredKeys, EMPTY_CONFIG.keys),
+				registries: read(local, REGISTRIES_KEY, decodeStoredRegistries, EMPTY_CONFIG.registries),
 			},
 		save: (config, configUrls) => {
 			const tidy = tidyConfig(config, configUrls)

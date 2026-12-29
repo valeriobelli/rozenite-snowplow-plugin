@@ -1,7 +1,8 @@
 import { launch } from '@e2e-dev/core'
 import type { FrameScreen } from '@e2e-dev/web/engine'
 import { web } from '@e2e-dev/web/engine'
-import { type } from 'arktype'
+import * as Result from 'effect/Result'
+import * as Schema from 'effect/Schema'
 
 import { BUNDLE_ID, METRO_URL } from './app'
 
@@ -11,20 +12,22 @@ export interface PanelSession {
 	panel: FrameScreen
 }
 
-const Targets = type({ appId: 'string', deviceName: 'string', devtoolsFrontendUrl: 'string' }).array()
+const decodeTargets = Schema.decodeUnknownResult(
+	Schema.Array(Schema.Struct({ appId: Schema.String, deviceName: Schema.String, devtoolsFrontendUrl: Schema.String }))
+)
 
 // React Native names an Android device "<model> - <release> - API <level>"; an iOS simulator by its model only. The
 // same bundle id can be connected from both at once.
 const ANDROID_DEVICE = /API \d+$/u
 
 const androidFrontendUrl = async () => {
-	const targets = Targets(await (await fetch(`${METRO_URL}/json/list`)).json())
+	const targets = decodeTargets(await (await fetch(`${METRO_URL}/json/list`)).json())
 
-	if (targets instanceof type.errors) {
-		throw new TypeError(`Unexpected /json/list answer: ${targets.summary}`)
+	if (Result.isFailure(targets)) {
+		throw new TypeError(`Unexpected /json/list answer: ${targets.failure.message}`)
 	}
 
-	const target = targets.find(({ appId, deviceName }) => appId === BUNDLE_ID && ANDROID_DEVICE.test(deviceName))
+	const target = targets.success.find(({ appId, deviceName }) => appId === BUNDLE_ID && ANDROID_DEVICE.test(deviceName))
 
 	if (target === undefined) {
 		throw new Error(`${BUNDLE_ID} is not connected to Metro from an Android device`)

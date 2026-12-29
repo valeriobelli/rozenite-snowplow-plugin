@@ -1,4 +1,4 @@
-// Single source for the state names: the arktype schemas that check bridge messages are built from these arrays.
+// Single source for the state names: the schemas that check bridge messages are built from these arrays.
 export const DELIVERY_STATES = ['queued', 'delivered', 'retrying', 'failed'] as const
 
 export const SCHEMA_STATES = [

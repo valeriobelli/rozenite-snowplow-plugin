@@ -2,9 +2,12 @@ NON NEGOTIABLE: Create comments that explain why, not the what. Do not over comm
 
 ## General rules
 
-### Prefer decoding using arktype
+### Prefer decoding using Effect Schema
 
-When interacting with unsafe data types, prefer use Arktype to narrow down data.
+When interacting with unsafe data types, decode them with Effect Schema to narrow down data.
+
+- Import Effect by subpath (`effect/Schema`, `effect/Option`): React Native's Babel preset cannot compile the `effect` barrel.
+- Decoding drops undeclared keys. To keep the whole object, check it with `Schema.is` instead.
 
 #### Incorrect
 
@@ -16,13 +19,16 @@ const foo = bar as string
 #### Correct
 
 ```typescript
-const Bar = type('string')
+import * as Option from 'effect/Option'
+import * as Schema from 'effect/Schema'
+
+const decodeBar = Schema.decodeUnknownOption(Schema.String)
 
 declare const bar: unknown
 
-const foo = Bar(bar)
+const foo = decodeBar(bar)
 
-if (foo instanceof type.errors) {
+if (Option.isNone(foo)) {
   setError('MaybeFoo must be a string')
 
   return

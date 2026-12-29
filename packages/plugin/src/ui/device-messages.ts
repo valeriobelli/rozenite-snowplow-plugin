@@ -1,4 +1,5 @@
-import { type } from 'arktype'
+import * as Option from 'effect/Option'
+import * as Schema from 'effect/Schema'
 
 import type { SnowplowEventMap } from '../shared/protocol'
 import { DELIVERY_STATES, SCHEMA_STATES } from '../shared/types'
@@ -11,73 +12,88 @@ type Snapshot = SnowplowEventMap['snowplow:snapshot']
 
 type TestAnswer = SnowplowEventMap['snowplow:test-registry-result']
 
-const PART_STATES = SCHEMA_STATES.filter((state) => state !== 'no-schema')
+const PART_STATES = SCHEMA_STATES.filter(
+	(state): state is Exclude<(typeof SCHEMA_STATES)[number], 'no-schema'> => state !== 'no-schema'
+)
 
-const Part = type({
-	errors: type({ path: 'string', received: 'unknown', rule: 'string' }).array(),
-	ignoredKeywords: 'string[]',
-	index: 'number',
-	kind: "'entity' | 'event'",
-	'reason?': 'string',
-	'registry?': 'string',
-	schema: 'string | null',
-	state: type.enumerated(...PART_STATES),
-	'validatedWith?': 'string',
+const mutableArray = <S extends Schema.Top>(item: S) => Schema.mutable(Schema.Array(item))
+
+const Part = Schema.Struct({
+	errors: mutableArray(Schema.Struct({ path: Schema.String, received: Schema.Unknown, rule: Schema.String })),
+	ignoredKeywords: mutableArray(Schema.String),
+	index: Schema.Number,
+	kind: Schema.Literals(['entity', 'event']),
+	reason: Schema.optionalKey(Schema.String),
+	registry: Schema.optionalKey(Schema.String),
+	schema: Schema.NullOr(Schema.String),
+	state: Schema.Literals(PART_STATES),
+	validatedWith: Schema.optionalKey(Schema.String),
 })
 
-const Event = type({
-	delivery: type.enumerated(...DELIVERY_STATES),
-	eid: 'string',
-	entitiesOnly: 'boolean',
-	'http?': { 'message?': 'string', 'status?': 'number' },
-	name: 'string',
-	namespace: 'string',
-	parts: Part.array(),
-	payload: 'Record<string, unknown>',
-	previousSession: 'boolean',
-	schemaState: type.enumerated(...SCHEMA_STATES, null),
-	timestamp: 'number',
+const Event = Schema.Struct({
+	delivery: Schema.Literals(DELIVERY_STATES),
+	eid: Schema.String,
+	entitiesOnly: Schema.Boolean,
+	http: Schema.optionalKey(
+		Schema.Struct({ message: Schema.optionalKey(Schema.String), status: Schema.optionalKey(Schema.Number) })
+	),
+	name: Schema.String,
+	namespace: Schema.String,
+	parts: mutableArray(Part),
+	payload: Schema.Record(Schema.String, Schema.Unknown),
+	previousSession: Schema.Boolean,
+	schemaState: Schema.NullOr(Schema.Literals(SCHEMA_STATES)),
+	timestamp: Schema.Number,
 })
 
-const Tracker = type({ endpoint: 'string', eventCount: 'number', namespace: 'string', validation: 'boolean' })
-
-const Registry = type({
-	keySet: 'boolean',
-	name: 'string',
-	source: "'central' | 'config' | 'panel'",
-	url: 'string',
-	warning: 'string | null',
+const Tracker = Schema.Struct({
+	endpoint: Schema.String,
+	eventCount: Schema.Number,
+	namespace: Schema.String,
+	validation: Schema.Boolean,
 })
 
-const SnapshotMessage = type({
-	events: Event.array(),
-	registries: Registry.array(),
-	trackers: Tracker.array(),
-	validation: 'boolean',
+const Registry = Schema.Struct({
+	keySet: Schema.Boolean,
+	name: Schema.String,
+	source: Schema.Literals(['central', 'config', 'panel']),
+	url: Schema.String,
+	warning: Schema.NullOr(Schema.String),
 })
 
-const ChangesMessage = type({
-	removed: type({ eid: 'string', namespace: 'string' }).array(),
-	trackers: Tracker.array(),
-	upserted: Event.array(),
+const SnapshotMessage = Schema.Struct({
+	events: mutableArray(Event),
+	registries: mutableArray(Registry),
+	trackers: mutableArray(Tracker),
+	validation: Schema.Boolean,
 })
 
-const TestResult = type({ kind: "'failed'", reason: 'string', 'redirected?': 'true' }).or({
-	kind: "'ok' | 'rejected' | 'untestable'",
+const ChangesMessage = Schema.Struct({
+	removed: mutableArray(Schema.Struct({ eid: Schema.String, namespace: Schema.String })),
+	trackers: mutableArray(Tracker),
+	upserted: mutableArray(Event),
 })
 
-const TestAnswerMessage = type({ requestId: 'string', result: TestResult })
+const TestResult = Schema.Union([
+	Schema.Struct({
+		kind: Schema.Literal('failed'),
+		reason: Schema.String,
+		redirected: Schema.optionalKey(Schema.Literal(true)),
+	}),
+	Schema.Struct({ kind: Schema.Literals(['ok', 'rejected', 'untestable']) }),
+])
 
-const decode =
-	<T>(decoder: (payload: unknown) => T | type.errors) =>
-	(payload: unknown): null | T => {
-		const decoded = decoder(payload)
+const TestAnswerMessage = Schema.Struct({ requestId: Schema.String, result: TestResult })
 
-		return decoded instanceof type.errors ? null : decoded
-	}
+const decodeSnapshotOption = Schema.decodeUnknownOption(SnapshotMessage)
 
-export const decodeSnapshot: (payload: unknown) => null | Snapshot = decode(SnapshotMessage)
+const decodeChangesOption = Schema.decodeUnknownOption(ChangesMessage)
 
-export const decodeChanges: (payload: unknown) => Changes | null = decode(ChangesMessage)
+const decodeTestAnswerOption = Schema.decodeUnknownOption(TestAnswerMessage)
 
-export const decodeTestAnswer: (payload: unknown) => null | TestAnswer = decode(TestAnswerMessage)
+export const decodeSnapshot = (payload: unknown): null | Snapshot => Option.getOrNull(decodeSnapshotOption(payload))
+
+export const decodeChanges = (payload: unknown): Changes | null => Option.getOrNull(decodeChangesOption(payload))
+
+export const decodeTestAnswer = (payload: unknown): null | TestAnswer =>
+	Option.getOrNull(decodeTestAnswerOption(payload))

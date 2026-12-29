@@ -55,7 +55,6 @@
 		"@rozenite/agent-bridge": "catalog:",
 		"@rozenite/agent-shared": "catalog:",
 		"@rozenite/plugin-bridge": "catalog:",
-		"arktype": "^2.2.10",
 		"effect": "4.2.2"
 	},
 	"devDependencies": {
