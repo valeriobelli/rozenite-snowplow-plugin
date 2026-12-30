@@ -70,3 +70,13 @@ strictPeerDependencies: false
 autoDedupe: true
 lockfile:
   includeResolutionSettings: true
+skills:
+  dirs:
+    - .agents/skills
+permissions:
+  e2e:
+    skills: true
+  fallow:
+    skills: true
+  rozenite:
+    skills: true
