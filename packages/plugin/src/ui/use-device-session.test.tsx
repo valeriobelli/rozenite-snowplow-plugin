@@ -26,10 +26,10 @@ afterEach(() => {
 	sessionStorage.clear()
 })
 
-// The panel hook against the real device hook, so the two sides cannot drift apart on the wire.
-it('talks to the real device hook', async () => {
+it('talks to the real device hook, so the panel and the app cannot drift apart on the wire', async () => {
 	const pair = connectFakePair()
-	const session = createSession({ fetch: createFakeRegistry().fetch })
+	const registryWithoutMetaServer = createFakeRegistry()
+	const session = createSession({ fetch: registryWithoutMetaServer.fetch })
 
 	session.wrap({ endpoint: 'https://collector.test', namespace: 'app' }, { registries: [{ name: 'Acme', url: ACME }] })
 	render(<App channel={pair.device} session={session} />)
@@ -42,6 +42,5 @@ it('talks to the real device hook', async () => {
 	session.store.capture('app', selfDescribing('eid-1', 'click', { value: 'x' }))
 
 	await waitFor(() => expect(result.current.events.map(({ eid }) => eid)).toEqual(['eid-1']))
-	// The fake registry has no /meta/server, so the app reports the registry as one it cannot test.
 	await expect(result.current.testRegistry(`${ACME}/`)).resolves.toEqual({ kind: 'untestable' })
 })

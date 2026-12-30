@@ -1,5 +1,4 @@
 import type { Channel, RozeniteDevToolsClient } from '@rozenite/plugin-bridge'
-// From plugin-bridge rather than @rozenite/testing, whose ESM build would bring a second plugin-bridge context.
 import { getRozeniteDevToolsClient, RozeniteChannelProvider } from '@rozenite/plugin-bridge'
 import { connectFakePair, waitForMessage } from '@rozenite/testing'
 import { render, waitFor } from '@testing-library/react'
@@ -10,8 +9,7 @@ import { useSessionDevTools } from '../react-native/session-dev-tools'
 import { snowplowToolDefinitions } from '../shared/agent-tools'
 import { PLUGIN_ID } from '../shared/constants'
 
-// The bridge registers agent tools under its own plugin id, not the plugin's.
-const AGENT_PLUGIN_ID = 'rozenite-agent'
+const AGENT_BRIDGE_PLUGIN_ID = 'rozenite-agent'
 
 const TOOL_COUNT = Object.keys(snowplowToolDefinitions).length
 
@@ -29,7 +27,7 @@ export interface ToolResult {
 	success: boolean
 }
 
-// A type alias, not an interface: Rozenite requires TEventMap extends Record<string, unknown>.
+// upstream: https://github.com/callstackincubator/rozenite/blob/bc4b7e7fbe038dcb33c129eac0c8be8521ca8cce/packages/plugin-bridge/src/client.ts#L64-L66 an event map must fit Record<string, unknown>, which an interface does not
 // oxlint-disable-next-line typescript/consistent-type-definitions
 type AgentEventMap = {
 	'agent-session-ready': { sessionId?: string }
@@ -43,7 +41,6 @@ type AgentEventMap = {
 export interface AgentHarness {
 	call: (toolName: string, args?: unknown) => Promise<ToolResult>
 	registered: () => RegisteredTool[]
-	// Every result the device sent, for any call.
 	results: () => ToolResult[]
 	unmount: () => void
 }
@@ -72,10 +69,9 @@ const callTool = (agent: RozeniteDevToolsClient<AgentEventMap>, callId: string, 
 	return answer
 }
 
-// Only the agent client connects: no panel is open, as when an agent inspects the app on its own.
 export const mountAgent = async (session: Session, twice = false): Promise<AgentHarness> => {
 	const pair = connectFakePair()
-	const agent = await getRozeniteDevToolsClient<AgentEventMap>(AGENT_PLUGIN_ID, { channel: pair.panel })
+	const agent = await getRozeniteDevToolsClient<AgentEventMap>(AGENT_BRIDGE_PLUGIN_ID, { channel: pair.panel })
 	const registered = new Map<string, RegisteredTool>()
 	const results = new Map<number, ToolResult>()
 
@@ -94,7 +90,6 @@ export const mountAgent = async (session: Session, twice = false): Promise<Agent
 	})
 
 	const view = render(
-		// The agent tools take their channel from the provider, and the rest of the hook from the argument.
 		<RozeniteChannelProvider channel={pair.device}>
 			<Host channel={pair.device} session={session} />
 			{twice ? <Host channel={pair.device} session={session} /> : null}

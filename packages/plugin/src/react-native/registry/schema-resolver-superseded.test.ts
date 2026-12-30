@@ -36,7 +36,6 @@ let answers: Map<string, Answer>
 let calls: Call[]
 let client: RegistryClient & { fetchSchema: ReturnType<typeof vi.fn<RegistryClient['fetchSchema']>> }
 
-// Answers keyed by `${registry url} ${iglu uri}`; anything unlisted is missing.
 const answer = (url: string, key: IgluKey, value: Answer) => answers.set(`${url} ${formatIgluUri(key)}`, value)
 
 beforeEach(() => {
@@ -57,7 +56,7 @@ beforeEach(() => {
 
 const resolver = () => createSchemaResolver({ client, list })
 
-it('follows $supersededBy once, on the same registry', async () => {
+it('follows $supersededBy only one hop, as Enrich does, on the same registry', async () => {
 	const newer: IgluKey = { ...acmeKey, version: [1, 0, 1] }
 
 	list.addConfig([
@@ -108,7 +107,7 @@ it('names a superseding value that is not a string without quoting it', async ()
 	})
 })
 
-it('cuts a long superseding value to 40 characters', async () => {
+it('cuts a long superseding value from the registry to 40 characters before it reaches the panel', async () => {
 	list.addConfig([{ name: 'Acme', url: ACME }])
 	answer(ACME, acmeKey, { kind: 'schema', schema: schemaOf(acmeKey, { $supersededBy: 'v'.repeat(100) }) })
 

@@ -72,8 +72,7 @@ const serve = (status: number, body: string, contentType = 'application/json'): 
 	return handler
 }
 
-// A fetch stub that answers as if the request had ended on `finalUrl`.
-const landingOn =
+const endingOn =
 	(finalUrl: string, status: number, body: string): typeof fetch =>
 	() => {
 		const response = new Response(body, { status })
@@ -83,8 +82,7 @@ const landingOn =
 		return Promise.resolve(response)
 	}
 
-// A fetch stub that only ends when its request is aborted.
-const hanging: typeof fetch = (_input, init) =>
+const hangingUntilAborted: typeof fetch = (_input, init) =>
 	new Promise((_resolve, reject) => {
 		init?.signal?.addEventListener('abort', () => reject(new Error('aborted')))
 	})
@@ -157,7 +155,7 @@ it('fails when the schema has no self block', async () => {
 it('gives up after 5 seconds', async () => {
 	vi.useFakeTimers()
 
-	const answer = createRegistryClient(hanging).fetchSchema(registry('https://acme.test'), key, {
+	const answer = createRegistryClient(hangingUntilAborted).fetchSchema(registry('https://acme.test'), key, {
 		bypassCache: false,
 		signal: new AbortController().signal,
 	})
@@ -172,7 +170,7 @@ it('gives up after 5 seconds', async () => {
 
 it('stops when the caller aborts', async () => {
 	const controller = new AbortController()
-	const answer = createRegistryClient(hanging).fetchSchema(registry('https://acme.test'), key, {
+	const answer = createRegistryClient(hangingUntilAborted).fetchSchema(registry('https://acme.test'), key, {
 		bypassCache: false,
 		signal: controller.signal,
 	})
@@ -182,7 +180,7 @@ it('stops when the caller aborts', async () => {
 })
 
 it('bypasses the HTTP cache on request', async () => {
-	const stub = vi.fn<typeof fetch>(landingOn('https://acme.test/x', 404, ''))
+	const stub = vi.fn<typeof fetch>(endingOn('https://acme.test/x', 404, ''))
 
 	await createRegistryClient(stub).fetchSchema(registry('https://acme.test'), key, {
 		bypassCache: true,
@@ -192,7 +190,7 @@ it('bypasses the HTTP cache on request', async () => {
 })
 
 it('fails when a request with a key ends on another origin', async () => {
-	const client = createRegistryClient(landingOn('https://other.example/schemas/x', 200, JSON.stringify(schema)))
+	const client = createRegistryClient(endingOn('https://other.example/schemas/x', 200, JSON.stringify(schema)))
 
 	await expect(
 		client.fetchSchema(registry('https://acme.test/api', 'secret-key'), key, {
@@ -208,7 +206,7 @@ it('fails when a request with a key ends on another origin', async () => {
 })
 
 it('treats a different case or a default port as the same origin', async () => {
-	const client = createRegistryClient(landingOn('HTTPS://Acme.test:443/api/schemas/x', 200, JSON.stringify(schema)))
+	const client = createRegistryClient(endingOn('HTTPS://Acme.test:443/api/schemas/x', 200, JSON.stringify(schema)))
 
 	await expect(
 		client.fetchSchema(registry('https://acme.test/api', 'secret-key'), key, {
@@ -229,7 +227,7 @@ it('accepts a redirect when there is no key', async () => {
 })
 
 it('returns cancelled without fetching when the signal is already aborted', async () => {
-	const stub = vi.fn<typeof fetch>(hanging)
+	const stub = vi.fn<typeof fetch>(hangingUntilAborted)
 	const controller = new AbortController()
 
 	controller.abort()
@@ -249,4 +247,22 @@ it('fails on a network error', async () => {
 			signal: new AbortController().signal,
 		})
 	).resolves.toEqual({ kind: 'failed', reason: 'network error' })
+})
+
+it('keeps every key of the schema, not only the declared self block', async () => {
+	const withExtras = { ...schema, description: 'kept', properties: { label: { type: 'string' } } }
+	const base = await start(serve(200, JSON.stringify(withExtras)))
+
+	await expect(fetchFrom(base)).resolves.toEqual({ kind: 'schema', schema: withExtras })
+})
+
+it('accepts a keyed answer with an empty url, which means the platform did not report where it ended', async () => {
+	const client = createRegistryClient(endingOn('', 200, JSON.stringify(schema)))
+
+	await expect(
+		client.fetchSchema(registry('https://acme.test', 'secret-key'), key, {
+			bypassCache: false,
+			signal: new AbortController().signal,
+		})
+	).resolves.toEqual({ kind: 'schema', schema })
 })

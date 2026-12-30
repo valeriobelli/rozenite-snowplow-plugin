@@ -32,8 +32,7 @@ const trackSelfDescribing = (
 	base64 = false
 ): Record<string, unknown> => checked(trackerCore({ base64 }).track(buildSelfDescribingEvent({ event }), entities))
 
-// tracker-core's types forbid these shapes, so they replace the contexts of a real payload.
-const withContexts = (items: unknown[]) => ({
+const withContextsTrackerTypesForbid = (items: unknown[]) => ({
 	...trackSelfDescribing({ data: {}, schema: CART }),
 	co: JSON.stringify({ data: items, schema: CONTEXTS_SCHEMA }),
 })
@@ -112,9 +111,8 @@ it('reads ue_px and cx built with base64: true', () => {
 })
 
 it('flags an entity with a key beside schema and data', () => {
-	// A variable, not a literal, so TypeScript allows the extra key as an app could pass it.
-	const withExtra = { data: { id: 'p-1' }, extra: 1, schema: PRODUCT }
-	const payload = trackSelfDescribing({ data: {}, schema: CART }, [withExtra])
+	const entityFromAppVariable = { data: { id: 'p-1' }, extra: 1, schema: PRODUCT }
+	const payload = trackSelfDescribing({ data: {}, schema: CART }, [entityFromAppVariable])
 
 	expect(extractParts(payload)).toContainEqual({
 		index: 0,
@@ -126,7 +124,7 @@ it('flags an entity with a key beside schema and data', () => {
 })
 
 it('flags a part without data', () => {
-	expect(extractParts(withContexts([{ schema: PRODUCT }]))).toContainEqual({
+	expect(extractParts(withContextsTrackerTypesForbid([{ schema: PRODUCT }]))).toContainEqual({
 		index: 0,
 		kind: 'entity',
 		ok: false,
@@ -136,7 +134,7 @@ it('flags a part without data', () => {
 })
 
 it('flags a part without a schema', () =>
-	expect(extractParts(withContexts([{ data: {} }]))).toContainEqual({
+	expect(extractParts(withContextsTrackerTypesForbid([{ data: {} }]))).toContainEqual({
 		index: 0,
 		kind: 'entity',
 		ok: false,
@@ -145,7 +143,7 @@ it('flags a part without a schema', () =>
 	}))
 
 it('flags a schema that is not a string', () =>
-	expect(extractParts(withContexts([{ data: {}, schema: 42 }]))).toContainEqual({
+	expect(extractParts(withContextsTrackerTypesForbid([{ data: {}, schema: 42 }]))).toContainEqual({
 		index: 0,
 		kind: 'entity',
 		ok: false,
@@ -177,7 +175,7 @@ it('flags a malformed Iglu URI', () => {
 })
 
 it('flags a part that is not an object', () => {
-	expect(extractParts(withContexts(['oops']))).toContainEqual({
+	expect(extractParts(withContextsTrackerTypesForbid(['oops']))).toContainEqual({
 		index: 0,
 		kind: 'entity',
 		ok: false,

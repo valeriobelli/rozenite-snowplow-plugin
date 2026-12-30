@@ -1,6 +1,5 @@
 import type { CapturedEvent } from '../shared/types'
 
-// Fields are picked one by one, so anything else an app adds to an event, such as registry keys, never reaches the file.
 const exportable = (event: CapturedEvent): CapturedEvent => ({
 	delivery: event.delivery,
 	eid: event.eid,

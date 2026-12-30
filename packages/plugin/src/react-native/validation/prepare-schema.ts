@@ -47,11 +47,11 @@ const prepare = (schema: JsonObject): Prepared => {
 
 	const unchecked = sorted(walked.unchecked)
 
-	// A $ref can point into a not, oneOf or anyOf from anywhere, so a removed keyword cannot be shown to be safe.
-	const refBlock = walked.hasRef && unchecked.length > 0 ? `${unchecked.join(', ')}, in a schema that uses $ref` : null
+	const uncheckedReachableByRef =
+		walked.hasRef && unchecked.length > 0 ? `${unchecked.join(', ')}, in a schema that uses $ref` : null
 
 	return {
-		blocked: walked.blocked[0] ?? refBlock,
+		blocked: walked.blocked[0] ?? uncheckedReachableByRef,
 		emailCheck: walked.hasEmail ? walked.email : null,
 		ignoredKeywords: sorted(walked.ignored),
 		kind: 'ready',

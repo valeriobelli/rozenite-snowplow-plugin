@@ -1,9 +1,3 @@
-// Sends every fidelity case through Snowplow Micro once and records its verdict, so the unit tests can compare
-// against Snowplow without Docker. Needs Docker and access to Docker Hub.
-//
-// A case without `rawEntity` is sent as a self-describing event whose data is `data`. A case with `rawEntity` is
-// sent as a structured event carrying it as an entity: when `rawEntity` is itself a contexts envelope it is sent
-// as is, so malformed envelopes can be tested; otherwise it is wrapped in a valid one.
 import { execFile } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { readFile, writeFile } from 'node:fs/promises'
@@ -19,9 +13,8 @@ const MICRO = `http://127.0.0.1:${MICRO_PORT}`
 const CONTEXTS = 'iglu:com.snowplowanalytics.snowplow/contexts/jsonschema/1-0-0'
 const UNSTRUCT = 'iglu:com.snowplowanalytics.snowplow/unstruct_event/jsonschema/1-0-0'
 const PAYLOAD = 'iglu:com.snowplowanalytics.snowplow/payload_data/jsonschema/1-0-4'
-// Docker Desktop forwards host.docker.internal to the host's loopback; on Linux the container reaches the host
-// through the bridge, so the registry must listen there.
-const REGISTRY_BIND = process.platform === 'linux' ? '0.0.0.0' : '127.0.0.1'
+const DOCKER_REACHES_HOST_LOOPBACK = process.platform !== 'linux'
+const REGISTRY_BIND = DOCKER_REACHES_HOST_LOOPBACK ? '127.0.0.1' : '0.0.0.0'
 
 const casesUrl = new URL('../packages/plugin/fidelity/cases.json', import.meta.url)
 const resultsUrl = new URL('../packages/plugin/fidelity/micro-results.json', import.meta.url)
@@ -150,8 +143,7 @@ const parseJson = (text) => {
   }
 }
 
-// Lookup histories carry registry URLs and timestamps, so only the stable error names are kept.
-const lookupSuffix = ({ lookupHistory = [] }) => {
+const stableLookupSuffix = ({ lookupHistory = [] }) => {
   const lookups = [...new Set(lookupHistory.flatMap(({ errors }) => errors.map((e) => e.error)))]
   return lookups.length > 0 ? ` (${lookups.toSorted().join(', ')})` : ''
 }
@@ -162,12 +154,11 @@ const schemaReports = (schemaKey, error) => {
   if (reports.length > 0) {
     return reports
   }
-  return [`${schemaKey}: ${error.error ?? 'unknown error'}${lookupSuffix(error)}`]
+  return [`${schemaKey}: ${error.error ?? 'unknown error'}${stableLookupSuffix(error)}`]
 }
 
 const reportsOf = (message) => {
   const { error = {}, schemaKey } = message
-  // Other bad row types, such as tracker protocol violations, have no schema key; their messages are kept whole.
   if (schemaKey === undefined) {
     return [JSON.stringify(message)]
   }
@@ -183,36 +174,42 @@ const failureMessagesOf = (error) => {
   return Array.isArray(messages) ? messages.flatMap(reportsOf) : []
 }
 
-// Bad rows also carry timestamps, event ids and the registry port; keeping only the failure messages makes
-// re-recording produce the same file.
-const messagesOf = (bad) => (bad.errors ?? []).flatMap(failureMessagesOf)
+const stableMessagesOf = (bad) => (bad.errors ?? []).flatMap(failureMessagesOf)
 
 const previousBadMessages = (previous) => (previous?.verdict === 'bad' ? previous.messages : [])
+
+const recordGood = (results, event) => {
+  results.set(event.event?.app_id, { messages: [], verdict: 'good' })
+}
+
+const recordBadOverGood = (results, event) => {
+  const id = event.rawEvent?.parameters?.aid
+  results.set(id, { messages: [...previousBadMessages(results.get(id)), ...stableMessagesOf(event)], verdict: 'bad' })
+}
 
 const readVerdicts = async () => {
   const [good, bad] = await Promise.all([getJson('/micro/good'), getJson('/micro/bad')])
   const results = new Map()
   good.forEach((event) => {
-    results.set(event.event?.app_id, { messages: [], verdict: 'good' })
+    recordGood(results, event)
   })
-  // A bad verdict wins over a good one, so a case can never pass because one of its copies did.
   bad.forEach((event) => {
-    const id = event.rawEvent?.parameters?.aid
-    results.set(id, { messages: [...previousBadMessages(results.get(id)), ...messagesOf(event)], verdict: 'bad' })
+    recordBadOverGood(results, event)
   })
   return results
 }
 
-// Micro processes events asynchronously, so verdicts are read until every case has one or the time runs out.
-const collect = async (ids, deadline) => {
+const waitForVerdicts = async (ids, deadline) => {
   const results = await readVerdicts()
   const missing = ids.filter((id) => !results.has(id))
   if (missing.length === 0 || Date.now() > deadline) {
     return { missing, results }
   }
   await sleep(1000)
-  return collect(ids, deadline)
+  return waitForVerdicts(ids, deadline)
 }
+
+const formatLikeTheRepo = (url) => run('pnpm', ['exec', 'oxfmt', fileURLToPath(url)])
 
 const main = async () => {
   const cases = JSON.parse(await readFile(casesUrl, 'utf8'))
@@ -228,13 +225,12 @@ const main = async () => {
     await fetch(`${MICRO}/micro/reset`)
     await cases.reduce((previous, testCase) => previous.then(() => send(testCase)), Promise.resolve())
     const ids = cases.map((testCase) => testCase.id)
-    const { missing, results } = await collect(ids, Date.now() + 60_000)
+    const { missing, results } = await waitForVerdicts(ids, Date.now() + 60_000)
     const sorted = Object.fromEntries(
       ids.toSorted((a, b) => a.localeCompare(b)).flatMap((id) => (results.has(id) ? [[id, results.get(id)]] : []))
     )
     await writeFile(resultsUrl, `${JSON.stringify(sorted, null, '\t')}\n`)
-    // The repo's formatter wraps lines by width, which JSON.stringify cannot match.
-    await run('pnpm', ['exec', 'oxfmt', fileURLToPath(resultsUrl)])
+    await formatLikeTheRepo(resultsUrl)
     Object.entries(sorted).forEach(([id, { verdict }]) => console.log(`${verdict.padEnd(4)} ${id}`))
     if (missing.length > 0) {
       console.error(`no verdict for: ${missing.join(', ')}`)

@@ -7,7 +7,6 @@ type Changes = SnowplowEventMap['snowplow:changes']
 
 const keyOf = ({ eid, namespace }: { eid: string; namespace: string }) => `${namespace}\u0000${eid}`
 
-// Events stay newest first: a known event keeps its place, new ones go on top with the latest first.
 export const mergeChanges = (view: DeviceView, { removed, trackers, upserted }: Changes): DeviceView => {
 	const gone = new Set(removed.map(keyOf))
 	const updates = new Map(upserted.map((event): [string, CapturedEvent] => [keyOf(event), event]))

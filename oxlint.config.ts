@@ -3,7 +3,6 @@ import { defineConfig } from 'oxlint'
 export default defineConfig({
 	categories: { correctness: 'error', pedantic: 'error', perf: 'error', suspicious: 'error' },
 	ignorePatterns: ['dist/**', 'node_modules/**', 'example/android/**', 'example/ios/**'],
-	// Loaded as ESLint JS plugins; checked to run under oxlint 1.99.
 	jsPlugins: ['eslint-plugin-functional', 'eslint-plugin-perfectionist'],
 	options: { typeAware: true, typeCheck: true },
 	plugins: ['typescript', 'react', 'react-perf', 'jsx-a11y', 'import', 'unicorn', 'promise', 'vitest'],
@@ -45,7 +44,6 @@ export default defineConfig({
 		'functional/readonly-type': ['error', 'generic'],
 		'import/no-cycle': 'error',
 		'import/no-default-export': 'error',
-		// Panels load their styles by importing the stylesheet for its side effect.
 		'import/no-unassigned-import': ['error', { allow: ['**/*.css'] }],
 		'perfectionist/sort-interfaces': 'error',
 		'perfectionist/sort-object-types': 'error',
@@ -59,9 +57,7 @@ export default defineConfig({
 		'react/jsx-no-constructed-context-values': 'error',
 		'react/no-array-index-key': 'error',
 		'react/no-unstable-nested-components': ['error', { allowAsProps: true }],
-		// Automatic JSX runtime (tsconfig jsx: react-jsx): React need not be in scope.
 		'react/react-in-jsx-scope': 'off',
-		// Interfaces for object shapes; type aliases stay for unions, mapped and derived types, which this rule does not flag.
 		'typescript/consistent-type-definitions': ['error', 'interface'],
 		'typescript/no-confusing-void-expression': ['error', { ignoreArrowShorthand: true }],
 		'typescript/no-misused-promises': ['error', { checksVoidReturn: { attributes: false } }],
@@ -79,9 +75,6 @@ export default defineConfig({
 			},
 		],
 		'typescript/switch-exhaustiveness-check': 'error',
-		// Unicorn rules that oxlint files under style or restriction, which are not enabled as categories.
-		// The other unicorn rules come on through the categories above. eslint's no-else-return (pedantic)
-		// stands in for unicorn/no-useless-else, which oxlint does not have.
 		'unicorn/catch-error-name': 'error',
 		'unicorn/error-message': 'error',
 		'unicorn/no-abusive-eslint-disable': 'error',
@@ -92,14 +85,11 @@ export default defineConfig({
 		'unicorn/prefer-object-from-entries': 'error',
 		'unicorn/prefer-optional-catch-binding': 'error',
 		'unicorn/require-array-join-separator': 'error',
-		// Off: it rejects point-free calls such as xs.map(parseIgluUri), the style the functional rules push towards.
 		'unicorn/no-array-callback-reference': 'off',
-		// Off: it wants deeply readonly parameters, which library types such as OutputUnit cannot meet; functional/immutable-data already forbids mutation.
 		'typescript/prefer-readonly-parameter-types': 'off',
 	},
 	overrides: [
 		{
-			// React Native's URL class throws on property reads, and no Hermes version has TextDecoder.
 			files: [
 				'packages/plugin/src/react-native/**',
 				'packages/plugin/src/shared/**',
@@ -111,7 +101,6 @@ export default defineConfig({
 					{ message: "React Native's URL throws; compare strings instead.", name: 'URL' },
 					{ message: 'Hermes has no TextDecoder; use payload-fields.ts.', name: 'TextDecoder' },
 				],
-				// Device code must never pull the panel into the app bundle.
 				'no-restricted-imports': [
 					'error',
 					{
@@ -120,9 +109,6 @@ export default defineConfig({
 						],
 					},
 				],
-				// Hermes has toReversed, toSpliced and with from React Native 0.74, but toSorted only in Hermes V1
-				// (checked in the hermes-2024-11-12-RNv0.76.2 tag and on main, 28 December 2026). Sort a copy instead:
-				// [...xs].sort(), which functional/immutable-data allows as an immediate mutation.
 				'no-restricted-properties': [
 					'error',
 					{ message: 'Hermes before V1 has no toSorted; use [...xs].sort().', property: 'toSorted' },
@@ -131,7 +117,6 @@ export default defineConfig({
 			},
 		},
 		{
-			// The panel may share the device's types, never its values: those would pull app runtime into the panel.
 			files: ['packages/plugin/src/ui/**'],
 			rules: {
 				'no-restricted-imports': [
@@ -149,12 +134,10 @@ export default defineConfig({
 			},
 		},
 		{
-			// Panel tests run the real device hook against the panel's; they never ship in the panel.
 			files: ['packages/plugin/src/ui/**/*.test.{ts,tsx}'],
 			rules: { 'no-restricted-imports': 'off' },
 		},
 		{
-			// Rozenite loads panels, configs and Vitest configs through their default export.
 			files: [
 				'packages/plugin/src/ui/panel.tsx',
 				'**/*.config.{ts,mts}',
@@ -164,7 +147,6 @@ export default defineConfig({
 			rules: { 'import/no-default-export': 'off' },
 		},
 		{
-			// Tests stub globals, build fixtures step by step and assert on thrown errors.
 			files: ['**/*.test.{ts,tsx}', '**/fidelity/**', 'e2e/**'],
 			rules: {
 				'functional/immutable-data': 'off',
@@ -172,7 +154,6 @@ export default defineConfig({
 				'functional/no-let': 'off',
 				'functional/no-throw-statements': 'off',
 				'typescript/no-unsafe-assignment': 'off',
-				// Tests throw bare Errors to simulate failures.
 				'unicorn/error-message': 'off',
 				'typescript/no-unsafe-member-access': 'off',
 			},

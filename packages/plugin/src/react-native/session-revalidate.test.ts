@@ -12,6 +12,11 @@ const acme = [{ name: 'Acme', url: ACME }]
 
 const keyed = { keys: { [ACME]: SECRET }, registries: [] }
 
+const runPendingPromiseCallbacks = () =>
+	new Promise((resolve) => {
+		setImmediate(resolve)
+	})
+
 const stateOf = (session: Session, eid: string) =>
 	session.store.events().find((event) => event.eid === eid)?.schemaState
 
@@ -75,10 +80,7 @@ it('ignores the answer of a request made with the old key', async () => {
 	release()
 
 	await vi.waitFor(() => expect(registry.answered()).toBe(2))
-	// Lets the late answer run through the client and resolver, which only takes promise callbacks.
-	await new Promise((resolve) => {
-		setImmediate(resolve)
-	})
+	await runPendingPromiseCallbacks()
 	expect(stateOf(session, '1')).toBe('valid')
 	expect(registry.requests().map(({ key }) => key)).toEqual([SECRET, 'new-key'])
 })

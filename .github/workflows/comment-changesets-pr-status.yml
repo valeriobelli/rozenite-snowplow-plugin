@@ -5,13 +5,11 @@ on:
 
 permissions: {} # recommended: reset permissions
 
-# recommended: avoid concurrent runs for the same pr
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
 
 jobs:
   pr-status:
-    # recommended: skip the release pull request as it never has changesets
     if: ${{ !startsWith(github.head_ref, 'changeset-release/') }}
     runs-on: ubuntu-slim
     permissions:

@@ -14,7 +14,7 @@ export type Part =
 	| { data: unknown; index: number; key: IgluKey; kind: PartKind; ok: true; uri: string }
 	| { index: number; kind: PartKind; ok: false; reason: string; uri: null | string }
 
-// Same grammar as iglu-scala-core's SchemaKey.schemaUriRegex, so the panel accepts exactly the URIs the pipeline accepts.
+// upstream: https://github.com/snowplow/iglu-scala-core/blob/1.1.6/iglu-core/src/main/scala/com.snowplowanalytics.iglu/core/SchemaKey.scala#L81-L86 the same grammar as schemaUriRegex, so the panel accepts exactly the Iglu URIs the pipeline accepts
 const IGLU_URI = /^iglu:([\w.-]{1,128})\/([\w-]{1,128})\/([\w-]{1,128})\/([1-9]\d*)-(0|[1-9]\d*)-(0|[1-9]\d*)$/u
 
 const ENVELOPE_KEYS = new Set(['data', 'schema'])
@@ -99,8 +99,9 @@ const eventParts = (payload: Record<string, unknown>): Part[] => {
 		return [checkPart('event', 0, field.value)]
 	}
 
-	// A self-describing event without its data has nothing to validate, which is a problem the panel must show.
-	if (field.kind === 'absent' && payload.e === 'ue') {
+	const isSelfDescribingEvent = payload.e === 'ue'
+
+	if (field.kind === 'absent' && isSelfDescribingEvent) {
 		return [failure('event', 0, 'missing the event data')]
 	}
 

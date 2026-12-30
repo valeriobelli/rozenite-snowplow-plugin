@@ -15,8 +15,6 @@ interface TrackerPlugin {
 	afterTrack?: (payload: Payload) => void
 }
 
-// Typed locally because a dev dependency on the React Native tracker makes pnpm hoist a second React next to the
-// example's. The example's type test (Task 10) checks this shape against the tracker's real Configuration.
 export interface TrackerConfig {
 	endpoint: string
 	namespace: string
@@ -42,13 +40,10 @@ interface WrapperDeps {
 	store: EventStore
 }
 
-// A plugin error must never reach the app or stop an event, so every hook body runs through here.
 const guard = (run: () => void) => {
 	try {
 		run()
-	} catch {
-		// Swallowed on purpose: see above.
-	}
+	} catch {}
 }
 
 const failureOutcome = ({ message, status, willRetry }: RequestFailure): Outcome => ({
@@ -92,7 +87,6 @@ const instrument = <C extends TrackerConfig>(store: EventStore, config: C) => {
 			guard(() => store.settle(namespace, batch, { delivery: 'delivered', status: response.status }))
 			onRequestSuccess?.(batch, response)
 		},
-		// First, so it already listens when a later plugin tracks an event while activating.
 		plugins: [plugin, ...plugins],
 	}
 }

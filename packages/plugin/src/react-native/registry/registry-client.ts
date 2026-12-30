@@ -39,14 +39,15 @@ interface SendOptions {
 
 const TIMEOUT_MS = 5000
 
-// Guards, not decoders: decoding strips undeclared keys, and the whole schema must be kept.
 const isSelfDescribing = Schema.is(
 	Schema.Struct({
 		self: Schema.Struct({ format: Schema.String, name: Schema.String, vendor: Schema.String, version: Schema.String }),
 	})
 )
 
-const isServerMeta = Schema.is(Schema.Struct({ authInfo: Schema.Struct({ schema: Schema.NullOr(Schema.String) }) }))
+const ServerMeta = Schema.Struct({ authInfo: Schema.Struct({ schema: Schema.NullOr(Schema.String) }) })
+
+const isServerMeta = Schema.is(ServerMeta)
 
 const ORIGIN = /^[a-z][\d+.a-z-]*:\/\/[^/?#]*/iu
 
@@ -54,21 +55,20 @@ const USER_INFO = /\/\/[^@/]*@/u
 
 const DEFAULT_PORT = /^(https:\/\/.*):443$|^(http:\/\/.*):80$/u
 
-// React Native's URL class throws, so origins are compared as normalised strings.
 const originOf = (url: string) => {
 	const [origin = ''] = ORIGIN.exec(url.trim()) ?? []
 
 	return origin.toLowerCase().replace(USER_INFO, '//').replace(DEFAULT_PORT, '$1$2')
 }
 
-// Without a key nothing secret can follow a redirect, and an empty URL means the platform did not report one.
-const endedElsewhere = (registry: Registry, response: Response) =>
-	registry.key !== null && response.url !== '' && originOf(response.url) !== originOf(registry.url)
+const reportsFinalUrl = (response: Response) => response.url !== ''
+
+const keyMayHaveLeaked = (registry: Registry, response: Response) =>
+	registry.key !== null && reportsFinalUrl(response) && originOf(response.url) !== originOf(registry.url)
 
 const failed = (reason: string): Failure => ({ kind: 'failed', reason })
 
-// A function, so TypeScript does not keep the narrowing from the first check: the signal can abort while awaiting.
-const isAborted = (signal?: AbortSignal) => signal?.aborted === true
+const isAbortedNow = (signal?: AbortSignal) => signal?.aborted === true
 
 const send = async (
 	fetchImpl: typeof fetch,
@@ -76,7 +76,7 @@ const send = async (
 	path: string,
 	options: SendOptions
 ): Promise<Reply> => {
-	if (isAborted(options.signal)) {
+	if (isAbortedNow(options.signal)) {
 		return failed('cancelled')
 	}
 
@@ -86,7 +86,6 @@ const send = async (
 	}
 	const timer = setTimeout(cancel, TIMEOUT_MS)
 
-	// AbortSignal.any is not in every Hermes version, so the caller's signal is forwarded by hand.
 	options.signal?.addEventListener('abort', cancel)
 
 	try {
@@ -96,7 +95,7 @@ const send = async (
 			signal: controller.signal,
 		})
 
-		if (endedElsewhere(registry, response)) {
+		if (keyMayHaveLeaked(registry, response)) {
 			return { kind: 'failed', reason: REDIRECTED_WITH_KEY, redirected: true }
 		}
 
@@ -106,7 +105,7 @@ const send = async (
 
 		return { kind: 'body', text: await response.text() }
 	} catch {
-		if (isAborted(options.signal)) {
+		if (isAbortedNow(options.signal)) {
 			return failed('cancelled')
 		}
 
@@ -171,16 +170,16 @@ const fetchSchemaWith = async (
 	return readSchema(reply.text, key)
 }
 
+const grantsSchemaRead = (meta: typeof ServerMeta.Type) => meta.authInfo.schema !== null
+
 const readServerMeta = (text: string): TestResult => {
 	const json = parseJson(text)
 
-	// A static server may answer any path with a page of its own.
 	if (!json.ok || !isServerMeta(json.value)) {
 		return { kind: 'untestable' }
 	}
 
-	// Reading private schemas needs a schema permission; key permissions alone do not grant it.
-	return json.value.authInfo.schema === null ? { kind: 'rejected' } : { kind: 'ok' }
+	return grantsSchemaRead(json.value) ? { kind: 'ok' } : { kind: 'rejected' }
 }
 
 const testWith = async (fetchImpl: typeof fetch, registry: Registry): Promise<TestResult> => {

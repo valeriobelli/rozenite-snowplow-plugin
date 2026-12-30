@@ -66,7 +66,7 @@ it('ignores malformed snapshots and keeps asking', async () => {
 	expect(requests(received())).toHaveLength(2)
 })
 
-it('asks again on plugin-mounted and replaces its contents', async () => {
+it('asks again on plugin-mounted and keeps the old events up until the new snapshot replaces them', async () => {
 	const { device, received, reset, result } = await setup()
 
 	device.send('snowplow:snapshot', snapshot([event('old')]))
@@ -77,6 +77,8 @@ it('asks again on plugin-mounted and replaces its contents', async () => {
 	await flush()
 
 	expect(requests(received())).toHaveLength(1)
+	expect(result.current.status).toBe('ready')
+	expect(result.current.events.map(({ eid }) => eid)).toEqual(['old'])
 
 	device.send('snowplow:snapshot', snapshot([event('new')]))
 	await flush()
@@ -88,7 +90,7 @@ it('asks again on plugin-mounted and replaces its contents', async () => {
 	expect(requests(received())).toHaveLength(1)
 })
 
-it('sends registries and all keys in one message', async () => {
+it("sends registries and keys in one message, keeping keys of the app's config registries and dropping orphans", async () => {
 	const { device, received, result } = await setup()
 
 	device.send('snowplow:snapshot', snapshot([]))
@@ -115,7 +117,7 @@ it('sends registries and all keys in one message', async () => {
 	expect(sessionStorage.getItem('rozenite-snowplow-plugin:keys')).toBe(JSON.stringify(config.keys))
 })
 
-it('merges changes by namespace and eid, and drops removed ones', async () => {
+it('merges changes by namespace and eid: updates keep their place, new events go on top newest first', async () => {
 	const { device, raw, result } = await setup()
 
 	device.send('snowplow:snapshot', snapshot([event('b'), event('a'), event('a', { namespace: 'web' })]))
@@ -176,6 +178,23 @@ it('tests a registry and resolves on the matching answer', async () => {
 
 	await expect(answer).resolves.toEqual({ kind: 'ok' })
 	expect(urls).toEqual(['https://panel.test'])
+})
+
+it("waits past the app's 5-second registry timeout for a registry test answer", async () => {
+	const { device, result } = await setup()
+
+	device.onMessage('snowplow:test-registry', ({ requestId }) => {
+		setTimeout(
+			() => device.send('snowplow:test-registry-result', { requestId, result: { kind: 'failed', reason: 'timeout' } }),
+			6000
+		)
+	})
+
+	const answer = result.current.testRegistry('https://panel.test')
+
+	await flush(6000)
+
+	await expect(answer).resolves.toEqual({ kind: 'failed', reason: 'timeout' })
 })
 
 it('gives up on a registry test the app does not answer', async () => {

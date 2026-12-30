@@ -11,19 +11,15 @@ const schema = {
 	type: 'object',
 }
 
-// A URL class that behaves like React Native 0.76's: reading `hash` throws.
-beforeEach(() =>
-	vi.stubGlobal(
-		'URL',
-		class {
-			get hash() {
-				throw new Error('not implemented')
-			}
-		}
-	)
-)
+class ReactNative076Url {
+	get hash(): string {
+		throw new Error('URL.hash is not implemented')
+	}
+}
 
-it('accepts valid data', () =>
+beforeEach(() => vi.stubGlobal('URL', ReactNative076Url))
+
+it('resolves a local $ref without the URL class, whose getters throw on React Native 0.76', () =>
 	expect(runValidator(schema, { price: 1, title: 'a' })).toMatchObject({ kind: 'done', valid: true }))
 
 it('reports every error', () =>
@@ -44,12 +40,29 @@ it('validates a schema against the metaschema', () => {
 it('refuses a remote $ref', () =>
 	expect(runValidator({ $ref: 'http://a.b/c' }, {})).toMatchObject({ kind: 'unsupported' }))
 
-it('refuses a $ref in a schema with a nested id', () =>
+it('refuses a $ref in a schema with a nested id, which changes the base the $ref resolves against', () =>
 	expect(
 		runValidator({ $ref: '#/definitions/a', definitions: { a: { id: '#x', type: 'string' } } }, 'a')
 	).toMatchObject({
 		kind: 'unsupported',
 	}))
 
-it('reports an uncompilable pattern as unsupported', () =>
+it('reports a pattern the library cannot compile with the u flag as unsupported', () =>
 	expect(runValidator({ pattern: '\\-', type: 'string' }, 'a')).toMatchObject({ kind: 'unsupported' }))
+
+it('reports a $ref whose target is missing as unresolved', () =>
+	expect(runValidator({ $ref: '#/definitions/missing' }, 1)).toMatchObject({
+		kind: 'unsupported',
+		reason: expect.stringContaining('Unresolved $ref'),
+	}))
+
+it('resolves a $ref under a later-draft keyword, which the library evaluates under draft 4 too', () =>
+	expect(
+		runValidator({ contains: { $ref: '#/definitions/a' }, definitions: { a: { type: 'number' } } }, ['x'])
+	).toMatchObject({ kind: 'done', valid: false }))
+
+it('treats a $ref inside enum values as data, not a reference', () =>
+	expect(runValidator({ enum: [{ $ref: 'http://a.b/c' }] }, { $ref: 'http://a.b/c' })).toMatchObject({
+		kind: 'done',
+		valid: true,
+	}))

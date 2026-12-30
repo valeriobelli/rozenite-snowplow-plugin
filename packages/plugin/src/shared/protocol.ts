@@ -8,11 +8,9 @@ export type TrackerView = ReturnType<EventStore['trackers']>[number]
 
 export type RegistryView = ReturnType<RegistryList['views']>[number]
 
-// A type alias, not an interface: Rozenite requires TEventMap extends Record<string, unknown>,
-// and an interface has no implicit index signature.
+// upstream: https://github.com/callstackincubator/rozenite/blob/bc4b7e7fbe038dcb33c129eac0c8be8521ca8cce/packages/plugin-bridge/src/client.ts#L64-L66 an event map must fit Record<string, unknown>, which an interface does not
 // oxlint-disable-next-line typescript/consistent-type-definitions
 export type SnowplowEventMap = {
-	// Sent by the bridge itself.
 	'plugin-mounted': unknown
 	'snowplow:changes': StoreChange & { trackers: TrackerView[] }
 	'snowplow:clear': Record<string, never>

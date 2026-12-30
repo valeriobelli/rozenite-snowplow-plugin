@@ -21,9 +21,7 @@ const unverifiable = (reason: string, ignoredKeywords: string[]): PartValidation
 	state: 'unverifiable',
 })
 
-// An error only one email run reports may come from an uncommon email ending, which Snowplow judges by its own list.
-// Falls back to every error so an invalid part always names at least one.
-const agreedErrors = (errors: RawError[], emailResult: null | RunResult): RawError[] => {
+const errorsBothEmailRunsAgreeOn = (errors: RawError[], emailResult: null | RunResult): RawError[] => {
 	if (emailResult?.kind !== 'done') {
 		return errors
 	}
@@ -54,8 +52,9 @@ const validateReady = (prepared: Ready, data: unknown): PartValidation => {
 		return unverifiable(emailResult.reason, ignoredKeywords)
 	}
 
-	// Under not, oneOf or anyOf an uncommon ending can flip the verdict either way, so any difference counts.
-	if (emailResult !== null && emailResult.valid !== result.valid) {
+	const emailEndingChangesVerdict = emailResult !== null && emailResult.valid !== result.valid
+
+	if (emailEndingChangesVerdict) {
 		return unverifiable(
 			'An email address ends in a domain outside the common ones, and Snowplow checks the ending against its own list.',
 			ignoredKeywords
@@ -63,7 +62,11 @@ const validateReady = (prepared: Ready, data: unknown): PartValidation => {
 	}
 
 	if (!result.valid) {
-		return { errors: toFieldErrors(agreedErrors(result.errors, emailResult), data), ignoredKeywords, state: 'invalid' }
+		return {
+			errors: toFieldErrors(errorsBothEmailRunsAgreeOn(result.errors, emailResult), data),
+			ignoredKeywords,
+			state: 'invalid',
+		}
 	}
 
 	if (unchecked.length > 0) {

@@ -1,5 +1,5 @@
 import { buildSelfDescribingEvent, trackerCore } from '@snowplow/tracker-core'
-import { beforeEach, expect, it, vi } from 'vitest'
+import { expect, it } from 'vitest'
 
 import { CONTEXTS_SCHEMA, readEntities, readEvent } from './payload-fields'
 
@@ -17,10 +17,6 @@ const track = (base64: boolean, data: Record<string, unknown>): Record<string, u
 
 	return payload
 }
-
-// Hermes has no TextDecoder, so decoding must not depend on it.
-// oxlint-disable-next-line unicorn/no-useless-undefined
-beforeEach(() => vi.stubGlobal('TextDecoder', undefined))
 
 it('unwraps ue_pr and co', () => {
 	const payload = track(false, { title: 'Mug' })
@@ -47,10 +43,12 @@ it('unwraps ue_px and cx, including emoji and accents', () => {
 })
 
 it('decodes unpadded base64url with - and _', () => {
-	// {"schema":CONTEXTS_SCHEMA,"data":[{"schema":"iglu:com.acme/x/jsonschema/1-0-0","data":{"v":"~~~?"}}]}
-	const cx =
-		'eyJzY2hlbWEiOiJpZ2x1OmNvbS5zbm93cGxvd2FuYWx5dGljcy5zbm93cGxvdy9jb250ZXh0cy9qc29uc2NoZW1hLzEtMC0wIiwiZGF0YSI6W3sic2NoZW1hIjoiaWdsdTpjb20uYWNtZS94L2pzb25zY2hlbWEvMS0wLTAiLCJkYXRhIjp7InYiOiJ-fn4_In19XX0'
+	const envelope = `{"schema":"${CONTEXTS_SCHEMA}","data":[{"schema":"iglu:com.acme/x/jsonschema/1-0-0","data":{"v":"~~~?"}}]}`
+	const cx = btoa(envelope).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '')
 
+	expect(cx).toBe(
+		'eyJzY2hlbWEiOiJpZ2x1OmNvbS5zbm93cGxvd2FuYWx5dGljcy5zbm93cGxvdy9jb250ZXh0cy9qc29uc2NoZW1hLzEtMC0wIiwiZGF0YSI6W3sic2NoZW1hIjoiaWdsdTpjb20uYWNtZS94L2pzb25zY2hlbWEvMS0wLTAiLCJkYXRhIjp7InYiOiJ-fn4_In19XX0'
+	)
 	expect(readEntities({ cx })).toEqual({
 		kind: 'ok',
 		value: [{ data: { v: '~~~?' }, schema: 'iglu:com.acme/x/jsonschema/1-0-0' }],

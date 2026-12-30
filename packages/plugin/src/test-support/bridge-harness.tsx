@@ -19,18 +19,13 @@ export interface Recorded {
 
 export interface Harness {
 	changes: () => Changes[]
-	// Every message either side put on the channel, for any plugin.
 	log: () => Recorded[]
 	panel: RozeniteDevToolsClient<SnowplowEventMap>
-	// Sends a message without the type check, as a broken or older panel could.
 	raw: (type: string, payload: unknown) => void
-	// Forgets what was received so far.
 	reset: () => void
-	// Messages the device sent for this plugin. Unmounting also unregisters the agent tools, for the agent plugin.
 	sentByDevice: () => number
 	snapshots: () => Snapshot[]
 	unmount: () => void
-	// Unmounts the first of two hosts and keeps the second.
 	unmountFirst: () => void
 }
 
@@ -46,7 +41,6 @@ export const settle = () =>
 		setTimeout(resolve, 30)
 	})
 
-// Maps, because the lint rules allow mutating them and not arrays.
 const append = <T,>(entries: Map<number, T>, entry: T) => {
 	entries.set(entries.size, entry)
 }
@@ -68,7 +62,6 @@ const Host = ({ channel, session }: HostProps) => {
 	return null
 }
 
-// The device answers only once its client is ready, and the bridge does not buffer, so the panel asks until it hears.
 export const waitForSnapshot = async (
 	panel: Harness['panel'],
 	config: SnowplowEventMap['snowplow:request-snapshot'] = EMPTY_CONFIG,

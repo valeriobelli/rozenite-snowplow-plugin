@@ -10,7 +10,8 @@ type Comment = ReturnType<RuleContext['sourceCode']['getAllComments']>[number]
 
 type SourceLines = RuleContext['sourceCode']['lines']
 
-const TOOL_DIRECTIVE = /^\*?\s*(@jsxImportSource\s|oxlint-(disable|enable)(-next-line|-line)?(\s|$))/u
+const TOOL_DIRECTIVE =
+	/^\*?\s*(@jsxImportSource\s|@vitest-environment [\w-]+\s*$|oxlint-(disable|enable)(-next-line|-line)?(\s|$))/u
 
 const UPSTREAM_ATTEMPT = /^[\s*]*upstream\s*:/iu
 

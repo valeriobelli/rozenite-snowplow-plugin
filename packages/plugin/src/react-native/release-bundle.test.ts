@@ -19,22 +19,21 @@ const DEVICE_ONLY = [
 
 const SourceMap = Schema.Struct({ sources: Schema.mutable(Schema.Array(Schema.String)) })
 
-// The example app's own Metro config, so the test bundles the way an app does. The React Native CLI replaces the
-// InitializeCore lookup, which fails outside it; the test bundle does not need that module.
-const modulesOf = async (dev: boolean) => {
-	const appConfig = await loadConfig({ config: path.join(repoRoot, 'example/metro.config.js') })
-	const config = mergeConfig(appConfig, {
-		reporter: { update: () => null },
-		serializer: { getModulesRunBeforeMainModule: () => [] },
-	})
+const exampleAppMetroConfig = path.join(repoRoot, 'example/metro.config.js')
+
+const testBundleOverrides = {
+	reporter: { update: () => null },
+	serializer: { getModulesRunBeforeMainModule: () => [] },
+}
+
+const modulePathsFromSourceMap = async (dev: boolean) => {
+	const config = mergeConfig(await loadConfig({ config: exampleAppMetroConfig }), testBundleOverrides)
 	const { map } = await runBuild(config, { dev, entry, minify: !dev, platform: 'ios', sourceMap: true })
 
-	// A release bundle has numeric module IDs, so the source map is the only list of paths.
 	return Schema.decodeUnknownSync(SourceMap)(JSON.parse(map)).sources
 }
 
-// Without these, the negative check below would pass on an empty list.
-const expectEntryAndGuard = (modules: string[]) => {
+const expectBundleHoldsEntryAndGuard = (modules: string[]) => {
 	expect(modules).toEqual(
 		expect.arrayContaining([
 			expect.stringContaining('release-bundle-entry'),
@@ -44,14 +43,18 @@ const expectEntryAndGuard = (modules: string[]) => {
 }
 
 describe('the release bundle', () => {
-	it('leaves the device code out', { timeout: 300_000 }, async () => {
-		const devModules = await modulesOf(true)
-		const releaseModules = await modulesOf(false)
+	it(
+		'leaves the device code out of a bundle that still holds the entry and its guard',
+		{ timeout: 300_000 },
+		async () => {
+			const devModules = await modulePathsFromSourceMap(true)
+			const releaseModules = await modulePathsFromSourceMap(false)
 
-		expectEntryAndGuard(devModules)
-		expectEntryAndGuard(releaseModules)
-		expect(devModules.some((modulePath) => modulePath.includes('capture/event-store'))).toBe(true)
-		expect(devModules.some((modulePath) => modulePath.includes('@rozenite/agent-bridge'))).toBe(true)
-		expect(releaseModules.filter((modulePath) => DEVICE_ONLY.some((name) => modulePath.includes(name)))).toEqual([])
-	})
+			expectBundleHoldsEntryAndGuard(devModules)
+			expectBundleHoldsEntryAndGuard(releaseModules)
+			expect(devModules.some((modulePath) => modulePath.includes('capture/event-store'))).toBe(true)
+			expect(devModules.some((modulePath) => modulePath.includes('@rozenite/agent-bridge'))).toBe(true)
+			expect(releaseModules.filter((modulePath) => DEVICE_ONLY.some((name) => modulePath.includes(name)))).toEqual([])
+		}
+	)
 })

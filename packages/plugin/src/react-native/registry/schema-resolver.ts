@@ -25,11 +25,11 @@ interface Deps {
 	list: RegistryList
 }
 
-// Everything a reset throws away: answers of an old generation are never read again.
+type SettledAnswer = Exclude<Answer, { kind: 'failed' }>
+
 interface Generation {
 	bypassCache: boolean
-	// Keyed by registry URL and Iglu URI; holds schemas and 404s only.
-	cache: Map<string, Answer>
+	cache: Map<string, SettledAnswer>
 	controller: AbortController
 	inflight: Map<string, Promise<Answer>>
 }
@@ -40,6 +40,8 @@ type Lookup =
 	| { kind: 'missing' }
 
 const SNOWPLOW_VENDOR = 'com.snowplowanalytics'
+
+const QUOTED_VALUE_MAX = 40
 
 const VERSION = /^([1-9]\d*)-(0|[1-9]\d*)-(0|[1-9]\d*)$/u
 
@@ -67,23 +69,31 @@ const createGeneration = (bypassCache: boolean): Generation => ({
 	inflight: new Map(),
 })
 
-const ask = async (deps: Deps, generation: Generation, registry: Registry, key: IgluKey): Promise<Answer> => {
-	const { signal } = generation.controller
-	// Wrapped so that a client throwing synchronously still ends as an answer.
-	const answer = await Promise.resolve()
-		.then(() => deps.client.fetchSchema(registry, key, { bypassCache: generation.bypassCache, signal }))
+const fetchWithoutThrowing = (deps: Deps, generation: Generation, registry: Registry, key: IgluKey) =>
+	Promise.resolve()
+		.then(() =>
+			deps.client.fetchSchema(registry, key, {
+				bypassCache: generation.bypassCache,
+				signal: generation.controller.signal,
+			})
+		)
 		.catch((): Answer => ({ kind: 'failed', reason: 'unexpected error' }))
 
-	// After a reset the key may have changed, and the warning is about the key in use.
-	if (answer.kind === 'failed' && answer.redirected === true && !signal.aborted) {
+const ask = async (deps: Deps, generation: Generation, registry: Registry, key: IgluKey): Promise<Answer> => {
+	const answer = await fetchWithoutThrowing(deps, generation, registry, key)
+	const stillCurrent = !generation.controller.signal.aborted
+
+	if (answer.kind === 'failed' && answer.redirected === true && stillCurrent) {
 		deps.list.markRedirected(registry.url)
 	}
 
 	return answer
 }
 
+const answerId = (registry: Registry, key: IgluKey) => `${registry.url} ${formatIgluUri(key)}`
+
 const fetchOnce = (deps: Deps, generation: Generation, registry: Registry, key: IgluKey): Promise<Answer> => {
-	const id = `${registry.url} ${formatIgluUri(key)}`
+	const id = answerId(registry, key)
 	const known = generation.cache.get(id) ?? generation.inflight.get(id)
 
 	if (known !== undefined) {
@@ -127,8 +137,7 @@ const lookup = async (deps: Deps, generation: Generation, registry: Registry, ke
 	}
 
 	if (version === null || !isGreater(version, key.version)) {
-		// The value comes from the registry, so a long one is cut before it reaches the panel.
-		return { kind: 'failed', reason: `superseded by an invalid version "${superseding.slice(0, 40)}"` }
+		return { kind: 'failed', reason: `superseded by an invalid version "${superseding.slice(0, QUOTED_VALUE_MAX)}"` }
 	}
 
 	const newer = await fetchOnce(deps, generation, registry, { ...key, version })
@@ -142,7 +151,6 @@ const lookup = async (deps: Deps, generation: Generation, registry: Registry, ke
 		return { kind: 'failed', reason: `superseded by ${validatedWith}: ${newer.reason}` }
 	}
 
-	// Only one hop is followed, as Enrich does, so a further $supersededBy is left alone.
 	return { kind: 'found', schema: newer.schema, validatedWith }
 }
 
@@ -160,7 +168,6 @@ const resolveWith = (deps: Deps, generation: Generation, key: IgluKey): Promise<
 	const registries = deps.list.all()
 	const onlyCentral = registries.every((registry) => registry.source === 'central')
 
-	// Private vendor names must never reach a public server.
 	if (onlyCentral && !isSnowplowVendor(key.vendor)) {
 		return Promise.resolve({ reason: 'No registry configured for this schema', status: 'not-checked' })
 	}
@@ -195,7 +202,6 @@ const resolveWith = (deps: Deps, generation: Generation, key: IgluKey): Promise<
 }
 
 export const createSchemaResolver = (deps: Deps): SchemaResolver => {
-	// A Map holds the one replaceable generation, because state cannot use let.
 	const state = new Map<'current', Generation>([['current', createGeneration(false)]])
 	const current = () => state.get('current') ?? createGeneration(false)
 

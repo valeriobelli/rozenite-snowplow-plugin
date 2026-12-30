@@ -63,7 +63,6 @@ minimumReleaseAgeExclude:
   - oxfmt@0.85.0
   - oxlint@1.100.0
 
-# React Native's Gradle and CocoaPods scripts look for packages in node_modules folders, not in pnpm's store.
 nodeLinker: hoisted
 autoInstallPeers: false
 strictPeerDependencies: false

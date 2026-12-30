@@ -11,8 +11,7 @@ import { formatIgluUri } from './parts'
 import type { JsonObject } from './run-validator'
 import { validateEvent } from './validate-event'
 
-// The cases Task 6 cannot run on a plain schema: they need parts, envelopes or the resolver.
-const IDS = [
+const CASES_NEEDING_PARTS_ENVELOPES_OR_THE_RESOLVER = [
 	'contexts-data-object',
 	'entity-extra-key',
 	'entity-valid',
@@ -46,8 +45,7 @@ const selfUri = (schema: JsonObject) => {
 	return `iglu:${String(self.vendor)}/${String(self.name)}/${String(self.format)}/${String(self.version)}`
 }
 
-// Serves the case's schemas from one custom registry, the way the recording's static registry does.
-const clientFor = (testCase: FidelityCase): RegistryClient => {
+const staticRegistryServing = (testCase: FidelityCase): RegistryClient => {
 	const served = new Map(
 		[testCase.schema, testCase.supersededBy].flatMap((schema) =>
 			schema === undefined ? [] : [[selfUri(schema), schema]]
@@ -65,8 +63,7 @@ const clientFor = (testCase: FidelityCase): RegistryClient => {
 	}
 }
 
-// Built as the fidelity README describes how each case is sent.
-const payloadFor = (testCase: FidelityCase): Record<string, unknown> => {
+const payloadSentToMicro = (testCase: FidelityCase): Record<string, unknown> => {
 	const { data, rawEntity, schema } = testCase
 
 	if (rawEntity === undefined) {
@@ -90,10 +87,13 @@ const run = (testCase: FidelityCase) => {
 
 	list.addConfig([{ name: 'Fidelity', url: 'https://fidelity.test' }])
 
-	return validateEvent(payloadFor(testCase), createSchemaResolver({ client: clientFor(testCase), list }))
+	return validateEvent(
+		payloadSentToMicro(testCase),
+		createSchemaResolver({ client: staticRegistryServing(testCase), list })
+	)
 }
 
-const selected = cases.filter((testCase) => IDS.includes(testCase.id))
+const selected = cases.filter((testCase) => CASES_NEEDING_PARTS_ENVELOPES_OR_THE_RESOLVER.includes(testCase.id))
 
 const caseNamed = (id: string) => {
 	const testCase = selected.find((candidate) => candidate.id === id)
@@ -109,7 +109,8 @@ const rows = selected.map(
 	(testCase) => [testCase.id, testCase, ALLOWED[micro[testCase.id]?.verdict ?? ''] ?? []] as const
 )
 
-it('finds every selected case', () => expect(selected.map((testCase) => testCase.id)).toEqual(IDS))
+it('finds every selected case', () =>
+	expect(selected.map((testCase) => testCase.id)).toEqual(CASES_NEEDING_PARTS_ENVELOPES_OR_THE_RESOLVER))
 
 it.each(rows)('matches the expected state on %s', async (_id, testCase, allowedByMicro) => {
 	expect(allowedByMicro).toContain(testCase.expected)
@@ -121,8 +122,7 @@ it('validates a superseded schema with the newer version', async () =>
 		parts: [{ state: 'valid', validatedWith: '1-0-1' }],
 	}))
 
-// Micro raises a system error here and records no verdict (see the fidelity README), so the case is written here.
-it('is unverifiable when $supersededBy is not greater than the version', async () => {
+it('is unverifiable when $supersededBy is not greater than the version, a case Micro records no verdict for', async () => {
 	const schema = {
 		$schema: 'http://iglucentral.com/schemas/com.snowplowanalytics.self-desc/schema/jsonschema/1-0-0#',
 		$supersededBy: '1-0-0',

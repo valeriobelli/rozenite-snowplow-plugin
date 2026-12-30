@@ -8,8 +8,7 @@ interface Candidate extends FieldError {
 	depth: number
 }
 
-// These only say that something below them failed; the error below is the useful one.
-const CONTAINERS = new Set([
+const WRAPPER_KEYWORDS = new Set([
 	'$ref',
 	'additionalItems',
 	'additionalProperties',
@@ -53,14 +52,13 @@ const DEPENDANT_SCHEMA = /^Instance has ".*" but does not match dependant schema
 
 const QUOTED = /"([^"]*)"/gu
 
-// The library writes locations as `#` plus a URI-encoded JSON pointer.
-const pointerOf = (location: string) => decodeURIComponent(location.slice(1))
+const pointerFromLocation = (location: string) => decodeURIComponent(location.slice(1))
 
 const segments = (location: string) => location.split('/').length
 
-// A dependency on a schema only wraps the errors below it, like the containers.
-const isContainer = (error: RawError) =>
-	CONTAINERS.has(error.keyword) || (error.keyword === 'dependencies' && DEPENDANT_SCHEMA.test(error.error))
+const isSchemaDependency = (error: RawError) => error.keyword === 'dependencies' && DEPENDANT_SCHEMA.test(error.error)
+
+const wrapsErrorsBelow = (error: RawError) => WRAPPER_KEYWORDS.has(error.keyword) || isSchemaDependency(error)
 
 const missingProperty = (error: RawError): null | string =>
 	REQUIRED.exec(error.error)?.[1] ?? DEPENDENCY.exec(error.error)?.[1] ?? null
@@ -71,7 +69,6 @@ const typeRule = (message: string) => {
 	return `expected ${[...expected.matchAll(QUOTED)].map(([, name]) => name).join(' or ')}`
 }
 
-// Draft 4 reports an exclusive limit under minimum or maximum; only the message tells them apart.
 const isExclusive = (message: string) => message.includes('or equal to')
 
 const ruleOf = (error: RawError) => {
@@ -93,7 +90,7 @@ const ruleOf = (error: RawError) => {
 		return 'at or above the maximum'
 	}
 
-	if (isContainer(error)) {
+	if (wrapsErrorsBelow(error)) {
 		return CONTAINER_RULES[error.keyword] ?? 'does not match the schema'
 	}
 
@@ -101,11 +98,11 @@ const ruleOf = (error: RawError) => {
 }
 
 const toCandidate = (error: RawError, data: unknown): Candidate => {
-	const pointer = pointerOf(error.instanceLocation)
+	const pointer = pointerFromLocation(error.instanceLocation)
 
 	const depth = segments(error.keywordLocation)
 
-	const isRequired = !isContainer(error) && (error.keyword === 'required' || error.keyword === 'dependencies')
+	const isRequired = !wrapsErrorsBelow(error) && (error.keyword === 'required' || error.keyword === 'dependencies')
 
 	const missing = isRequired ? missingProperty(error) : null
 
@@ -113,13 +110,10 @@ const toCandidate = (error: RawError, data: unknown): Candidate => {
 		return { depth, path: `${pointer}/${escapeToken(missing)}`, received: undefined, rule: 'required' }
 	}
 
-	// The property name comes from the message; if its wording changes, the error stays, at the object.
 	return { depth, path: pointer, received: valueAt(data, pointer), rule: isRequired ? 'required' : ruleOf(error) }
 }
 
-// A `false` schema reports its instance location as its keyword location; the container error the library
-// pushes right before it holds the real one, which the oneOf and anyOf filter needs.
-const withFalseLocations = (errors: RawError[]): RawError[] =>
+const withFalseSchemaKeywordLocations = (errors: RawError[]): RawError[] =>
 	errors.map((error, index) =>
 		error.keyword === 'false' ? { ...error, keywordLocation: errors[index - 1]?.keywordLocation ?? '' } : error
 	)
@@ -140,7 +134,7 @@ const deepestPerPath = (candidates: Candidate[]): FieldError[] => {
 }
 
 export const toFieldErrors = (rawErrors: RawError[], data: unknown): FieldError[] => {
-	const errors = withFalseLocations(rawErrors)
+	const errors = withFalseSchemaKeywordLocations(rawErrors)
 
 	const branchPrefixes = errors
 		.filter((error) => BRANCHES.has(error.keyword))
@@ -150,9 +144,8 @@ export const toFieldErrors = (rawErrors: RawError[], data: unknown): FieldError[
 		(error) => !branchPrefixes.some((prefix) => error.keywordLocation.startsWith(prefix))
 	)
 
-	const leaves = outsideBranches.filter((error) => !isContainer(error))
+	const leaves = outsideBranches.filter((error) => !wrapsErrorsBelow(error))
 
-	// An invalid run must never come back without errors, so a container stands in when nothing else is left.
 	const kept = leaves.length > 0 ? leaves : outsideBranches
 
 	return deepestPerPath(kept.map((error) => toCandidate(error, data)))

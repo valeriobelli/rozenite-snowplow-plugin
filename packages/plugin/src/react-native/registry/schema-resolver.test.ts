@@ -36,7 +36,6 @@ let answers: Map<string, Answer>
 let calls: Call[]
 let client: RegistryClient & { fetchSchema: ReturnType<typeof vi.fn<RegistryClient['fetchSchema']>> }
 
-// Answers keyed by `${registry url} ${iglu uri}`; anything unlisted is missing.
 const answer = (url: string, key: IgluKey, value: Answer) => answers.set(`${url} ${formatIgluUri(key)}`, value)
 
 beforeEach(() => {
@@ -118,7 +117,7 @@ it('treats com.snowplowanalyticsfake as a custom vendor', async () => {
 	})
 })
 
-it('keeps com.acme not-checked when Iglu Central is down', async () => {
+it('never sends a custom vendor to Iglu Central, even when it is down', async () => {
 	answer(IGLU_CENTRAL_URL, acmeKey, { kind: 'failed', reason: 'network error' })
 
 	await expect(resolver().resolve(acmeKey)).resolves.toMatchObject({ status: 'not-checked' })
@@ -216,7 +215,7 @@ it('abandons requests in progress on reset and does not cache their answers', as
 	expect(client.fetchSchema).toHaveBeenCalledTimes(2)
 })
 
-it('does not mark a registry for a redirect answered after a reset', async () => {
+it('does not mark a registry for a redirect answered after a reset, whose key may have changed', async () => {
 	const pending = deferred()
 	const markRedirected = vi.spyOn(list, 'markRedirected')
 

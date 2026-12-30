@@ -30,12 +30,10 @@ export interface Device {
 	validation: boolean
 }
 
-// Effects without a subscription still return a cleanup, so every path of the effect returns the same kind of value.
 const noCleanup = () => null
 
 const SNAPSHOT_RETRY_MS = 500
 
-// Longer than the app's 5-second registry timeout, so a slow registry is reported by the app, not as silence.
 const TEST_TIMEOUT_MS = 10_000
 
 const NO_ANSWER: TestResult = { kind: 'failed', reason: 'no answer from the app' }
@@ -48,6 +46,9 @@ const browserStorage = () =>
 
 const configUrlsOf = (view: DeviceView | null) =>
 	(view?.registries ?? []).filter(({ source }) => source === 'config').map(({ url }) => url)
+
+const urlsWhoseKeysSurvive = (view: DeviceView | null, next: PanelConfig) =>
+	view === null ? Object.keys(next.keys) : configUrlsOf(view)
 
 const testWith = async (client: Client | null, url: string): Promise<TestResult> => {
 	if (client === null) {
@@ -80,7 +81,6 @@ const listen = (client: Client, setView: ViewSetter, setAsking: (asking: boolean
 			return
 		}
 
-		// A snapshot replaces the panel's contents.
 		setView(() => snapshot)
 		setAsking(false)
 	}),
@@ -93,12 +93,9 @@ const listen = (client: Client, setView: ViewSetter, setAsking: (asking: boolean
 
 		setView((current) => (current === null ? null : mergeChanges(current, changes)))
 	}),
-	// The status stays 'ready' and the old events stay up: the app answers within one round trip, and the snapshot then
-	// replaces them, which avoids a blank flash on every app reload.
 	client.onMessage('plugin-mounted', () => setAsking(true)),
 ]
 
-// The bridge does not replay lost messages, so the panel asks until a snapshot arrives, and again when the app remounts.
 const useSnapshot = (client: Client | null, config: { current: PanelConfig }) => {
 	const [view, setView] = useState<DeviceView | null>(null)
 	const [asking, setAsking] = useState(true)
@@ -141,33 +138,27 @@ const statusOf = (client: Client | null, view: DeviceView | null): Device['statu
 const useConfig = (client: Client | null) => {
 	const [storage] = useState(browserStorage)
 	const [config, setConfigState] = useState(() => storage.load())
-	// The snapshot requests read the latest config without restarting their timer.
-	const latest = useRef(config)
+	const latestConfig = useRef(config)
 
 	const save = useCallback(
 		(next: PanelConfig, configUrls: string[]) => {
 			const saved = storage.save(next, configUrls)
 
-			latest.current = saved
+			latestConfig.current = saved
 			setConfigState(saved)
 			client?.send('snowplow:set-config', saved)
 		},
 		[client, storage]
 	)
 
-	return { config, latest, save }
+	return { config, latestConfig, save }
 }
 
 export const useDevice = (): Device => {
 	const client = useRozeniteDevToolsClient<SnowplowEventMap>({ pluginId: PLUGIN_ID })
-	const { config, latest, save } = useConfig(client)
-	const view = useSnapshot(client, latest)
-	// Keys of registries declared in the app's config survive even though the panel does not list them. Before the
-	// first snapshot those registries are unknown, so no key that might belong to one is dropped.
-	const setConfig = useCallback(
-		(next: PanelConfig) => save(next, view === null ? Object.keys(next.keys) : configUrlsOf(view)),
-		[save, view]
-	)
+	const { config, latestConfig, save } = useConfig(client)
+	const view = useSnapshot(client, latestConfig)
+	const setConfig = useCallback((next: PanelConfig) => save(next, urlsWhoseKeysSurvive(view, next)), [save, view])
 
 	return useMemo(
 		() => ({

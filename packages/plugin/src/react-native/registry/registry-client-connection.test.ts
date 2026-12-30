@@ -56,8 +56,7 @@ const testAgainst = async (handler: Handler) => createRegistryClient(fetch).test
 
 const unreachable: typeof fetch = () => Promise.reject(new TypeError('Network request failed'))
 
-// A fetch stub that answers as if /meta/server had redirected to another origin.
-const landing: typeof fetch = () => {
+const redirectedToOtherOrigin: typeof fetch = () => {
 	const response = new Response('{}', { status: 200 })
 
 	Object.defineProperty(response, 'url', { value: 'https://other.example/meta/server' })
@@ -112,7 +111,7 @@ it('fails the connection test on a network error', async () => {
 })
 
 it('fails the connection test when /meta/server redirects to another origin with a key', async () => {
-	await expect(createRegistryClient(landing).test(registry('https://acme.test'))).resolves.toEqual({
+	await expect(createRegistryClient(redirectedToOtherOrigin).test(registry('https://acme.test'))).resolves.toEqual({
 		kind: 'failed',
 		reason: 'redirected to another host: the key may have been sent there',
 		redirected: true,

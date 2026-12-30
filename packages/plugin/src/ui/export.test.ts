@@ -27,8 +27,7 @@ const EVENT: CapturedEvent = {
 	timestamp: 1,
 }
 
-it('exports events without registries or keys', () => {
-	// Extra fields an older or newer app could add must not slip into the file.
+it('exports only the known event fields, so keys or registries an app adds never reach the file', () => {
 	const leaky = { ...EVENT, keys: { 'https://a.b': 'secret' }, registries: [{ url: 'https://a.b' }] }
 	const exported = toExport([leaky])
 

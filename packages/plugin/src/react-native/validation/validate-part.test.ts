@@ -98,7 +98,7 @@ it.each([
 	expect(check({ properties: { email: { format: 'email', type: 'string' } } }, { email }).state).toBe(state)
 )
 
-it('matches email endings in lowercase only', () =>
+it('treats an email ending in capitals as uncommon, as nothing shows Snowplow accepts it', () =>
 	expect(check({ format: 'email', type: 'string' }, 'A@EXAMPLE.COM').state).toBe('unverifiable'))
 
 it('is unverifiable for an uncommon email ending under not', () =>
@@ -171,8 +171,7 @@ it('reports a failing anyOf once', () =>
 	]))
 
 describe('fidelity with Snowplow Micro', () => {
-	// Malformed entities and envelopes, missing versions and superseded schemas need the resolver: Task 9.
-	const COVERED_BY_TASK_9 = new Set([
+	const NEED_THE_RESOLVER = new Set([
 		'contexts-data-object',
 		'entity-extra-key',
 		'entity-valid',
@@ -189,12 +188,12 @@ describe('fidelity with Snowplow Micro', () => {
 
 	const micro: Record<string, { verdict: string }> = microResults
 
-	const plain = cases.filter((testCase) => !COVERED_BY_TASK_9.has(testCase.id))
+	const plain = cases.filter((testCase) => !NEED_THE_RESOLVER.has(testCase.id))
 
-	it('skips only the cases listed for Task 9', () => {
+	it('leaves only the cases that need the resolver to validate-event-fidelity', () => {
 		expect(plain.filter((testCase) => 'rawEntity' in testCase)).toEqual([])
 		expect(plain.filter((testCase) => 'supersededBy' in testCase)).toEqual([])
-		expect(cases.length - plain.length).toBe(COVERED_BY_TASK_9.size)
+		expect(cases.length - plain.length).toBe(NEED_THE_RESOLVER.size)
 	})
 
 	const rows = plain.map(

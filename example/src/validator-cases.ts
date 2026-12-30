@@ -21,7 +21,6 @@ const hasErrorsAt = (result: RunResult, locations: string[]) =>
 	result.kind === 'done' &&
 	locations.every((location) => result.errors.some((error) => error.instanceLocation === location))
 
-// The same six cases as run-validator.test.ts, run against React Native's own URL class instead of a stub.
 export const VALIDATOR_CASES: ValidatorCase[] = [
 	{ name: 'accepts valid data', passes: () => isDone(runValidator(schema, { price: 1, title: 'a' }), true) },
 	{

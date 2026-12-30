@@ -15,8 +15,7 @@ export interface Session {
 	recheck: () => void
 	registries: () => ReturnType<RegistryList['views']>
 	store: EventStore
-	// Called after a wrap or a registry test, whose tracker and registry changes the store does not report.
-	subscribe: (listener: () => void) => () => void
+	subscribeToSetupChanges: (listener: () => void) => () => void
 	testRegistry: (url: string) => Promise<TestResult>
 	wrap: ReturnType<typeof createWrapper>
 }
@@ -67,8 +66,7 @@ export const createSession = (deps: Deps): Session => {
 	const resolver = createSchemaResolver({ client, list })
 	const validation = createValidation({ resolver, store })
 
-	// Exposed too, so that any caller registering a tracker follows the latest validation flag.
-	const tracked = followValidationFlag(store)
+	const storeFollowingValidationFlag = followValidationFlag(store)
 
 	store.subscribe(validation.listen)
 
@@ -78,7 +76,7 @@ export const createSession = (deps: Deps): Session => {
 				validation.revalidate({ bypassCache: false })
 			}
 		},
-		store: tracked,
+		store: storeFollowingValidationFlag,
 	})
 
 	const { notify, subscribe } = createListeners()
@@ -94,8 +92,8 @@ export const createSession = (deps: Deps): Session => {
 			}),
 		recheck: () => guard(() => validation.revalidate({ bypassCache: true })),
 		registries: () => list.views(),
-		store: tracked,
-		subscribe,
+		store: storeFollowingValidationFlag,
+		subscribeToSetupChanges: subscribe,
 		testRegistry: (url) =>
 			testRegistry(list, client, url).finally(() => {
 				notify()

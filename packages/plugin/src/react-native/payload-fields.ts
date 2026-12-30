@@ -28,14 +28,13 @@ const toBase64 = (base64url: string) => {
 	return base64.padEnd(Math.ceil(base64.length / 4) * 4, '=')
 }
 
-const byteEscape = (char: string) => `%${(char.codePointAt(0) ?? 0).toString(16).padStart(2, '0')}`
+const percentEscapeByte = (char: string) => `%${(char.codePointAt(0) ?? 0).toString(16).padStart(2, '0')}`
 
-// Hermes has no TextDecoder, so the bytes from atob go through percent escapes to get their UTF-8 meaning.
 const decodeBase64Json = (base64url: string): Decoded => {
 	try {
 		const binary = atob(toBase64(base64url))
 
-		return parseJson(decodeURIComponent(Array.from(binary, byteEscape).join('')))
+		return parseJson(decodeURIComponent(Array.from(binary, percentEscapeByte).join('')))
 	} catch {
 		return UNDECODABLE
 	}

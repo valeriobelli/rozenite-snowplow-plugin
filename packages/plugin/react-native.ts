@@ -8,8 +8,6 @@ const productionImplementation: Implementation = {
 	withSnowplowDevTools: (config) => config,
 }
 
-// Effect's Schema builds a TextDecoder at load, and Hermes has none: without the app's polyfill every device module
-// would fail to load and crash the app's render, so the plugin turns itself off instead.
 const missingTextDecoder = (): boolean => {
 	if (typeof Reflect.get(globalThis, 'TextDecoder') === 'function') {
 		return false
@@ -24,8 +22,6 @@ const missingTextDecoder = (): boolean => {
 	return true
 }
 
-// Metro folds this condition in release builds, so the requires below and every device module behind them leave the
-// bundle. A static import would keep them. The type imports above also put these files in the published build.
 const implementation: Implementation =
 	process.env.NODE_ENV === 'production' || missingTextDecoder()
 		? productionImplementation

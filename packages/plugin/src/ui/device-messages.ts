@@ -4,8 +4,6 @@ import * as Schema from 'effect/Schema'
 import type { SnowplowEventMap } from '../shared/protocol'
 import { DELIVERY_STATES, SCHEMA_STATES } from '../shared/types'
 
-// Each decoder returns null for a payload that does not match: an older or broken app must not crash the panel.
-
 type Changes = SnowplowEventMap['snowplow:changes']
 
 type Snapshot = SnowplowEventMap['snowplow:snapshot']

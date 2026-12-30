@@ -2,10 +2,10 @@ import type { DevToolsOptions, TrackerConfig } from './capture/with-snowplow-dev
 import type { Session } from './session'
 import { createSession } from './session'
 
-// A Map holds the single session because the lint rules forbid reassigning a variable.
 const sessions = new Map<'session', Session>()
 
-// Created on first use, so importing the entry costs nothing until the app wraps a tracker.
+const fetchFromCurrentGlobal: typeof fetch = (input, init) => fetch(input, init)
+
 export const getSession = (): Session => {
 	const existing = sessions.get('session')
 
@@ -13,8 +13,7 @@ export const getSession = (): Session => {
 		return existing
 	}
 
-	// Looked up on each call, so a fetch the app patches or polyfills later is the one used.
-	const session = createSession({ fetch: (input, init) => fetch(input, init) })
+	const session = createSession({ fetch: fetchFromCurrentGlobal })
 
 	sessions.set('session', session)
 

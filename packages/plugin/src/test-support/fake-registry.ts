@@ -15,12 +15,12 @@ interface Request {
 	url: string
 }
 
+type ReleaseHeldRequest = () => void
+
 export interface FakeRegistry {
-	// Requests that have been answered.
 	answered: () => number
 	fetch: typeof fetch
-	// Holds the next request for url until the returned function is called.
-	hold: (url: string) => () => void
+	hold: (url: string) => ReleaseHeldRequest
 	requests: () => Request[]
 	serve: (name: string, properties: Record<string, unknown>, key?: null | string) => void
 }

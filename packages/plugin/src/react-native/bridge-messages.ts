@@ -5,8 +5,6 @@ import type { SnowplowEventMap } from '../shared/protocol'
 
 import type { PanelConfig } from './registry/registry-list'
 
-// Each decoder returns null for a payload that does not match: an older or broken panel must not reach the session.
-
 const Config = Schema.Struct({
 	keys: Schema.Record(Schema.String, Schema.String),
 	registries: Schema.mutable(Schema.Array(Schema.Struct({ name: Schema.String, url: Schema.String }))),
@@ -25,5 +23,4 @@ export const decodeConfig = (payload: unknown): null | PanelConfig => Option.get
 export const decodeTestRequest = (payload: unknown): null | SnowplowEventMap['snowplow:test-registry'] =>
 	Option.getOrNull(decodeTestRequestOption(payload))
 
-// Clear and recheck carry nothing, so any object will do.
 export const isEmptyMessage = (payload: unknown): boolean => isObject(payload)

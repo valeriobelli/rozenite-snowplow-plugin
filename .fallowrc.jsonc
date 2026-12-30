@@ -1,17 +1,13 @@
 {
 	"$schema": "./node_modules/fallow/schema.json",
 	"entry": [
-		// Type tests are checked by tsc and never imported.
 		"example/src/*.typecheck.ts",
-		// Public entry, SDK, release-bundle fixture, and panel built by Rozenite.
 		"packages/plugin/react-native.ts",
 		"packages/plugin/sdk.ts",
 		"packages/plugin/src/react-native/release-bundle-entry.ts",
 		"packages/plugin/rozenite.config.ts",
 		"packages/plugin/src/ui/panel.tsx",
 	],
-	// Scripts run by hand, such as the Snowplow Micro recording, and the end-to-end config and tests: tools, so their
-	// imports may come from devDependencies.
 	"supportEntry": [
 		"scripts/*.mjs",
 		"e2e/e2e.config.ts",
@@ -19,9 +15,7 @@
 		"lint/oxlint.comments.config.ts",
 		"lint/*.test.ts",
 	],
-	// Types such as RawError are exported as part of a module's contract and used by its other exports.
 	"ignoreExportsUsedInFile": { "type": true, "interface": true },
-	// knip fails on these; fallow only warns by default.
 	"rules": {
 		"unused-file": "error",
 		"unused-dev-dependency": "error",
@@ -34,29 +28,24 @@
 		"duplicate-export-alias": "error",
 		"unused-catalog-entry": "error",
 		"unresolved-catalog-reference": "error",
-		// Checks knip lacks. Import cycles already fail by default.
 		"code-duplication": "error",
 		"dev-dependency-in-production": "error",
 		"stale-suppression": "error",
 		"complexity": "error",
 	},
 	"health": {
-		// Written by the plugin tests, which `pnpm fallow` runs first, so change-risk (CRAP) scores use measured coverage.
 		"coverage": "packages/plugin/coverage/coverage-final.json",
 	},
 	"workspaces": {
 		"settings": {
 			"example": {
 				"ignoreDependencies": [
-					// @react-native/babel-preset loads these.
 					"@babel/preset-env",
 					"@babel/runtime",
-					// The example imports the plugin by path.
 					"rozenite-snowplow-plugin",
 				],
 			},
 			"packages/plugin": {
-				// The panel HTML that @rozenite/vite-plugin generates imports it.
 				"ignoreDependencies": ["react-native-web"],
 			},
 		},

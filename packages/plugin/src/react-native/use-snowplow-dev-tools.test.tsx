@@ -204,7 +204,7 @@ it('sends the redirect warning in the registry view', async () => {
 	})
 })
 
-it('never sends a key to the panel or anywhere else', async () => {
+it("never sends a key from the device or to another host; only the panel's config messages, where it was typed, carry it", async () => {
 	registry.serve('click', { value: { type: 'string' } }, SECRET)
 	session.wrap(tracker('app'), { registries: [{ name: 'Acme', url: ACME }] })
 
@@ -224,7 +224,6 @@ it('never sends a key to the panel or anywhere else', async () => {
 	await vi.waitFor(() => expect(results).toMatchObject([{ requestId: 'r1' }]))
 	await settle()
 
-	// Only the panel's own config messages may carry the key, because the panel is where it was typed.
 	const carriers = harness
 		.log()
 		.filter(({ message }) => JSON.stringify(message).includes('secret'))

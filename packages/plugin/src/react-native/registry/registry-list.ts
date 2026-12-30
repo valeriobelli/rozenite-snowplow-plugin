@@ -24,9 +24,7 @@ interface RegistryView {
 export interface RegistryList {
 	addConfig: (registries: RegistryEntry[]) => boolean
 	all: () => Registry[]
-	// A keyed request ended on another origin.
 	markRedirected: (url: string) => void
-	// True when something changed.
 	setPanelConfig: (config: PanelConfig) => boolean
 	views: () => RegistryView[]
 }
@@ -37,8 +35,7 @@ interface RegistryEntry {
 }
 
 interface Panel {
-	// Keyed by normalised URL.
-	keys: Map<string, string>
+	keyByUrl: Map<string, string>
 	registries: RegistryEntry[]
 }
 
@@ -49,34 +46,34 @@ const REDIRECT_WARNING = 'redirected to another host: the key may have been sent
 const normalizeEntry = ({ name, url }: RegistryEntry): RegistryEntry => ({ name, url: normalizeUrl(url) })
 
 const normalizePanel = (config: PanelConfig): Panel => {
-	// The first spelling of a URL wins, as it does for registries.
 	const keys = Object.entries(config.keys)
 		.filter(([, key]) => key.trim() !== '')
 		.map(([url, key]): [string, string] => [normalizeUrl(url), key])
 		.filter(([url], index, entries) => entries.findIndex(([other]) => other === url) === index)
 
-	return { keys: new Map(keys), registries: config.registries.map(normalizeEntry) }
+	return { keyByUrl: new Map(keys), registries: config.registries.map(normalizeEntry) }
 }
 
 const keyEntries = (keys: Map<string, string>) => [...keys.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
 
 const samePanel = (a: Panel, b: Panel) =>
-	JSON.stringify([a.registries, keyEntries(a.keys)]) === JSON.stringify([b.registries, keyEntries(b.keys)])
+	JSON.stringify([a.registries, keyEntries(a.keyByUrl)]) === JSON.stringify([b.registries, keyEntries(b.keyByUrl)])
 
-const EMPTY_PANEL: Panel = { keys: new Map(), registries: [] }
+const EMPTY_PANEL: Panel = { keyByUrl: new Map(), registries: [] }
 
 interface State {
-	// Insertion order is wrap order, and a known URL is never set again, so the first name wins.
 	config: Map<string, RegistryEntry>
-	// A Map holds the one replaceable panel config, because state cannot use let.
 	panel: Map<'current', Panel>
 	redirected: Set<string>
 }
 
 const currentPanel = (state: State) => state.panel.get('current') ?? EMPTY_PANEL
 
+const sourceKeepingCentral = ({ source, url }: Pick<Registry, 'source' | 'url'>): Registry['source'] =>
+	url === IGLU_CENTRAL_URL ? 'central' : source
+
 const listAll = (state: State): Registry[] => {
-	const { keys, registries } = currentPanel(state)
+	const { keyByUrl, registries } = currentPanel(state)
 	const sourced = [
 		...registries.map((entry) => ({ ...entry, source: 'panel' as const })),
 		...[...state.config.values()].map((entry) => ({ ...entry, source: 'config' as const })),
@@ -87,10 +84,8 @@ const listAll = (state: State): Registry[] => {
 		.filter(({ url }, index) => sourced.findIndex((other) => other.url === url) === index)
 		.map((entry) => ({
 			...entry,
-			key: keys.get(entry.url) ?? null,
-			// Later code decides whether only Iglu Central is configured from source, so its URL must keep that source
-			// whoever listed it, or private vendor names could be sent there.
-			source: entry.url === IGLU_CENTRAL_URL ? ('central' as const) : entry.source,
+			key: keyByUrl.get(entry.url) ?? null,
+			source: sourceKeepingCentral(entry),
 		}))
 }
 
@@ -115,10 +110,11 @@ const setPanelConfigOf = (state: State, next: PanelConfig) => {
 		return false
 	}
 
-	// The warning is about a key that may have leaked; a different key, or none, has not been sent there.
-	const changedKeys = [...state.redirected].filter((url) => previous.keys.get(url) !== normalized.keys.get(url))
+	const urlsWhoseKeyChanged = [...state.redirected].filter(
+		(url) => previous.keyByUrl.get(url) !== normalized.keyByUrl.get(url)
+	)
 
-	changedKeys.forEach((url) => {
+	urlsWhoseKeyChanged.forEach((url) => {
 		state.redirected.delete(url)
 	})
 	state.panel.set('current', normalized)

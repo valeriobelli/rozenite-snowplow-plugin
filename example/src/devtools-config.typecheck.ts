@@ -2,8 +2,6 @@ import { newTracker } from '@snowplow/react-native-tracker'
 
 import { withSnowplowDevTools } from '../../packages/plugin/react-native'
 
-// Checked by tsc only, never run. The plugin types the tracker config locally (see capture/with-snowplow-dev-tools.ts),
-// so this file proves the real Configuration still fits it and comes back unchanged.
 type Configuration = Parameters<typeof newTracker>[0]
 
 type FullConfig = Required<
@@ -22,8 +20,11 @@ type FullConfig = Required<
 
 declare const fullConfig: FullConfig
 
-const wrapped: Configuration = withSnowplowDevTools(fullConfig, { maxEvents: 100, validation: true })
+const wrappedConfigStaysATrackerConfiguration: Configuration = withSnowplowDevTools(fullConfig, {
+	maxEvents: 100,
+	validation: true,
+})
 
-export const createTracker = () => newTracker(withSnowplowDevTools(fullConfig))
+export const pluginAcceptsTheRealTrackerConfiguration = () => newTracker(withSnowplowDevTools(fullConfig))
 
-export const createWrappedTracker = () => newTracker(wrapped)
+export const trackerAcceptsTheWrappedConfiguration = () => newTracker(wrappedConfigStaysATrackerConfiguration)

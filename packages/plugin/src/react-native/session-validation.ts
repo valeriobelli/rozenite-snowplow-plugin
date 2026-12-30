@@ -21,13 +21,10 @@ const CHECKING: SchemaResult = { entitiesOnly: false, parts: [], schemaState: 'c
 
 const OFF: SchemaResult = { entitiesOnly: false, parts: [], schemaState: null }
 
-// A plugin error must never reach the app, and session callbacks run inside its calls.
 export const guard = (run: () => void) => {
 	try {
 		run()
-	} catch {
-		// Swallowed on purpose: see above.
-	}
+	} catch {}
 }
 
 const keyOf = ({ eid, namespace }: CapturedEvent) => `${namespace}\u0000${eid}`
@@ -43,8 +40,6 @@ const resetEvents = (store: EventStore, namespaces: Set<string>, result: SchemaR
 	})
 }
 
-// The wrapper registers trackers through this view, so that the latest validation flag of a namespace also applies
-// to the events already in its buffer.
 export const followValidationFlag = (store: EventStore): EventStore => ({
 	...store,
 	registerTracker: (tracker) => {
@@ -62,7 +57,6 @@ export const followValidationFlag = (store: EventStore): EventStore => ({
 
 interface Runs {
 	pending: Map<string, number>
-	// Bumped on every reset: a result of an older run is replaced by the revalidation, never written.
 	run: Map<'current', number>
 }
 
@@ -87,15 +81,14 @@ const finish = ({ store }: Deps, runs: Runs, event: CapturedEvent, started: numb
 const start = (deps: Deps, runs: Runs, event: CapturedEvent) => {
 	const key = keyOf(event)
 	const started = currentRun(runs)
+	const checkStartedThisRun = runs.pending.get(key) === started
 
-	// A delivery update re-emits an event that is still being checked.
-	if (event.schemaState !== 'checking' || runs.pending.get(key) === started) {
+	if (event.schemaState !== 'checking' || checkStartedThisRun) {
 		return
 	}
 
 	runs.pending.set(key, started)
 
-	// Deferred, so that tracking an event never waits for its check.
 	Promise.resolve()
 		.then(() => validateEvent(event.payload, deps.resolver))
 		.then((result) => finish(deps, runs, event, started, result))

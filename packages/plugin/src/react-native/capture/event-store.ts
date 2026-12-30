@@ -17,7 +17,6 @@ export interface StoreChange {
 export interface EventStore {
 	capture: (namespace: string, payload: Record<string, unknown>) => void
 	clear: () => void
-	// Newest first.
 	events: () => CapturedEvent[]
 	registerTracker: (tracker: TrackerConfig) => void
 	setSchemaResult: (
@@ -45,13 +44,11 @@ interface TrackerConfig {
 interface Tracker {
 	buffer: Map<string, CapturedEvent>
 	config: TrackerConfig
-	// Outlives clear() and eviction, so a late outcome for a dropped event is not mistaken for a previous session's.
-	seen: Set<string>
+	everSeen: Set<string>
 }
 
 interface State {
-	// Arrival order across trackers, which timestamps cannot give: two trackers can stamp the same millisecond.
-	arrivals: Map<string, EventKey>
+	arrivalOrder: Map<string, EventKey>
 	listeners: Set<(change: StoreChange) => void>
 	trackers: Map<string, Tracker>
 }
@@ -142,12 +139,11 @@ const remove = (state: State, tracker: Tracker, eids: string[]): EventKey[] =>
 		const { namespace } = tracker.config
 
 		tracker.buffer.delete(eid)
-		state.arrivals.delete(arrivalKey(namespace, eid))
+		state.arrivalOrder.delete(arrivalKey(namespace, eid))
 
 		return { eid, namespace }
 	})
 
-// A Map keeps insertion order, so the oldest events are its first keys.
 const evictOverflow = (state: State, tracker: Tracker) =>
 	remove(
 		state,
@@ -155,11 +151,10 @@ const evictOverflow = (state: State, tracker: Tracker) =>
 		[...tracker.buffer.keys()].slice(0, Math.max(0, tracker.buffer.size - tracker.config.maxEvents))
 	)
 
-// Setting a key that is already there keeps its place, so updates go through here too.
-const add = (state: State, tracker: Tracker, event: CapturedEvent) => {
-	tracker.seen.add(event.eid)
+const upsert = (state: State, tracker: Tracker, event: CapturedEvent) => {
+	tracker.everSeen.add(event.eid)
 	tracker.buffer.set(event.eid, event)
-	state.arrivals.set(arrivalKey(event.namespace, event.eid), { eid: event.eid, namespace: event.namespace })
+	state.arrivalOrder.set(arrivalKey(event.namespace, event.eid), { eid: event.eid, namespace: event.namespace })
 }
 
 const registerTracker = (state: State, config: TrackerConfig) => {
@@ -167,7 +162,7 @@ const registerTracker = (state: State, config: TrackerConfig) => {
 	const tracker: Tracker = {
 		buffer: existing?.buffer ?? new Map<string, CapturedEvent>(),
 		config: { ...config },
-		seen: existing?.seen ?? new Set<string>(),
+		everSeen: existing?.everSeen ?? new Set<string>(),
 	}
 
 	state.trackers.set(config.namespace, tracker)
@@ -178,13 +173,13 @@ const capture = (state: State, namespace: string, payload: Record<string, unknow
 	const tracker = state.trackers.get(namespace)
 	const eid = eidOf(payload)
 
-	if (tracker === undefined || eid === undefined || tracker.seen.has(eid)) {
+	if (tracker === undefined || eid === undefined || tracker.everSeen.has(eid)) {
 		return
 	}
 
 	const event = newEvent(tracker.config, payload, eid, false)
 
-	add(state, tracker, event)
+	upsert(state, tracker, event)
 	emit(state, { removed: evictOverflow(state, tracker), upserted: [event] })
 }
 
@@ -197,7 +192,7 @@ const settleOne = (state: State, tracker: Tracker, payload: Record<string, unkno
 
 	const current = tracker.buffer.get(eid)
 
-	if (current === undefined && tracker.seen.has(eid)) {
+	if (current === undefined && tracker.everSeen.has(eid)) {
 		return []
 	}
 
@@ -207,7 +202,7 @@ const settleOne = (state: State, tracker: Tracker, payload: Record<string, unkno
 
 	const event = settled(current ?? newEvent(tracker.config, payload, eid, true), outcome)
 
-	add(state, tracker, event)
+	upsert(state, tracker, event)
 
 	return [event]
 }
@@ -219,18 +214,16 @@ const settle = (state: State, namespace: string, payloads: Record<string, unknow
 		return
 	}
 
-	const before = new Set(tracker.buffer.keys())
-	// A Map keeps the last value set for each eid, so a payload settled twice in one batch is reported once.
-	const upserted = new Map(
+	const bufferedBefore = new Set(tracker.buffer.keys())
+	const lastUpsertByEid = new Map(
 		payloads.flatMap((payload) => settleOne(state, tracker, payload, outcome)).map((event) => [event.eid, event])
 	)
 	const evicted = evictOverflow(state, tracker)
 	const evictedEids = new Set(evicted.map(({ eid }) => eid))
 
-	// Subscribers never heard of an event that arrived and left within this batch.
 	emit(state, {
-		removed: evicted.filter(({ eid }) => before.has(eid)),
-		upserted: [...upserted.values()].filter(({ eid }) => !evictedEids.has(eid)),
+		removed: evicted.filter(({ eid }) => bufferedBefore.has(eid)),
+		upserted: [...lastUpsertByEid.values()].filter(({ eid }) => !evictedEids.has(eid)),
 	})
 }
 
@@ -249,12 +242,12 @@ const setSchemaResult = (
 
 	const event: CapturedEvent = { ...current, entitiesOnly, parts, schemaState }
 
-	add(state, tracker, event)
+	upsert(state, tracker, event)
 	emit(state, { removed: [], upserted: [event] })
 }
 
 const events = (state: State) =>
-	[...state.arrivals.values()]
+	[...state.arrivalOrder.values()]
 		.toReversed()
 		.flatMap(({ eid, namespace }) => state.trackers.get(namespace)?.buffer.get(eid) ?? [])
 
@@ -282,7 +275,7 @@ const trackers = (state: State) =>
 
 export const createEventStore = (): EventStore => {
 	const state: State = {
-		arrivals: new Map<string, EventKey>(),
+		arrivalOrder: new Map<string, EventKey>(),
 		listeners: new Set<(change: StoreChange) => void>(),
 		trackers: new Map<string, Tracker>(),
 	}

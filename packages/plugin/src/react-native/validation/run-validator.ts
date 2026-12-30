@@ -19,8 +19,7 @@ interface SchemaNode {
 	schema: JsonObject
 }
 
-// Every keyword the library evaluates as a subschema, whatever the draft, plus the containers `$ref` points into.
-const SCHEMA_KEYWORDS = [
+const SUBSCHEMA_KEYWORDS = [
 	'additionalItems',
 	'additionalProperties',
 	'contains',
@@ -53,7 +52,7 @@ export const isJsonObject = (value: unknown): value is JsonObject =>
 const asArray = (value: unknown): unknown[] => (Array.isArray(value) ? value : [])
 
 const childSchemas = (schema: JsonObject): unknown[] => [
-	...SCHEMA_KEYWORDS.map((keyword) => schema[keyword]),
+	...SUBSCHEMA_KEYWORDS.map((keyword) => schema[keyword]),
 	...SCHEMA_ARRAY_KEYWORDS.flatMap((keyword) => asArray(schema[keyword])),
 	...SCHEMA_MAP_KEYWORDS.flatMap((keyword) => {
 		const value = schema[keyword]
@@ -62,7 +61,6 @@ const childSchemas = (schema: JsonObject): unknown[] => [
 	}),
 ]
 
-// Walks schema positions only, so a property named `$ref` or `id` is data, not a keyword.
 const schemaNodes = (schema: JsonObject, nested: boolean): SchemaNode[] => [
 	{ nested, schema },
 	...childSchemas(schema)
@@ -97,10 +95,7 @@ const resolvePointer = (root: JsonObject, ref: string): unknown => {
 	return valueAt(root, pointer)
 }
 
-// The library's own table comes from dereference(), which resolves every reference through the global URL,
-// and React Native's URL throws on property reads. A target that does not resolve is left out, so the
-// library reports it as an unresolved $ref.
-const refTable = (root: JsonObject, refs: string[]): Record<string, boolean | JsonObject> =>
+const localRefTable = (root: JsonObject, refs: string[]): Record<string, boolean | JsonObject> =>
 	Object.fromEntries(
 		refs.flatMap((ref) => {
 			const target = resolvePointer(root, ref)
@@ -127,7 +122,6 @@ export const runValidator = (schema: JsonObject, data: unknown): RunResult => {
 		return unsupported(`The $ref "${remoteRef}" points outside the schema.`)
 	}
 
-	// A nested id changes the base that a $ref resolves against, which a table of local pointers cannot follow.
 	const hasNestedId = nodes.some(
 		(node) => node.nested && (typeof node.schema.id === 'string' || typeof node.schema.$id === 'string')
 	)
@@ -137,7 +131,7 @@ export const runValidator = (schema: JsonObject, data: unknown): RunResult => {
 	}
 
 	try {
-		const result = validate(data, schema, '4', refTable(schema, refs), false)
+		const result = validate(data, schema, '4', localRefTable(schema, refs), false)
 
 		return { errors: result.errors.map(toRawError), kind: 'done', valid: result.valid }
 	} catch (error) {

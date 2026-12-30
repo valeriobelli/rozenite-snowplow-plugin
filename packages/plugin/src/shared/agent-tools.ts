@@ -5,12 +5,8 @@ import * as Schema from 'effect/Schema'
 import type { CapturedEvent, DeliveryState, SchemaState } from './types'
 import { DELIVERY_STATES, SCHEMA_STATES } from './types'
 
-// Unknown keys are rejected, so a misspelt filter fails instead of silently listing every event. Parsing with this
-// option and advertising the JSON Schema built with it keep the two in step.
 export const ARGS_OPTIONS = { onExcessProperty: 'error' } as const
 
-// Effect emits a draft 2020-12 document; these schemas use only keywords that mean the same in JSON Schema 7, the
-// draft an agent tool advertises, and none of them needs a definition.
 const toInputSchema = (schema: Schema.Top): JSONSchema7 => Schema.toJsonSchemaDocument(schema, ARGS_OPTIONS).schema
 
 const describedString = (description: string) => Schema.String.annotate({ description })
@@ -35,7 +31,6 @@ export const getEventArgs = Schema.Struct({
 	namespace,
 })
 
-// An agent may send no arguments at all, which an empty struct rejects, so this schema is written by hand.
 const NO_ARGS_INPUT_SCHEMA: JSONSchema7 = { additionalProperties: false, properties: {}, type: 'object' }
 
 export type NoArgs = undefined
@@ -44,8 +39,7 @@ export type ListEventsArgs = typeof listEventsArgs.Type
 
 export type GetEventArgs = typeof getEventArgs.Type
 
-// A type alias, not an interface: paginated rows must fit Record<string, unknown>, and an interface has no implicit
-// index signature.
+// upstream: https://github.com/callstackincubator/rozenite/blob/bc4b7e7fbe038dcb33c129eac0c8be8521ca8cce/packages/agent-shared/src/index.ts#L260-L264 rows must fit Record<string, unknown>, which an interface does not
 // oxlint-disable-next-line typescript/consistent-type-definitions
 export type EventRow = {
 	delivery: DeliveryState

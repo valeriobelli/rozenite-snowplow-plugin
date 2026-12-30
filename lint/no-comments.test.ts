@@ -32,6 +32,11 @@ new RuleTester({ languageOptions: { parserOptions: { lang: 'tsx' } } }).run(
 	{
 		invalid: [
 			{
+				code: '// @vitest-environment happy-dom because the hook renders\nconst total = 1',
+				errors: [{ messageId: 'banned' }],
+				filename,
+			},
+			{
 				code: 'const total = 1 // what\n/* why */',
 				errors: [{ messageId: 'banned' }, { messageId: 'banned' }],
 				filename,
@@ -215,6 +220,7 @@ new RuleTester({ languageOptions: { parserOptions: { lang: 'tsx' } } }).run(
 			},
 		],
 		valid: [
+			{ code: '// @vitest-environment happy-dom\nconst total = 1', filename },
 			{ code: 'const total = 1', filename },
 			{ code: '/** @jsxImportSource solid-js */\nconst view = <div />', filename },
 			{ code: '// @jsxImportSource @opentui/solid\nconst view = <box />', filename },

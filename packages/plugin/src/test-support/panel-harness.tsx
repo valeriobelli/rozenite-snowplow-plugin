@@ -1,5 +1,4 @@
 import type { Channel, RozeniteDevToolsClient } from '@rozenite/plugin-bridge'
-// From plugin-bridge rather than @rozenite/testing, whose ESM build would bring a second plugin-bridge context.
 import { getRozeniteDevToolsClient, RozeniteChannelProvider } from '@rozenite/plugin-bridge'
 import { connectFakePair } from '@rozenite/testing'
 import { act, renderHook } from '@testing-library/react'
@@ -20,11 +19,8 @@ export interface Received {
 
 export interface PanelHarness {
 	device: RozeniteDevToolsClient<SnowplowEventMap>
-	// Sends without the type check, as a broken or older app could.
 	raw: (type: string, payload: unknown) => void
-	// What the app received from the panel, oldest first.
 	received: () => Received[]
-	// Forgets what was received so far.
 	reset: () => void
 	result: { current: ReturnType<typeof useDevice> }
 }
@@ -70,10 +66,9 @@ const KINDS: Kind[] = [
 
 export const requests = (received: Received[]) => received.filter(({ kind }) => kind === 'snowplow:request-snapshot')
 
-// Renders the panel hook on the panel end of a channel, as the DevTools frame does.
 export const renderDevice = (channel: Channel) => {
 	const wrapper = ({ children }: { children: ReactNode }) => (
-		// Rozenite's prop, not an ARIA role: it tells the bridge this side is the panel.
+		// upstream: https://github.com/callstackincubator/rozenite/blob/bc4b7e7fbe038dcb33c129eac0c8be8521ca8cce/packages/plugin-bridge/src/channel/provider.tsx#L4-L10 role is Rozenite's protocol side, not an ARIA role
 		// oxlint-disable-next-line jsx-a11y/aria-role
 		<RozeniteChannelProvider channel={channel} role="panel">
 			{children}
@@ -83,18 +78,15 @@ export const renderDevice = (channel: Channel) => {
 	return renderHook(() => useDevice(), { wrapper }).result
 }
 
-// Lets the fake channel deliver and React commit what it received; needs fake timers.
 export const flush = async (ms = 0) => {
 	await act(async () => {
 		await vi.advanceTimersByTimeAsync(ms)
 	})
 }
 
-// The panel hook against a scripted app, which records what it hears and answers only when a test tells it to.
 export const mountPanel = async (): Promise<PanelHarness> => {
 	const pair = connectFakePair()
 	const device = await getRozeniteDevToolsClient<SnowplowEventMap>(PLUGIN_ID, { channel: pair.device })
-	// A Map, because the lint rules allow mutating it and not arrays.
 	const received = new Map<number, Received>()
 
 	KINDS.forEach((kind) => {

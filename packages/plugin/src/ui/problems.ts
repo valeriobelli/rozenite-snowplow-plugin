@@ -27,7 +27,6 @@ export const filterEvents = (events: CapturedEvent[], filter: Filter): CapturedE
 	)
 }
 
-// Shown when "Problems only" is empty, so a list still being checked does not read as all clear.
 export const pendingCounts = (events: CapturedEvent[]): { checking: number; notChecked: number } => ({
 	checking: events.filter(({ schemaState }) => schemaState === 'checking').length,
 	notChecked: events.filter(({ schemaState }) => schemaState === 'not-checked').length,

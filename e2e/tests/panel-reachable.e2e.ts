@@ -3,9 +3,14 @@ import { expect } from 'e2e'
 
 import { openPanel } from '../support/open-panel'
 
+interface ResettableApp {
+	clearState: () => Promise<void>
+}
+
+const dropEventsTheTrackerQueuedInEarlierRuns = (app: ResettableApp) => app.clearState()
+
 test('the panel shows an event tracked in the app', async ({ app, screen }) => {
-	// The tracker keeps undelivered events on disk and resends them at launch, where the panel would list them again.
-	await app.clearState()
+	await dropEventsTheTrackerQueuedInEarlierRuns(app)
 	await app.open()
 	await screen.getByTestId('track-valid-event').tap()
 

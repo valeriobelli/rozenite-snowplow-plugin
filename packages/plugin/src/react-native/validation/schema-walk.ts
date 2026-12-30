@@ -90,8 +90,7 @@ const EMAIL_ENDINGS = [
 	'us',
 ]
 
-// Lowercase only: nothing shows that Snowplow accepts an ending in capitals.
-const EMAIL_ENDING_PATTERN = `\\.(?:${EMAIL_ENDINGS.join('|')})$`
+const LOWERCASE_EMAIL_ENDING_PATTERN = `\\.(?:${EMAIL_ENDINGS.join('|')})$`
 
 const SINGLE_POSITIONS = new Set(['additionalItems', 'additionalProperties', 'items', 'not'])
 
@@ -99,8 +98,7 @@ const ARRAY_POSITIONS = new Set(['allOf', 'anyOf', 'items', 'oneOf'])
 
 const MAP_POSITIONS = new Set(['$defs', 'definitions', 'dependencies', 'patternProperties', 'properties'])
 
-// Removing a keyword under these can turn a failure into a pass, so the part cannot be trusted.
-const GUARDS = new Set(['anyOf', 'not', 'oneOf'])
+const UNSAFE_TO_PRUNE_UNDER = new Set(['anyOf', 'not', 'oneOf'])
 
 const NONE: Findings = { blocked: [], hasEmail: false, hasRef: false, ignored: [], unchecked: [] }
 
@@ -112,8 +110,7 @@ const merge = (all: Findings[]): Findings => ({
 	unchecked: all.flatMap((findings) => findings.unchecked),
 })
 
-// The library compiles every pattern with the u flag, so a pattern that only fails there would make it throw.
-const compiles = (source: string): boolean => {
+const compilesWithUFlag = (source: string): boolean => {
 	try {
 		return Boolean(new RegExp(source, 'u'))
 	} catch {
@@ -169,7 +166,7 @@ const formatPiece = (format: unknown, at: string, guard: null | string): Piece =
 const mapPiece = (key: string, map: JsonObject, at: string, guard: null | string): Piece => {
 	const entries = Object.entries(map)
 
-	const badKeys = key === 'patternProperties' ? entries.filter(([pattern]) => !compiles(pattern)) : []
+	const badKeys = key === 'patternProperties' ? entries.filter(([pattern]) => !compilesWithUFlag(pattern)) : []
 
 	const children = entries.map(([name, child]) =>
 		isJsonObject(child) ? fromWalked(walkSchema(child, `${at}/${key}/${escapeToken(name)}`, guard)) : kept(child)
@@ -190,7 +187,7 @@ const mapPiece = (key: string, map: JsonObject, at: string, guard: null | string
 const childPiece = (key: string, value: unknown, at: string, guard: null | string): Piece => {
 	const here = `${at}/${key}`
 
-	const childGuard = GUARDS.has(key) ? key : guard
+	const childGuard = UNSAFE_TO_PRUNE_UNDER.has(key) ? key : guard
 
 	if (IGNORED_KEYWORDS.has(key)) {
 		return removed({ ignored: [key] })
@@ -200,11 +197,10 @@ const childPiece = (key: string, value: unknown, at: string, guard: null | strin
 		return formatPiece(value, at, guard)
 	}
 
-	if (key === 'pattern' && typeof value === 'string' && !compiles(value)) {
+	if (key === 'pattern' && typeof value === 'string' && !compilesWithUFlag(value)) {
 		return uncheckedPiece(`pattern at ${place(at)}`, guard)
 	}
 
-	// Snowplow, like the library, ignores keywords beside $ref in draft 4 — fidelity case ref-sibling-*.
 	if (key === '$ref') {
 		return kept(value, { ...NONE, hasRef: typeof value === 'string' })
 	}
@@ -233,11 +229,9 @@ const childPiece = (key: string, value: unknown, at: string, guard: null | strin
 const withEmailPattern = (node: JsonObject): JsonObject => {
 	const allOf: unknown[] = Array.isArray(node.allOf) ? node.allOf : []
 
-	return { ...node, allOf: [...allOf, { pattern: EMAIL_ENDING_PATTERN }] }
+	return { ...node, allOf: [...allOf, { pattern: LOWERCASE_EMAIL_ENDING_PATTERN }] }
 }
 
-// Visits schema positions only, so property names, enum and default values are data, never keywords. Builds new
-// objects throughout: the input is the resolver's cached copy.
 export const walkSchema = (node: JsonObject, at = '', guard: null | string = null): Walked => {
 	const pieces = Object.entries(node).map(([key, value]) => [key, childPiece(key, value, at, guard)] as const)
 

@@ -130,8 +130,6 @@ it('shows a redirect warning until the key changes', () => {
 	list.markRedirected('https://a.test/')
 
 	expect(list.views()[0]?.warning).toBe(REDIRECT_WARNING)
-	// The key stays in use: the user entered it for this URL.
-	expect(list.all()[0]?.key).toBe('secret')
 
 	list.setPanelConfig({
 		keys: { 'https://a.test': 'secret' },
@@ -158,4 +156,33 @@ it('ignores a redirect for an unknown URL', () => {
 	list.addConfig([{ name: 'Late', url: 'https://unknown.test' }])
 
 	expect(list.views().map((view) => view.warning)).toEqual([null, null])
+})
+
+it('keeps using a redirected key, which the user entered for this URL', () => {
+	list.setPanelConfig({ keys: { 'https://a.test': 'secret' }, registries: [{ name: 'A', url: 'https://a.test' }] })
+	list.markRedirected('https://a.test')
+
+	expect(list.all()[0]?.key).toBe('secret')
+})
+
+it('keeps the first key of two spellings of one URL', () => {
+	list.setPanelConfig({
+		keys: { 'https://a.test': 'first', 'https://a.test/': 'second' },
+		registries: [{ name: 'A', url: 'https://a.test' }],
+	})
+
+	expect(list.all()[0]?.key).toBe('first')
+})
+
+it('keeps the first name when a later config lists a known URL', () => {
+	list.addConfig([{ name: 'First', url: 'https://a.test' }])
+	list.addConfig([{ name: 'Second', url: 'https://a.test/' }])
+
+	expect(list.all()[0]?.name).toBe('First')
+})
+
+it('keeps the central source for Iglu Central whoever lists it, so private vendor names stay off it', () => {
+	list.addConfig([{ name: 'Central from config', url: IGLU_CENTRAL_URL }])
+
+	expect(list.all()).toEqual([{ key: null, name: 'Central from config', source: 'central', url: IGLU_CENTRAL_URL }])
 })

@@ -1,4 +1,3 @@
-// Single source for the state names: the schemas that check bridge messages are built from these arrays.
 export const DELIVERY_STATES = ['queued', 'delivered', 'retrying', 'failed'] as const
 
 export const SCHEMA_STATES = [
@@ -43,7 +42,6 @@ export interface CapturedEvent {
 	parts: PartResult[]
 	payload: Record<string, unknown>
 	previousSession: boolean
-	// Null when validation is off for the tracker.
 	schemaState: null | SchemaState
 	timestamp: number
 }

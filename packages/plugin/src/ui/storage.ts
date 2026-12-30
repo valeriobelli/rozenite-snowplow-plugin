@@ -7,7 +7,6 @@ import { EMPTY_CONFIG, tidyConfig } from './config'
 
 export interface PanelStorage {
 	load: () => PanelConfig
-	// Returns what was stored, after normalising URLs and dropping orphan keys.
 	save: (config: PanelConfig, configUrls: string[]) => PanelConfig
 }
 
@@ -21,8 +20,7 @@ const decodeStoredRegistries = Schema.decodeUnknownOption(
 
 const decodeStoredKeys = Schema.decodeUnknownOption(Schema.fromJsonString(Schema.Record(Schema.String, Schema.String)))
 
-// Storage can be missing, blocked by the browser or full; any of these leaves the panel working from memory.
-const attempt = <T>(run: () => T, fallback: T): T => {
+const ignoringStorageErrors = <T>(run: () => T, fallback: T): T => {
 	try {
 		return run()
 	} catch {
@@ -31,16 +29,14 @@ const attempt = <T>(run: () => T, fallback: T): T => {
 }
 
 const read = <T>(storage: () => Storage, key: string, decode: (raw: unknown) => Option.Option<T>, fallback: T) =>
-	attempt(() => Option.getOrElse(decode(storage().getItem(key)), () => fallback), fallback)
+	ignoringStorageErrors(() => Option.getOrElse(decode(storage().getItem(key)), () => fallback), fallback)
 
 const write = (storage: () => Storage, key: string, value: unknown) =>
-	attempt(() => {
+	ignoringStorageErrors(() => {
 		storage().setItem(key, JSON.stringify(value))
 	}, null)
 
 export const createPanelStorage = (local: () => Storage, session: () => Storage): PanelStorage => {
-	// A Map holds the one current config, because state cannot use let. Once set, memory wins over storage,
-	// so a write that failed is not undone by reading the older stored value.
 	const memory = new Map<'config', PanelConfig>()
 
 	return {
@@ -54,7 +50,6 @@ export const createPanelStorage = (local: () => Storage, session: () => Storage)
 
 			memory.set('config', tidy)
 			write(local, REGISTRIES_KEY, tidy.registries)
-			// Keys go to sessionStorage only: localStorage is shared by every project behind the same Metro address.
 			write(session, KEYS_KEY, tidy.keys)
 
 			return tidy

@@ -12,7 +12,6 @@ import { CONTEXTS_SCHEMA } from './payload-fields'
 import type { Session } from './session'
 import { createSession } from './session'
 
-// Hoisted above the imports: the hook picks the real agent tools at load only where this DevTools global exists.
 vi.hoisted(() => {
 	Reflect.set(globalThis, '__FUSEBOX_REACT_DEVTOOLS_DISPATCHER__', {})
 })

@@ -1,0 +1,21 @@
+# 7. Hoist the workspace's dependencies
+
+- Status: Accepted
+- Date: 2026-12-30
+
+## Context
+
+The example app is a bare React Native app inside the pnpm workspace. React Native's Gradle and CocoaPods scripts look for packages in `node_modules` folders, not in pnpm's store.
+
+## Decision
+
+- `pnpm-workspace.yaml` sets `nodeLinker: hoisted`.
+- `example/metro.config.js` adds the root `node_modules` to `resolver.nodeModulesPaths` and watches the workspace root, because dependencies are hoisted to the root and the example imports the plugin's sources from `packages/`.
+
+## Considered options
+
+Other options were not recorded.
+
+## Consequences
+
+- A dev dependency in `packages/plugin` can be hoisted next to the example's own copy of a package, which is why the tracker config is typed locally (ADR 0002).

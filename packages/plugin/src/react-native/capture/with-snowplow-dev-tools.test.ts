@@ -63,8 +63,7 @@ afterEach(async () => {
 	await close(server)
 })
 
-// Mirrors how the React Native tracker builds its core: the callback feeds the emitter, then config plugins are added in order.
-const startTracker = (config: TestConfig) => {
+const startTrackerLikeReactNative = (config: TestConfig) => {
 	const emitter = newEmitter({ connectionTimeout: 1000, ...config })
 	const core = trackerCore({
 		base64: config.encodeBase64 ?? false,
@@ -91,7 +90,7 @@ it.each([
 ])('maps %i to %s', async (code, delivery) => {
 	status = code
 
-	const { core } = startTracker(wrap(config()))
+	const { core } = startTrackerLikeReactNative(wrap(config()))
 
 	core.track(struct())
 
@@ -105,7 +104,7 @@ it('marks an unreachable collector as retrying', async () => {
 
 	await close(unreachable)
 
-	const { core } = startTracker(wrap(config({ endpoint: url })))
+	const { core } = startTrackerLikeReactNative(wrap(config({ endpoint: url })))
 
 	core.track(struct())
 
@@ -114,7 +113,7 @@ it('marks an unreachable collector as retrying', async () => {
 })
 
 it('updates every event of a batch', async () => {
-	const { core } = startTracker(wrap(config({ bufferSize: 3 })))
+	const { core } = startTrackerLikeReactNative(wrap(config({ bufferSize: 3 })))
 
 	core.track(struct('a'))
 	core.track(struct('b'))
@@ -128,7 +127,7 @@ it('updates every event of a batch', async () => {
 })
 
 it('works with eventMethod get', async () => {
-	const { core } = startTracker(wrap(config({ eventMethod: 'get' })))
+	const { core } = startTrackerLikeReactNative(wrap(config({ eventMethod: 'get' })))
 
 	core.track(struct())
 
@@ -137,7 +136,7 @@ it('works with eventMethod get', async () => {
 })
 
 it('captures base64 payloads', async () => {
-	const { core } = startTracker(wrap(config({ encodeBase64: true })))
+	const { core } = startTrackerLikeReactNative(wrap(config({ encodeBase64: true })))
 
 	core.track(
 		buildSelfDescribingEvent({ event: { data: { name: 'ü' }, schema: 'iglu:com.acme/thing/jsonschema/1-0-0' } }),
@@ -150,7 +149,6 @@ it('captures base64 payloads', async () => {
 	expect(store.events()[0]?.name).toBe('thing')
 })
 
-// Records exactly what the emitter hands to the wrapped callbacks, to compare identities with what the app gets.
 const recordEmitted = (wrapped: TestConfig) => {
 	const emitted: { failure: unknown[][]; success: unknown[][] } = { failure: [], success: [] }
 	const recording: TestConfig = {
@@ -187,7 +185,7 @@ it('calls the callbacks the app already had, with the same arguments', async () 
 		})
 	)
 	const { emitted, recording } = recordEmitted(wrapped)
-	const { core } = startTracker(recording)
+	const { core } = startTrackerLikeReactNative(recording)
 
 	core.track(struct())
 
@@ -232,14 +230,14 @@ it('captures an event tracked by an app plugin while it activates', () => {
 		},
 	}
 
-	startTracker(wrap(config({ plugins: [activating] })))
+	startTrackerLikeReactNative(wrap(config({ plugins: [activating] })))
 
 	expect(store.events().map(({ name }) => name)).toEqual(['struct: cart / install'])
 })
 
 it('sees entities added by a later plugin', () => {
 	const entities: CorePlugin = { contexts: () => [ENTITY] }
-	const { core } = startTracker(wrap(config({ plugins: [entities] })))
+	const { core } = startTrackerLikeReactNative(wrap(config({ plugins: [entities] })))
 
 	core.track(struct())
 
@@ -273,10 +271,11 @@ it('never throws into the app', async () => {
 	const onRequestSuccess = vi.fn<(batch: Record<string, unknown>[], response: Response) => void>()
 	const brokenWrap = createWrapper({ onRegistries: failing, store: broken })
 	const wrapped = brokenWrap(config({ onRequestSuccess }), { registries: [] })
-	const { core } = startTracker(wrapped)
+	const { core } = startTrackerLikeReactNative(wrapped)
 
-	// The real store copies payloads through JSON, which throws on a BigInt.
-	expect(() => wrap(config()).plugins?.[0]?.afterTrack?.({ e: 'se', eid: 'x', huge: 1n })).not.toThrow()
+	const payloadJsonCannotCopy = { e: 'se', eid: 'x', huge: 1n }
+
+	expect(() => wrap(config()).plugins?.[0]?.afterTrack?.(payloadJsonCannotCopy)).not.toThrow()
 	expect(core.track(struct())).toBeDefined()
 
 	await vi.waitFor(() => expect(onRequestSuccess).toHaveBeenCalledTimes(1))

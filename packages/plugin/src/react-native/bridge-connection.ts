@@ -13,17 +13,17 @@ type Client = RozeniteDevToolsClient<SnowplowEventMap>
 
 type Snapshot = SnowplowEventMap['snowplow:snapshot']
 
+type Disconnect = () => void
+
 interface Connection {
 	batcher: Batcher
 	client: Client
+	lastSentJson: Map<'trackers' | 'view', string>
 	mount: symbol
 	mounts: Set<symbol>
-	// What the panel was last told, as JSON, so a flush can tell whether it needs a fresh snapshot.
-	sent: Map<'trackers' | 'view', string>
 	session: Session
 }
 
-// Every mount of the hook registers here; only the oldest one talks, so mounting it twice sends each change once.
 const mountsBySession = new WeakMap<Session, Set<symbol>>()
 
 const mountsOf = (session: Session) => {
@@ -40,10 +40,10 @@ const mountsOf = (session: Session) => {
 	return mounts
 }
 
-const isActive = ({ mount, mounts }: Connection) => mounts.values().next().value === mount
+const isOldestMount = ({ mount, mounts }: Connection) => mounts.values().next().value === mount
 
 const send = <K extends keyof SnowplowEventMap>(connection: Connection, kind: K, payload: SnowplowEventMap[K]) => {
-	if (!isActive(connection)) {
+	if (!isOldestMount(connection)) {
 		return
 	}
 
@@ -57,8 +57,8 @@ const viewOf = (session: Session) => {
 }
 
 const remember = (connection: Connection, { registries, trackers, validation }: ReturnType<typeof viewOf>) => {
-	connection.sent.set('view', JSON.stringify([registries, validation]))
-	connection.sent.set('trackers', JSON.stringify(trackers))
+	connection.lastSentJson.set('view', JSON.stringify([registries, validation]))
+	connection.lastSentJson.set('trackers', JSON.stringify(trackers))
 }
 
 const sendSnapshot = (connection: Connection) => {
@@ -74,7 +74,7 @@ const flush = (connection: Connection, change: StoreChange) =>
 	guard(() => {
 		const { registries, trackers, validation } = viewOf(connection.session)
 
-		if (JSON.stringify([registries, validation]) !== connection.sent.get('view')) {
+		if (JSON.stringify([registries, validation]) !== connection.lastSentJson.get('view')) {
 			sendSnapshot(connection)
 
 			return
@@ -85,19 +85,18 @@ const flush = (connection: Connection, change: StoreChange) =>
 		if (
 			change.removed.length === 0 &&
 			change.upserted.length === 0 &&
-			trackersJson === connection.sent.get('trackers')
+			trackersJson === connection.lastSentJson.get('trackers')
 		) {
 			return
 		}
 
-		connection.sent.set('trackers', trackersJson)
+		connection.lastSentJson.set('trackers', trackersJson)
 		send(connection, 'snowplow:changes', { ...change, trackers })
 	})
 
-// A plugin error never reaches the app, and only the talking mount acts, so a command runs once.
-const handle = (connection: Connection, run: () => void) =>
+const runOnOldestMount = (connection: Connection, run: () => void) =>
 	guard(() => {
-		if (!isActive(connection)) {
+		if (!isOldestMount(connection)) {
 			return
 		}
 
@@ -130,7 +129,7 @@ const testRegistry = (connection: Connection, payload: unknown) => {
 		.catch(() => null)
 }
 
-const whenEmpty = (payload: unknown, run: () => void) => {
+const whenEmptyMessage = (payload: unknown, run: () => void) => {
 	if (!isEmptyMessage(payload)) {
 		return
 	}
@@ -141,26 +140,25 @@ const whenEmpty = (payload: unknown, run: () => void) => {
 const listen = (connection: Connection) => {
 	const { client, session } = connection
 	const on = (kind: keyof SnowplowEventMap, run: (payload: unknown) => void) =>
-		client.onMessage(kind, (payload) => handle(connection, () => run(payload)))
+		client.onMessage(kind, (payload) => runOnOldestMount(connection, () => run(payload)))
 
 	return [
 		on('snowplow:request-snapshot', (payload) => applyConfig(connection, payload)),
 		on('snowplow:set-config', (payload) => applyConfig(connection, payload)),
 		on('snowplow:test-registry', (payload) => testRegistry(connection, payload)),
-		on('snowplow:clear', (payload) => whenEmpty(payload, session.store.clear)),
-		on('snowplow:recheck', (payload) => whenEmpty(payload, session.recheck)),
+		on('snowplow:clear', (payload) => whenEmptyMessage(payload, session.store.clear)),
+		on('snowplow:recheck', (payload) => whenEmptyMessage(payload, session.recheck)),
 	]
 }
 
-// Returns the function that disconnects; after it runs, nothing more is sent.
-export const connect = (client: Client, session: Session): (() => void) => {
+export const connect = (client: Client, session: Session): Disconnect => {
 	const mount = Symbol('mount')
 	const connection: Connection = {
 		batcher: createBatcher((change) => flush(connection, change)),
 		client,
+		lastSentJson: new Map(),
 		mount,
 		mounts: mountsOf(session),
-		sent: new Map(),
 		session,
 	}
 
@@ -170,7 +168,7 @@ export const connect = (client: Client, session: Session): (() => void) => {
 	const subscriptions = [
 		...listen(connection),
 		{ remove: session.store.subscribe((change) => connection.batcher.add(change)) },
-		{ remove: session.subscribe(() => connection.batcher.poke()) },
+		{ remove: session.subscribeToSetupChanges(() => connection.batcher.poke()) },
 	]
 
 	return () =>

@@ -5,10 +5,11 @@ const { withRozenite } = require('@rozenite/metro')
 
 const workspaceRoot = path.resolve(__dirname, '..')
 
-// The workspace hoists dependencies to the root, and the example imports plugin sources from packages/.
+const hoistedNodeModules = path.resolve(workspaceRoot, 'node_modules')
+
 const config = {
 	resolver: {
-		nodeModulesPaths: [path.resolve(__dirname, 'node_modules'), path.resolve(workspaceRoot, 'node_modules')],
+		nodeModulesPaths: [path.resolve(__dirname, 'node_modules'), hoistedNodeModules],
 	},
 	watchFolders: [workspaceRoot],
 }

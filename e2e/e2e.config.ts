@@ -3,7 +3,6 @@ import { defineConfig } from 'e2e'
 
 import { BUNDLE_ID, METRO_URL } from './support/app'
 
-// A debug build with Metro: the plugin is off in release builds, and Rozenite runs inside Metro.
 export default defineConfig({
 	targets: [
 		{

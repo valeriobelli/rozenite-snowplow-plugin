@@ -10,8 +10,7 @@ import type { CapturedEvent } from '../shared/types'
 import { useIsOldestMount } from './oldest-mount'
 import type { Session } from './session'
 
-// The bridge passes arguments through unchecked, and a rejection is how it reports a failed call to the agent.
-const parse = <S extends Schema.Decoder<unknown>>(schema: S, raw: unknown): Promise<S['Type']> => {
+const decodeArgsOrReject = <S extends Schema.Decoder<unknown>>(schema: S, raw: unknown): Promise<S['Type']> => {
 	const args = Schema.decodeUnknownResult(schema, ARGS_OPTIONS)(raw)
 
 	return Result.isFailure(args) ? Promise.reject(new TypeError(args.failure.message)) : Promise.resolve(args.success)
@@ -35,10 +34,9 @@ const matches =
 		(schemaState === undefined || event.schemaState === schemaState)
 
 const listEvents = async (session: Session, raw: unknown) => {
-	const { cursor, limit, ...filters } = await parse(listEventsArgs, raw ?? {})
+	const { cursor, limit, ...filters } = await decodeArgsOrReject(listEventsArgs, raw ?? {})
 	const rows = session.store.events().filter(matches(filters)).map(toRow)
 
-	// Keyed by event rather than offset, so events captured between pages neither repeat nor skip rows.
 	return paginateArray(rows, {
 		cursor,
 		keyOf: ({ eid, namespace }) => `${namespace}:${eid}`,
@@ -48,7 +46,7 @@ const listEvents = async (session: Session, raw: unknown) => {
 }
 
 const getEvent = async (session: Session, raw: unknown) => {
-	const { eid, namespace } = await parse(getEventArgs, raw)
+	const { eid, namespace } = await decodeArgsOrReject(getEventArgs, raw)
 	const event = session.store.events().find((candidate) => candidate.namespace === namespace && candidate.eid === eid)
 
 	if (event === undefined) {
@@ -58,7 +56,6 @@ const getEvent = async (session: Session, raw: unknown) => {
 	return event
 }
 
-// Only the oldest mount registers, so a second mount neither answers each call twice nor unregisters the tools.
 const useAgentTools = (session: Session): void => {
 	const enabled = useIsOldestMount(session)
 
@@ -86,8 +83,9 @@ const useAgentTools = (session: Session): void => {
 
 const useNoAgentTools = (_session: Session): void => undefined
 
-// Upstream's hook rethrows a setup error during render, which would reach the app, and setup fails wherever the Fusebox
-// dispatcher that carries every DevTools channel is missing, as under React Native's Jest preset. The dispatcher is
-// installed before the app's modules run, so checking once at load is enough.
-export const useSnowplowAgentTools: (session: Session) => void =
-	'__FUSEBOX_REACT_DEVTOOLS_DISPATCHER__' in globalThis ? useAgentTools : useNoAgentTools
+// upstream: https://github.com/facebook/react-native/blob/v0.86.3/packages/react-native/src/private/setup/setUpDefaultReactNativeEnvironment.js#L27-L29 InitializeCore installs the DevTools dispatcher before the app's modules load
+const HAS_DEVTOOLS_DISPATCHER = '__FUSEBOX_REACT_DEVTOOLS_DISPATCHER__' in globalThis
+
+export const useSnowplowAgentTools: (session: Session) => void = HAS_DEVTOOLS_DISPATCHER
+	? useAgentTools
+	: useNoAgentTools

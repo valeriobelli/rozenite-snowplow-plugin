@@ -1,7 +1,5 @@
 import type { JsonObject } from './run-validator'
 
-// The draft-04 metaschema from json-schema.org, without `format: "regex"` on `pattern`: the library checks
-// that format as a JavaScript `u`-flag pattern, which rejects Java patterns Snowplow accepts, such as `\-`.
 export const DRAFT4_METASCHEMA: JsonObject = {
 	$schema: 'http://json-schema.org/draft-04/schema#',
 	default: {},
