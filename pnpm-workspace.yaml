@@ -10,8 +10,8 @@ allowBuilds:
 catalog:
   react: '19.2.8'
   react-dom: '19.2.8'
-  '@types/node': '^24.13.3'
-  '@types/react': '^19.2.14'
+  '@types/node': '^24.19.5'
+  '@types/react': '^19.3.4'
   rozenite: '^2.8.1'
   '@rozenite/agent-bridge': '^2.8.1'
   '@rozenite/agent-shared': '^2.8.1'
