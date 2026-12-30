@@ -15,7 +15,7 @@ const missingTextDecoder = (): boolean => {
 		return false
 	}
 
-	// oxlint-disable-next-line eslint/no-console -- the app's developer must see why the plugin is off, and no logger exists.
+	// oxlint-disable-next-line eslint/no-console
 	console.warn(
 		'rozenite-snowplow-plugin is off: it needs a global TextDecoder that supports the fatal and ignoreBOM options. ' +
 			'Install a polyfill such as @bacons/text-decoder and import it before the plugin.'
@@ -30,9 +30,9 @@ const implementation: Implementation =
 	process.env.NODE_ENV === 'production' || missingTextDecoder()
 		? productionImplementation
 		: {
-				// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- require returns any; the module type is known.
+				// oxlint-disable-next-line typescript/no-unsafe-type-assertion
 				useSnowplowDevTools: (require('./src/react-native/use-snowplow-dev-tools') as typeof Hook).useSnowplowDevTools,
-				// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- require returns any; the module type is known.
+				// oxlint-disable-next-line typescript/no-unsafe-type-assertion
 				withSnowplowDevTools: (require('./src/react-native/runtime') as typeof Runtime).withSnowplowDevTools,
 			}
 

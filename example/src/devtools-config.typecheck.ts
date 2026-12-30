@@ -27,7 +27,3 @@ const wrapped: Configuration = withSnowplowDevTools(fullConfig, { maxEvents: 100
 export const createTracker = () => newTracker(withSnowplowDevTools(fullConfig))
 
 export const createWrappedTracker = () => newTracker(wrapped)
-
-export const rejectsRegistryKeys = () =>
-	// @ts-expect-error Registry keys are entered in the panel only, never in app code.
-	withSnowplowDevTools(fullConfig, { registries: [{ key: 'c', name: 'a', url: 'https://iglu.example.com' }] })

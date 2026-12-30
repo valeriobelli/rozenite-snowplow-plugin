@@ -12,7 +12,13 @@
 	],
 	// Scripts run by hand, such as the Snowplow Micro recording, and the end-to-end config and tests: tools, so their
 	// imports may come from devDependencies.
-	"supportEntry": ["scripts/*.mjs", "e2e/e2e.config.ts", "e2e/tests/**/*.e2e.ts"],
+	"supportEntry": [
+		"scripts/*.mjs",
+		"e2e/e2e.config.ts",
+		"e2e/tests/**/*.e2e.ts",
+		"lint/oxlint.comments.config.ts",
+		"lint/*.test.ts",
+	],
 	// Types such as RawError are exported as part of a module's contract and used by its other exports.
 	"ignoreExportsUsedInFile": { "type": true, "interface": true },
 	// knip fails on these; fallow only warns by default.

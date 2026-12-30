@@ -26,6 +26,7 @@ export interface TrackerConfig {
 }
 
 interface Registry {
+	key?: never
 	name: string
 	url: string
 }

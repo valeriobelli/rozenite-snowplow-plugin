@@ -9,13 +9,16 @@
     "dev": "pnpm --filter rozenite-snowplow-plugin dev",
     "e2e": "pnpm build && E2E_TELEMETRY_DISABLED=1 e2e run --config e2e/e2e.config.ts",
     "fallow": "pnpm --filter rozenite-snowplow-plugin test --coverage && fallow",
-    "format": "oxfmt ./packages ./example/src ./e2e",
-    "format:check": "oxfmt --check ./packages ./example/src ./e2e",
+    "format": "oxfmt ./packages ./example/src ./e2e ./lint",
+    "format:check": "oxfmt --check ./packages ./example/src ./e2e ./lint",
     "ios:example": "pnpm --filter snowplow-plugin-example ios",
-    "lint": "oxlint --deny-warnings --report-unused-disable-directives ./packages ./example/src ./e2e",
+    "lint": "pnpm lint:code && pnpm lint:comments",
+    "lint:code": "oxlint --deny-warnings --report-unused-disable-directives ./packages ./example/src ./e2e ./lint",
+    "lint:comments": "oxlint --deny-warnings -c lint/oxlint.comments.config.ts .",
     "prepare": "lefthook install",
     "start:example": "pnpm --filter snowplow-plugin-example start",
-    "typecheck": "pnpm --recursive typecheck && tsc --noEmit -p e2e"
+    "test:lint": "node --test 'lint/*.test.ts'",
+    "typecheck": "pnpm --recursive typecheck && tsc --noEmit -p e2e && tsc --noEmit -p lint"
   },
   "devDependencies": {
     "@changesets/cli": "^3.2.0",

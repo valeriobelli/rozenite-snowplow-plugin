@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest'
 
 import type * as Entry from '../../react-native'
 import { registerTypeScriptRequire } from '../test-support/require-typescript'
@@ -60,12 +60,9 @@ describe('in development', () => {
 })
 
 describe('types', () => {
-	it('rejects a registry with an API key', async () => {
-		const { withSnowplowDevTools } = await loadEntry('production')
-
-		// @ts-expect-error Registry keys are entered in the panel only, never in app code.
-		withSnowplowDevTools({ endpoint: 'b', namespace: 'a' }, { registries: [{ key: 'c', name: 'a', url: 'b' }] })
-
-		expect.assertions(0)
+	it('rejects a registry with an API key, which only the panel may hold', () => {
+		expectTypeOf<{ key: string; name: string; url: string }>().not.toExtend<
+			NonNullable<Entry.DevToolsOptions['registries']>[number]
+		>()
 	})
 })

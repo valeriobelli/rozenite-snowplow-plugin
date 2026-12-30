@@ -34,7 +34,7 @@ export interface ToolResult {
 type AgentEventMap = {
 	'agent-session-ready': { sessionId?: string }
 	'register-tool': { tools: RegisteredTool[] }
-	// oxlint-disable-next-line functional/functional-parameters -- a message field named by the bridge, not `arguments`.
+	// oxlint-disable-next-line functional/functional-parameters
 	'tool-call': { arguments: unknown; callId: string; toolName: string }
 	'tool-result': ToolResult
 	'unregister-tool': { toolNames: string[] }

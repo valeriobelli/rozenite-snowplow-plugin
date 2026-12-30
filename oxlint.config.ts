@@ -13,6 +13,7 @@ export default defineConfig({
 		eqeqeq: 'error',
 		'no-console': 'error',
 		'no-shadow': 'error',
+		'typescript/ban-ts-comment': ['error', { 'ts-expect-error': true }],
 		'typescript/consistent-type-imports': 'error',
 		'typescript/no-explicit-any': 'error',
 		'typescript/no-non-null-assertion': 'error',
@@ -154,7 +155,12 @@ export default defineConfig({
 		},
 		{
 			// Rozenite loads panels, configs and Vitest configs through their default export.
-			files: ['packages/plugin/src/ui/panel.tsx', '**/*.config.{ts,mts}', 'packages/plugin/rozenite.config.ts'],
+			files: [
+				'packages/plugin/src/ui/panel.tsx',
+				'**/*.config.{ts,mts}',
+				'packages/plugin/rozenite.config.ts',
+				'lint/no-comments.ts',
+			],
 			rules: { 'import/no-default-export': 'off' },
 		},
 		{

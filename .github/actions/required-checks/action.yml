@@ -6,7 +6,13 @@ runs:
   steps:
     - name: Lint
       shell: bash
-      run: pnpm lint --format github
+      run: pnpm lint:code --format github
+    - name: Check comments
+      shell: bash
+      run: pnpm lint:comments --format github
+    - name: Test the comment rule
+      shell: bash
+      run: pnpm test:lint
     - name: Typecheck
       shell: bash
       run: pnpm typecheck

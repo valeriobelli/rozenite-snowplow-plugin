@@ -19,7 +19,7 @@ const track = (base64: boolean, data: Record<string, unknown>): Record<string, u
 }
 
 // Hermes has no TextDecoder, so decoding must not depend on it.
-// oxlint-disable-next-line unicorn/no-useless-undefined -- the global must be undefined, as it is on Hermes
+// oxlint-disable-next-line unicorn/no-useless-undefined
 beforeEach(() => vi.stubGlobal('TextDecoder', undefined))
 
 it('unwraps ue_pr and co', () => {
