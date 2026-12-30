@@ -32,6 +32,7 @@ it('repeats the snapshot request every 500 ms until it gets one', async () => {
 
 	expect(result.current.status).toBe('waiting')
 	expect(requests(received())).toHaveLength(1)
+
 	expect(requests(received())[0]?.payload).toEqual({
 		keys: {},
 		registries: [{ name: 'Panel', url: 'https://panel.test' }],
@@ -102,6 +103,7 @@ it("sends registries and keys in one message, keeping keys of the app's config r
 			registries: [{ name: 'Panel', url: 'https://panel.test/' }],
 		})
 	})
+
 	await flush()
 
 	const config = {
@@ -112,6 +114,7 @@ it("sends registries and keys in one message, keeping keys of the app's config r
 	expect(received().filter(({ kind }) => kind === 'snowplow:set-config')).toEqual([
 		{ kind: 'snowplow:set-config', payload: config },
 	])
+
 	expect(result.current.config).toEqual(config)
 	expect(localStorage.getItem('rozenite-snowplow-plugin:registries')).not.toContain('key')
 	expect(sessionStorage.getItem('rozenite-snowplow-plugin:keys')).toBe(JSON.stringify(config.keys))
@@ -128,6 +131,7 @@ it('merges changes by namespace and eid: updates keep their place, new events go
 		trackers: [{ ...TRACKER, eventCount: 4 }],
 		upserted: [event('a', { delivery: 'delivered' }), event('c'), event('d')],
 	})
+
 	await flush()
 
 	expect(result.current.events.map(({ eid, namespace }) => `${namespace}:${eid}`)).toEqual([
@@ -136,6 +140,7 @@ it('merges changes by namespace and eid: updates keep their place, new events go
 		'app:b',
 		'app:a',
 	])
+
 	expect(result.current.events[3]?.delivery).toBe('delivered')
 	expect(result.current.trackers[0]?.eventCount).toBe(4)
 
@@ -152,6 +157,7 @@ it('sends clear and recheck', async () => {
 		result.current.clear()
 		result.current.recheck()
 	})
+
 	await flush()
 
 	expect(received()).toEqual([
@@ -208,6 +214,7 @@ it('gives up on a registry test the app does not answer', async () => {
 
 it('keeps every key when the config changes before the first snapshot', async () => {
 	const { received, result } = await setup()
+
 	const config = {
 		keys: { 'https://config.test': 'config-key', 'https://panel.test': 'panel-key' },
 		registries: [{ name: 'Panel', url: 'https://panel.test' }],
@@ -216,6 +223,7 @@ it('keeps every key when the config changes before the first snapshot', async ()
 	act(() => {
 		result.current.setConfig(config)
 	})
+
 	await flush()
 
 	expect(received().filter(({ kind }) => kind === 'snowplow:set-config')).toEqual([
@@ -228,9 +236,11 @@ it('asks for the next snapshot with the latest config', async () => {
 
 	device.send('snowplow:snapshot', snapshot([]))
 	await flush()
+
 	act(() => {
 		result.current.setConfig({ keys: { 'https://config.test': 'new-key' }, registries: [] })
 	})
+
 	await flush()
 	reset()
 

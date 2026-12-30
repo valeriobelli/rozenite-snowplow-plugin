@@ -23,10 +23,12 @@ it('unwraps ue_pr and co', () => {
 
 	expect(payload).toHaveProperty('ue_pr')
 	expect(payload).toHaveProperty('co')
+
 	expect(readEvent(payload)).toEqual({
 		kind: 'ok',
 		value: { data: { title: 'Mug' }, schema: 'iglu:com.acme/add_to_cart/jsonschema/1-0-0' },
 	})
+
 	expect(readEntities(payload)).toEqual({ kind: 'ok', value: [entity] })
 })
 
@@ -35,10 +37,12 @@ it('unwraps ue_px and cx, including emoji and accents', () => {
 
 	expect(payload).toHaveProperty('ue_px')
 	expect(payload).toHaveProperty('cx')
+
 	expect(readEvent(payload)).toEqual({
 		kind: 'ok',
 		value: { data: { title: 'Caffè ☕' }, schema: 'iglu:com.acme/add_to_cart/jsonschema/1-0-0' },
 	})
+
 	expect(readEntities(payload)).toEqual({ kind: 'ok', value: [entity] })
 })
 
@@ -49,6 +53,7 @@ it('decodes unpadded base64url with - and _', () => {
 	expect(cx).toBe(
 		'eyJzY2hlbWEiOiJpZ2x1OmNvbS5zbm93cGxvd2FuYWx5dGljcy5zbm93cGxvdy9jb250ZXh0cy9qc29uc2NoZW1hLzEtMC0wIiwiZGF0YSI6W3sic2NoZW1hIjoiaWdsdTpjb20uYWNtZS94L2pzb25zY2hlbWEvMS0wLTAiLCJkYXRhIjp7InYiOiJ-fn4_In19XX0'
 	)
+
 	expect(readEntities({ cx })).toEqual({
 		kind: 'ok',
 		value: [{ data: { v: '~~~?' }, schema: 'iglu:com.acme/x/jsonschema/1-0-0' }],

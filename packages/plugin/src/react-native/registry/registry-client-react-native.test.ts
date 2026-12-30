@@ -54,6 +54,7 @@ it('compares origins without the URL class, whose getters throw on React Native 
 		reason: 'redirected to another host: the key may have been sent there',
 		redirected: true,
 	})
+
 	await expect(fetchWith(endingOn('HTTPS://Acme.test:443/api/x'), new AbortController().signal)).resolves.toEqual({
 		kind: 'schema',
 		schema,

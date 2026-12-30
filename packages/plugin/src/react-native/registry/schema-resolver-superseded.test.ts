@@ -13,6 +13,7 @@ const ACME = 'https://acme.test/api'
 const BACKUP = 'https://backup.test/api'
 
 const acmeKey: IgluKey = { format: 'jsonschema', name: 'button_click', vendor: 'com.acme', version: [1, 0, 0] }
+
 const mobileKey: IgluKey = {
 	format: 'jsonschema',
 	name: 'screen_view',
@@ -42,6 +43,7 @@ beforeEach(() => {
 	list = createRegistryList()
 	answers = new Map()
 	calls = []
+
 	client = {
 		fetchSchema: vi.fn<RegistryClient['fetchSchema']>((registry, key, { signal }) => {
 			const uri = formatIgluUri(key)
@@ -63,6 +65,7 @@ it('follows $supersededBy only one hop, as Enrich does, on the same registry', a
 		{ name: 'Acme', url: ACME },
 		{ name: 'Backup', url: BACKUP },
 	])
+
 	answer(ACME, acmeKey, { kind: 'schema', schema: schemaOf(acmeKey, { $supersededBy: '1-0-1' }) })
 	answer(ACME, newer, { kind: 'schema', schema: schemaOf(newer, { $supersededBy: '1-0-2' }) })
 	answer(BACKUP, newer, { kind: 'schema', schema: schemaOf(newer, { backup: true }) })
@@ -73,6 +76,7 @@ it('follows $supersededBy only one hop, as Enrich does, on the same registry', a
 		status: 'found',
 		validatedWith: '1-0-1',
 	})
+
 	expect(calls.map(({ registry, uri }) => `${registry.url} ${uri}`)).toEqual([
 		`${ACME} ${formatIgluUri(acmeKey)}`,
 		`${ACME} ${formatIgluUri(newer)}`,
@@ -94,6 +98,7 @@ it.each(['1-0-0', '0-9', 'x'])('fails the registry when the superseding version 
 		reason: `Acme: superseded by an invalid version "${version}"`,
 		status: 'unverifiable',
 	})
+
 	expect(calls).toHaveLength(2)
 })
 
@@ -123,11 +128,13 @@ it('abandons a reset during the $supersededBy follow-up and asks again next time
 
 	answer(IGLU_CENTRAL_URL, mobileKey, { kind: 'schema', schema: schemaOf(mobileKey, { $supersededBy: '1-0-1' }) })
 	answer(IGLU_CENTRAL_URL, newer, { kind: 'schema', schema: schemaOf(newer) })
+
 	client.fetchSchema.mockImplementationOnce((registry, key, { signal }) => {
 		calls.push({ registry, signal, uri: formatIgluUri(key) })
 
 		return Promise.resolve({ kind: 'schema', schema: schemaOf(mobileKey, { $supersededBy: '1-0-1' }) })
 	})
+
 	client.fetchSchema.mockImplementationOnce(() => pending.promise)
 
 	const schemas = resolver()

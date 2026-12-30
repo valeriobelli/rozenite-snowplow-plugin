@@ -50,9 +50,11 @@ export const createBatcher = (flush: (change: StoreChange) => void): Batcher => 
 			upserted.forEach((event) => {
 				latestEntryByEvent.set(keyOf(event), { event, kind: 'upserted' })
 			})
+
 			removed.forEach((key) => {
 				latestEntryByEvent.set(keyOf(key), { key, kind: 'removed' })
 			})
+
 			poke()
 		},
 		cancel: () => {

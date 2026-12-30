@@ -76,6 +76,7 @@ it('takes the event part from inside the unstruct_event envelope', () => {
 	const payload = trackSelfDescribing({ data: { sku: 'mug' }, schema: CART })
 
 	expect(payload.ue_pr).toContain(UNSTRUCT_EVENT_SCHEMA)
+
 	expect(extractParts(payload)).toEqual([
 		{ data: { sku: 'mug' }, index: 0, key: cartKey, kind: 'event', ok: true, uri: CART },
 	])
@@ -88,6 +89,7 @@ it('takes one entity part per item of the contexts envelope', () => {
 	])
 
 	expect(payload.co).toContain(CONTEXTS_SCHEMA)
+
 	expect(extractParts(payload)).toEqual([
 		{ data: { sku: 'mug' }, index: 0, key: cartKey, kind: 'event', ok: true, uri: CART },
 		{ data: { id: 'p-1' }, index: 0, key: productKey, kind: 'entity', ok: true, uri: PRODUCT },
@@ -104,6 +106,7 @@ it('reads ue_px and cx built with base64: true', () => {
 
 	expect(payload).toHaveProperty('ue_px')
 	expect(payload).toHaveProperty('cx')
+
 	expect(extractParts(payload)).toEqual([
 		{ data: { title: 'Caffè ☕' }, index: 0, key: cartKey, kind: 'event', ok: true, uri: CART },
 		{ data: { id: 'p-1' }, index: 0, key: productKey, kind: 'entity', ok: true, uri: PRODUCT },
@@ -188,6 +191,7 @@ it('flags JSON that cannot be decoded', () => {
 	expect(extractParts({ e: 'ue', ue_px: '***' })).toEqual([
 		{ index: 0, kind: 'event', ok: false, reason: 'cannot decode the event data', uri: null },
 	])
+
 	expect(extractParts({ co: '{', e: 'se' })).toEqual([
 		{ index: 0, kind: 'entity', ok: false, reason: 'cannot decode the entities', uri: null },
 	])
@@ -218,6 +222,7 @@ it('returns the entities only for a structured event', () => {
 	)
 
 	expect(payload.e).toBe('se')
+
 	expect(extractParts(payload)).toEqual([
 		{ data: { id: 'p-1' }, index: 0, key: productKey, kind: 'entity', ok: true, uri: PRODUCT },
 	])
@@ -228,6 +233,7 @@ it('flags a ue event with no data at all', () => {
 	const { ue_pr: _dropped, ...withoutData } = payload
 
 	expect(withoutData.e).toBe('ue')
+
 	expect(extractParts(withoutData)).toEqual([
 		{ index: 0, kind: 'event', ok: false, reason: 'missing the event data', uri: null },
 	])

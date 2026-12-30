@@ -81,9 +81,11 @@ const send = async (
 	}
 
 	const controller = new AbortController()
+
 	const cancel = () => {
 		controller.abort()
 	}
+
 	const timer = setTimeout(cancel, TIMEOUT_MS)
 
 	options.signal?.addEventListener('abort', cancel)
@@ -140,6 +142,7 @@ const readSchema = (text: string, key: IgluKey): Answer => {
 	}
 
 	const { format, name, vendor, version } = schema.self
+
 	const matches =
 		vendor === key.vendor && name === key.name && format === key.format && version === key.version.join('-')
 

@@ -12,6 +12,7 @@ export const mergeChanges = (view: DeviceView, { removed, trackers, upserted }: 
 	const updates = new Map(upserted.map((event): [string, CapturedEvent] => [keyOf(event), event]))
 	const kept = view.events.filter((event) => !gone.has(keyOf(event))).map((event) => updates.get(keyOf(event)) ?? event)
 	const known = new Set(kept.map(keyOf))
+
 	const added = [...updates.values()]
 		.filter((event) => !known.has(keyOf(event)) && !gone.has(keyOf(event)))
 		.toReversed()

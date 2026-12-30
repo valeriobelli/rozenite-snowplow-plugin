@@ -41,18 +41,21 @@ const failing = (): never => {
 beforeEach(async () => {
 	status = 200
 	requests = []
+
 	server = await listen((request, response) => {
 		const chunks: Buffer[] = []
 
 		request.on('data', (chunk: Buffer) => {
 			chunks.push(chunk)
 		})
+
 		request.on('end', () => {
 			requests.push({ body: Buffer.concat(chunks).toString(), method: request.method ?? '', url: request.url ?? '' })
 			response.writeHead(status, { 'access-control-allow-origin': '*' })
 			response.end()
 		})
 	})
+
 	endpoint = urlOf(server)
 	store = createEventStore()
 	onRegistries = vi.fn<(registries: { name: string; url: string }[]) => void>()
@@ -65,6 +68,7 @@ afterEach(async () => {
 
 const startTrackerLikeReactNative = (config: TestConfig) => {
 	const emitter = newEmitter({ connectionTimeout: 1000, ...config })
+
 	const core = trackerCore({
 		base64: config.encodeBase64 ?? false,
 		callback: (builder) => {
@@ -151,6 +155,7 @@ it('captures base64 payloads', async () => {
 
 const recordEmitted = (wrapped: TestConfig) => {
 	const emitted: { failure: unknown[][]; success: unknown[][] } = { failure: [], success: [] }
+
 	const recording: TestConfig = {
 		...wrapped,
 		onRequestFailure: (failure, response) => {
@@ -171,6 +176,7 @@ it('calls the callbacks the app already had, with the same arguments', async () 
 	const onRequestSuccess = vi.fn<(batch: Record<string, unknown>[], response: Response) => void>()
 	const onRequestFailure = vi.fn<(failure: RequestFailure, response?: Response) => void>()
 	const settle = vi.spyOn(store, 'settle')
+
 	const wrapped = wrap(
 		config({
 			onRequestFailure,
@@ -184,6 +190,7 @@ it('calls the callbacks the app already had, with the same arguments', async () 
 			],
 		})
 	)
+
 	const { emitted, recording } = recordEmitted(wrapped)
 	const { core } = startTrackerLikeReactNative(recording)
 
@@ -263,6 +270,7 @@ it('registers the tracker with its options', () => {
 		[{ endpoint, maxEvents: DEFAULT_MAX_EVENTS, namespace: 'app', validation: true }],
 		[{ endpoint, maxEvents: 5, namespace: 'other', validation: false }],
 	])
+
 	expect(onRegistries.mock.calls).toEqual([[registries]])
 })
 

@@ -73,6 +73,7 @@ const register = ({ onRegistries, store }: WrapperDeps, config: TrackerConfig, o
 
 const instrument = <C extends TrackerConfig>(store: EventStore, config: C) => {
 	const { namespace, onRequestFailure, onRequestSuccess, plugins = [] } = config
+
 	const plugin: TrackerPlugin = {
 		afterTrack: (payload) => guard(() => store.capture(namespace, payload)),
 	}

@@ -37,6 +37,7 @@ it('keeps the first of two equal URLs, ignoring a trailing slash', () => {
 		{ name: 'Config', url: 'https://a.b/api/' },
 		{ name: 'Config again', url: 'https://a.b/api' },
 	])
+
 	list.setPanelConfig({
 		keys: {},
 		registries: [
@@ -56,6 +57,7 @@ it('matches a key to its URL only', () => {
 		{ name: 'Api', url: 'https://a.b/api' },
 		{ name: 'Other', url: 'https://a.b/other' },
 	])
+
 	list.setPanelConfig({ keys: { ' https://a.b/api/ ': 'secret' }, registries: [] })
 
 	expect(list.all().map(({ key, url }) => ({ key, url }))).toEqual([
@@ -109,13 +111,16 @@ it('does not keep a reference to the panel config', () => {
 
 it('never exposes a key in views', () => {
 	list.addConfig([{ name: 'Config', url: 'https://c.test' }])
+
 	list.setPanelConfig({
 		keys: { 'https://a.test': 'secret', 'https://c.test': 'secret-config' },
 		registries: [{ name: 'A', url: 'https://a.test' }],
 	})
+
 	list.markRedirected('https://a.test')
 
 	expect(JSON.stringify(list.views())).not.toContain('secret')
+
 	expect(list.views()).toEqual([
 		{ keySet: true, name: 'A', source: 'panel', url: 'https://a.test', warning: REDIRECT_WARNING },
 		{ keySet: true, name: 'Config', source: 'config', url: 'https://c.test', warning: null },

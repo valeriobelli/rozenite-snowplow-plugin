@@ -96,6 +96,7 @@ it('filters events by tracker, name, delivery and schema state', async () => {
 
 it('does not repeat or skip rows when new events arrive between pages', async () => {
 	session.wrap(tracker('app'), { validation: false })
+
 	;['1', '2', '3'].forEach((eid) => session.store.capture('app', pageView(eid)))
 
 	const agent = await mountAgent(session)
@@ -114,9 +115,11 @@ it('does not repeat or skip rows when new events arrive between pages', async ()
 
 it('restarts the listing when the row a cursor points at was evicted or cleared', async () => {
 	session.wrap(tracker('app'), { maxEvents: 2, validation: false })
+
 	;['1', '2'].forEach((eid) => session.store.capture('app', pageView(eid)))
 
 	const agent = await mountAgent(session)
+
 	const first = listed((await agent.call('list-events', { limit: 1 })).result)
 
 	;['3', '4'].forEach((eid) => session.store.capture('app', pageView(eid)))
@@ -136,6 +139,7 @@ it('restarts the listing when the row a cursor points at was evicted or cleared'
 
 it('rejects a cursor from a listing with other filters', async () => {
 	session.wrap(tracker('app'), { validation: false })
+
 	;['1', '2', '3'].forEach((eid) => session.store.capture('app', pageView(eid)))
 
 	const agent = await mountAgent(session)
@@ -150,6 +154,7 @@ it('rejects a cursor from a listing with other filters', async () => {
 
 it('returns one event with its entities and errors', async () => {
 	session.wrap(tracker('app'), { registries: [ACME_REGISTRY] })
+
 	session.store.capture('app', {
 		...selfDescribing('1', 'click', { value: 5 }),
 		co: JSON.stringify({
@@ -157,6 +162,7 @@ it('returns one event with its entities and errors', async () => {
 			schema: CONTEXTS_SCHEMA,
 		}),
 	})
+
 	await vi.waitFor(() => expect(session.store.events()[0]?.schemaState).toBe('invalid'))
 
 	const agent = await mountAgent(session)
@@ -164,10 +170,12 @@ it('returns one event with its entities and errors', async () => {
 	const event = session.store.events()[0]
 
 	expect(outcome.result).toEqual(event)
+
 	expect(event?.parts.map(({ kind, state }) => ({ kind, state }))).toEqual([
 		{ kind: 'event', state: 'invalid' },
 		{ kind: 'entity', state: 'valid' },
 	])
+
 	expect(event?.parts[0]?.errors.map(({ path }) => path)).toEqual(['/value'])
 })
 
@@ -191,6 +199,7 @@ it('works without a panel', async () => {
 	expect((await agent.call('list-trackers')).result).toEqual([
 		{ endpoint: 'https://collector.test', eventCount: 1, namespace: 'app', validation: false },
 	])
+
 	expect(listed((await agent.call('list-events', {})).result).eids).toEqual(['app:1'])
 })
 
@@ -213,6 +222,7 @@ it('never returns a key', async () => {
 	await vi.waitFor(() => expect(session.store.events()[0]?.schemaState).toBe('valid'))
 
 	const agent = await mountAgent(session)
+
 	const outcomes = [
 		await agent.call('list-trackers'),
 		await agent.call('list-events', {}),

@@ -37,6 +37,7 @@ it('validates captured events and stores the result', async () => {
 	session.store.capture('app', selfDescribing('1', 'click', { value: 5 }))
 
 	await vi.waitFor(() => expect(stateOf(session, '1')).toBe('invalid'))
+
 	expect(session.store.events()[0]?.parts).toEqual([
 		{
 			errors: [{ path: '/value', received: 5, rule: 'expected string' }],
@@ -98,6 +99,7 @@ it('lists the registries without their keys', () => {
 		{ keySet: true, name: 'Acme', source: 'config', url: ACME, warning: null },
 		{ keySet: false, name: 'Iglu Central', source: 'central', url: 'https://iglucentral.com', warning: null },
 	])
+
 	expect(JSON.stringify(session.registries())).not.toContain(SECRET)
 })
 

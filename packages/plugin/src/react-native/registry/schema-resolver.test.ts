@@ -13,6 +13,7 @@ const ACME = 'https://acme.test/api'
 const BACKUP = 'https://backup.test/api'
 
 const acmeKey: IgluKey = { format: 'jsonschema', name: 'button_click', vendor: 'com.acme', version: [1, 0, 0] }
+
 const mobileKey: IgluKey = {
 	format: 'jsonschema',
 	name: 'screen_view',
@@ -42,6 +43,7 @@ beforeEach(() => {
 	list = createRegistryList()
 	answers = new Map()
 	calls = []
+
 	client = {
 		fetchSchema: vi.fn<RegistryClient['fetchSchema']>((registry, key, { signal }) => {
 			const uri = formatIgluUri(key)
@@ -61,6 +63,7 @@ it('returns the first registry that has the schema, with its name', async () => 
 		{ name: 'Acme', url: ACME },
 		{ name: 'Backup', url: BACKUP },
 	])
+
 	answer(ACME, acmeKey, { kind: 'failed', reason: 'HTTP 500' })
 	answer(BACKUP, acmeKey, { kind: 'schema', schema: schemaOf(acmeKey) })
 	answer(IGLU_CENTRAL_URL, acmeKey, { kind: 'schema', schema: schemaOf(acmeKey, { central: true }) })
@@ -70,6 +73,7 @@ it('returns the first registry that has the schema, with its name', async () => 
 		schema: schemaOf(acmeKey),
 		status: 'found',
 	})
+
 	expect(calls.map(({ registry }) => registry.url)).toEqual([ACME, BACKUP])
 })
 
@@ -85,22 +89,27 @@ it('explains not-found by setup', async () => {
 		reason: 'Not in Iglu Central: check the name and version',
 		status: 'not-found',
 	})
+
 	expect(calls.map(({ registry }) => registry.url)).toEqual([IGLU_CENTRAL_URL])
 
 	calls = []
+
 	await expect(resolver().resolve(acmeKey)).resolves.toEqual({
 		reason: 'No registry configured for this schema',
 		status: 'not-checked',
 	})
+
 	expect(calls).toEqual([])
 
 	list.addConfig([{ name: 'Acme', url: ACME }])
+
 	await expect(resolver().resolve(acmeKey)).resolves.toEqual({
 		reason: 'Not found, or private (no key set)',
 		status: 'not-found',
 	})
 
 	list.setPanelConfig({ keys: { [ACME]: 'secret-key' }, registries: [] })
+
 	await expect(resolver().resolve(acmeKey)).resolves.toEqual({
 		reason: 'Not found, or not readable with this key',
 		status: 'not-found',
@@ -112,6 +121,7 @@ it('treats com.snowplowanalyticsfake as a custom vendor', async () => {
 		reason: 'No registry configured for this schema',
 		status: 'not-checked',
 	})
+
 	await expect(resolver().resolve({ ...acmeKey, vendor: 'com.snowplowanalytics' })).resolves.toMatchObject({
 		status: 'not-found',
 	})
@@ -131,6 +141,7 @@ it('is unverifiable for a Snowplow vendor when Iglu Central is down', async () =
 		reason: 'Iglu Central: network error',
 		status: 'unverifiable',
 	})
+
 	expect(client.fetchSchema).toHaveBeenCalledTimes(1)
 })
 
@@ -149,6 +160,7 @@ it('caches schemas and 404s, but not failures', async () => {
 		{ name: 'Acme', url: ACME },
 		{ name: 'Backup', url: BACKUP },
 	])
+
 	answer(ACME, acmeKey, { kind: 'failed', reason: 'HTTP 500' })
 	answer(BACKUP, mobileKey, { kind: 'schema', schema: schemaOf(mobileKey) })
 
@@ -185,10 +197,12 @@ it('shares a request in progress', async () => {
 	const second = schemas.resolve(mobileKey)
 
 	pending.settle({ kind: 'schema', schema: schemaOf(mobileKey) })
+
 	await expect(Promise.all([first, second])).resolves.toEqual([
 		{ registry: 'Iglu Central', schema: schemaOf(mobileKey), status: 'found' },
 		{ registry: 'Iglu Central', schema: schemaOf(mobileKey), status: 'found' },
 	])
+
 	expect(client.fetchSchema).toHaveBeenCalledTimes(1)
 })
 
@@ -257,6 +271,7 @@ it('treats a client that throws synchronously as a failed registry, and asks aga
 	client.fetchSchema.mockImplementationOnce(() => {
 		throw new Error('boom')
 	})
+
 	answer(IGLU_CENTRAL_URL, mobileKey, { kind: 'schema', schema: schemaOf(mobileKey) })
 
 	const schemas = resolver()
@@ -265,6 +280,7 @@ it('treats a client that throws synchronously as a failed registry, and asks aga
 		reason: 'Iglu Central: unexpected error',
 		status: 'unverifiable',
 	})
+
 	await expect(schemas.resolve(mobileKey)).resolves.toMatchObject({ registry: 'Iglu Central', status: 'found' })
 	expect(client.fetchSchema).toHaveBeenCalledTimes(2)
 })

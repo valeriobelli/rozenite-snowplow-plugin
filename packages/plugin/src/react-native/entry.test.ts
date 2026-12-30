@@ -48,8 +48,11 @@ describe('in development', () => {
 
 	it('turns itself off with a warning where TextDecoder is missing', async () => {
 		vi.stubGlobal('TextDecoder', null)
+
 		const warn = vi.fn<(message: string) => void>()
+
 		vi.spyOn(console, 'warn').mockImplementation(warn)
+
 		const { useSnowplowDevTools, withSnowplowDevTools } = await loadEntry('development')
 		const config = createConfig()
 

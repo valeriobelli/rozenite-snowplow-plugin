@@ -136,7 +136,9 @@ it('follows the latest validation flag when the store registers a namespace dire
 		namespace: 'app',
 		validation: false,
 	})
+
 	session.store.capture('app', selfDescribing('1', 'open', { value: 'x' }))
+
 	session.store.registerTracker({
 		endpoint: 'https://collector.test',
 		maxEvents: 10,
@@ -157,6 +159,7 @@ it('moves every event to checking on recheck even when a subscriber throws', asy
 	session.store.subscribe(() => {
 		throw new Error('boom')
 	})
+
 	session.recheck()
 
 	expect(session.store.events().map((event) => event.schemaState)).toEqual(['checking', 'checking'])

@@ -163,6 +163,7 @@ it('is invalid for a malformed part without asking a registry', async () => {
 		],
 		schemaState: 'invalid',
 	})
+
 	expect(source.resolve).not.toHaveBeenCalled()
 })
 
@@ -172,6 +173,7 @@ it('is invalid when the schema itself is invalid', async () => {
 		schema: { exclusiveMinimum: 0, minimum: 0, self: schemaFor('broken').self },
 		status: 'found',
 	}
+
 	const result = await validateEvent(structured([entity('broken')]), sourceAnsweringByName({ broken }))
 
 	expect(result).toMatchObject({
@@ -182,6 +184,7 @@ it('is invalid when the schema itself is invalid', async () => {
 
 it('is unverifiable when the schema source rejects or throws synchronously', async () => {
 	const rejecting = { resolve: () => Promise.reject(new Error('boom')) }
+
 	const throwing: SchemaSource = {
 		resolve: () => {
 			throw new Error('boom')
@@ -192,6 +195,7 @@ it('is unverifiable when the schema source rejects or throws synchronously', asy
 		parts: [{ state: 'unverifiable' }],
 		schemaState: 'unverifiable',
 	})
+
 	expect(await validateEvent(structured([entity('a')]), throwing)).toMatchObject({ schemaState: 'unverifiable' })
 })
 

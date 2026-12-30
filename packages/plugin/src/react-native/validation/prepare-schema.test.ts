@@ -50,6 +50,7 @@ it('keeps properties called const, if, format and $ref', () => {
 		format: { type: 'string' },
 		if: { type: 'boolean' },
 	}
+
 	const prepared = ready(prepareSchema({ properties, required: ['const', '$ref'], type: 'object' }))
 
 	expect(prepared.schema).toEqual({ properties, required: ['const', '$ref'], type: 'object' })
@@ -83,10 +84,12 @@ it('removes unchecked formats and uncompilable patterns', () => {
 	)
 
 	expect(prepared.unchecked).toEqual(['format phone at /properties/tel', 'pattern at /properties/sku'])
+
 	expect(prepared.schema).toEqual({
 		properties: { sku: { type: 'string' }, tel: { type: 'string' }, url: { type: 'string' } },
 		type: 'object',
 	})
+
 	expect(prepared.blocked).toBeNull()
 })
 

@@ -35,6 +35,7 @@ const throwingMethods = (): Storage => {
 	storage.getItem = () => {
 		throw new Error('denied')
 	}
+
 	storage.setItem = () => {
 		throw new Error('QuotaExceededError')
 	}
@@ -94,6 +95,7 @@ it('drops a key whose registry was removed, unless a config registry has the sam
 		keys: { 'https://config.b': 'kept', 'https://panel.b': 'panel' },
 		registries: [{ name: 'Panel', url: 'https://panel.b' }],
 	})
+
 	expect(storedKeys(session)).toEqual(saved.keys)
 })
 

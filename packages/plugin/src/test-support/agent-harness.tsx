@@ -80,11 +80,13 @@ export const mountAgent = async (session: Session, twice = false): Promise<Agent
 			registered.set(tool.name, tool)
 		})
 	})
+
 	agent.onMessage('unregister-tool', ({ toolNames }) => {
 		toolNames.forEach((name) => {
 			registered.delete(name)
 		})
 	})
+
 	agent.onMessage('tool-result', (result) => {
 		results.set(results.size, result)
 	})

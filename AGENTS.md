@@ -79,41 +79,9 @@ if (!foo) {
 bar()
 ```
 
-### Padding between in TypeScript and JavaScript files
+### Blank lines between statements
 
-Padding between lines should be applied to let the code be more readeable.
-
-#### Incorrect
-
-```typescript
-console.log('foo)
-const foo = 'bar'
-function Foo() {
-  const bar = () => {
-    const zoom = 'bar'
-    return zoom
-  }
-  return bar()
-}
-```
-
-#### Correct
-
-```typescript
-console.log('foo)
-
-const foo = 'bar'
-
-function Foo() {
-  const bar = () => {
-    const zoom = 'bar'
-
-    return zoom
-  }
-
-  return bar()
-}
-```
+`@stylistic/padding-line-between-statements` in `oxlint.config.ts` sets where blank lines go: around blocks, multi-line expressions, type declarations and `const`/`let` groups, and before every `return`. `pnpm exec oxlint --fix` adds them.
 
 ### Prefer arrow functions for components
 

@@ -159,6 +159,7 @@ const upsert = (state: State, tracker: Tracker, event: CapturedEvent) => {
 
 const registerTracker = (state: State, config: TrackerConfig) => {
 	const existing = state.trackers.get(config.namespace)
+
 	const tracker: Tracker = {
 		buffer: existing?.buffer ?? new Map<string, CapturedEvent>(),
 		config: { ...config },
@@ -215,9 +216,11 @@ const settle = (state: State, namespace: string, payloads: Record<string, unknow
 	}
 
 	const bufferedBefore = new Set(tracker.buffer.keys())
+
 	const lastUpsertByEid = new Map(
 		payloads.flatMap((payload) => settleOne(state, tracker, payload, outcome)).map((event) => [event.eid, event])
 	)
+
 	const evicted = evictOverflow(state, tracker)
 	const evictedEids = new Set(evicted.map(({ eid }) => eid))
 

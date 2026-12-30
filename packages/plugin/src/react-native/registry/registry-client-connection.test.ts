@@ -26,6 +26,7 @@ const start = async (handler: Handler) => {
 	const server = createServer(handler)
 
 	servers.push(server)
+
 	await new Promise<void>((resolve) => {
 		server.listen(0, '127.0.0.1', resolve)
 	})
@@ -66,15 +67,18 @@ const redirectedToOtherOrigin: typeof fetch = () => {
 
 it('tests a key through {base}/meta/server', async () => {
 	const seen: IncomingMessage[] = []
+
 	const answers = [
 		serve(200, meta({ key: [], schema: 'READ', vendor: 'com.acme' })),
 		serve(200, meta({ key: [], schema: null, vendor: '' })),
 		serve(404, 'not found', 'text/plain'),
 	]
+
 	const base = await start((request, response) => {
 		seen.push(request)
 		answers[seen.length - 1]?.(request, response)
 	})
+
 	const client = createRegistryClient(fetch)
 
 	await expect(client.test(registry(`${base}/api`))).resolves.toEqual({ kind: 'ok' })

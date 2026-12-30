@@ -39,6 +39,7 @@ it('takes the keyword location of a false schema from the error before it, as th
 	const raw = rawErrorsOf(schema, { a: 1 })
 
 	expect(raw).toContainEqual(expect.objectContaining({ keyword: 'false', keywordLocation: '#/a' }))
+
 	expect(toFieldErrors(raw, { a: 1 })).toEqual([
 		{ path: '', received: { a: 1 }, rule: 'must match exactly one option' },
 	])

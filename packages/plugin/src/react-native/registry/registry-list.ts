@@ -74,6 +74,7 @@ const sourceKeepingCentral = ({ source, url }: Pick<Registry, 'source' | 'url'>)
 
 const listAll = (state: State): Registry[] => {
 	const { keyByUrl, registries } = currentPanel(state)
+
 	const sourced = [
 		...registries.map((entry) => ({ ...entry, source: 'panel' as const })),
 		...[...state.config.values()].map((entry) => ({ ...entry, source: 'config' as const })),
@@ -91,6 +92,7 @@ const listAll = (state: State): Registry[] => {
 
 const addConfigTo = (state: State, registries: RegistryEntry[]) => {
 	const entries = registries.map(normalizeEntry)
+
 	const added = entries.filter(
 		({ url }, index) => !state.config.has(url) && entries.findIndex((other) => other.url === url) === index
 	)
@@ -117,6 +119,7 @@ const setPanelConfigOf = (state: State, next: PanelConfig) => {
 	urlsWhoseKeyChanged.forEach((url) => {
 		state.redirected.delete(url)
 	})
+
 	state.panel.set('current', normalized)
 
 	return true

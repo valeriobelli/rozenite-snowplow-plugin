@@ -98,6 +98,7 @@ export const mount = async (session: Session, twice = false): Promise<Harness> =
 			{twice ? <Host key="second" channel={device} session={session} /> : null}
 		</>
 	)
+
 	const view = render(hosts(true))
 
 	await waitForSnapshot(panel)

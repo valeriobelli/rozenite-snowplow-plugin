@@ -15,6 +15,7 @@ const servers: Server[] = []
 
 afterEach(async () => {
 	vi.useRealTimers()
+
 	await Promise.all(
 		servers.splice(0).map(
 			(server) =>
@@ -30,6 +31,7 @@ const start = async (handler: Handler) => {
 	const server = createServer(handler)
 
 	servers.push(server)
+
 	await new Promise<void>((resolve) => {
 		server.listen(0, '127.0.0.1', resolve)
 	})
@@ -91,6 +93,7 @@ const unreachable: typeof fetch = () => Promise.reject(new TypeError('Network re
 
 it('requests {base}/schemas/{vendor}/{name}/{format}/{version} with the apikey header', async () => {
 	const seen: IncomingMessage[] = []
+
 	const base = await start((request, response) => {
 		seen.push(request)
 		serve(200, JSON.stringify(schema))(request, response)
@@ -103,6 +106,7 @@ it('requests {base}/schemas/{vendor}/{name}/{format}/{version} with the apikey h
 
 it('sends no apikey header without a key', async () => {
 	const seen: IncomingMessage[] = []
+
 	const base = await start((request, response) => {
 		seen.push(request)
 		serve(200, JSON.stringify(schema))(request, response)
@@ -159,6 +163,7 @@ it('gives up after 5 seconds', async () => {
 		bypassCache: false,
 		signal: new AbortController().signal,
 	})
+
 	const settled = vi.fn<(answer: Answer) => void>()
 
 	void answer.then(settled)
@@ -170,6 +175,7 @@ it('gives up after 5 seconds', async () => {
 
 it('stops when the caller aborts', async () => {
 	const controller = new AbortController()
+
 	const answer = createRegistryClient(hangingUntilAborted).fetchSchema(registry('https://acme.test'), key, {
 		bypassCache: false,
 		signal: controller.signal,
@@ -186,6 +192,7 @@ it('bypasses the HTTP cache on request', async () => {
 		bypassCache: true,
 		signal: new AbortController().signal,
 	})
+
 	expect(stub.mock.calls[0]?.[1]).toMatchObject({ cache: 'no-store' })
 })
 
@@ -202,6 +209,7 @@ it('fails when a request with a key ends on another origin', async () => {
 		reason: 'redirected to another host: the key may have been sent there',
 		redirected: true,
 	})
+
 	expect(REDIRECTED_WITH_KEY).toBe('redirected to another host: the key may have been sent there')
 })
 
@@ -218,6 +226,7 @@ it('treats a different case or a default port as the same origin', async () => {
 
 it('accepts a redirect when there is no key', async () => {
 	const target = await start(serve(200, JSON.stringify(schema)))
+
 	const base = await start((request, response) => {
 		response.writeHead(302, { location: `${target}${String(request.url)}` })
 		response.end()
@@ -231,12 +240,14 @@ it('returns cancelled without fetching when the signal is already aborted', asyn
 	const controller = new AbortController()
 
 	controller.abort()
+
 	await expect(
 		createRegistryClient(stub).fetchSchema(registry('https://acme.test'), key, {
 			bypassCache: false,
 			signal: controller.signal,
 		})
 	).resolves.toEqual({ kind: 'failed', reason: 'cancelled' })
+
 	expect(stub).not.toHaveBeenCalled()
 })
 

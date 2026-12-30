@@ -67,9 +67,11 @@ it('sends changes that settle through promise chains right after a burst in the 
 	const batcher = createBatcher(flush)
 
 	batcher.add({ removed: [], upserted: [event('app', '1')] })
+
 	await Promise.resolve()
 		.then(() => null)
 		.then(() => batcher.add({ removed: [], upserted: [event('app', '2')] }))
+
 	await nextMacrotask()
 
 	expect(flush.mock.calls).toEqual([[{ removed: [], upserted: [event('app', '1'), event('app', '2')] }]])

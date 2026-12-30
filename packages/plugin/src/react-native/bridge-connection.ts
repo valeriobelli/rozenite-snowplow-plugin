@@ -139,6 +139,7 @@ const whenEmptyMessage = (payload: unknown, run: () => void) => {
 
 const listen = (connection: Connection) => {
 	const { client, session } = connection
+
 	const on = (kind: keyof SnowplowEventMap, run: (payload: unknown) => void) =>
 		client.onMessage(kind, (payload) => runOnOldestMount(connection, () => run(payload)))
 
@@ -153,6 +154,7 @@ const listen = (connection: Connection) => {
 
 export const connect = (client: Client, session: Session): Disconnect => {
 	const mount = Symbol('mount')
+
 	const connection: Connection = {
 		batcher: createBatcher((change) => flush(connection, change)),
 		client,
@@ -175,6 +177,7 @@ export const connect = (client: Client, session: Session): Disconnect => {
 		guard(() => {
 			connection.mounts.delete(mount)
 			connection.batcher.cancel()
+
 			subscriptions.forEach((subscription) => {
 				subscription.remove()
 			})

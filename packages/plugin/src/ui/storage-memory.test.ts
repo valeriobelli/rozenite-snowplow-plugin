@@ -19,6 +19,7 @@ const fullStorage = (stored: string): Storage => ({
 
 it('keeps the saved config when the write fails, instead of reading back the older stored one', () => {
 	const config = { keys: { 'https://new.test': 'key' }, registries: [{ name: 'New', url: 'https://new.test' }] }
+
 	const storage = createPanelStorage(
 		() => fullStorage(OLDER_REGISTRIES),
 		() => fullStorage('{}')

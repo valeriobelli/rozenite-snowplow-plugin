@@ -13,6 +13,7 @@ it('rejects a misspelt list-events filter instead of ignoring it and listing eve
 
 it('advertises the same rejection of unknown keys that the arguments are parsed with', () => {
 	expect(snowplowToolDefinitions.listEvents.inputSchema).toMatchObject({ additionalProperties: false })
+
 	expect(snowplowToolDefinitions.getEvent.inputSchema).toEqual({
 		additionalProperties: false,
 		properties: {
@@ -36,6 +37,7 @@ it('gets draft 2020-12 documents without definitions from Effect, so the adverti
 it('writes the list-trackers schema by hand, because an empty Effect struct rejects a call with no arguments', () => {
 	// oxlint-disable-next-line unicorn/no-useless-undefined
 	expect(Option.isNone(Schema.decodeUnknownOption(Schema.Struct({}))(undefined))).toBe(true)
+
 	expect(snowplowToolDefinitions.listTrackers.inputSchema).toEqual({
 		additionalProperties: false,
 		properties: {},

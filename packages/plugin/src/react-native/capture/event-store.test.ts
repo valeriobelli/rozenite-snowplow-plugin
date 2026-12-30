@@ -16,9 +16,11 @@ let changes: StoreChange[]
 beforeEach(() => {
 	store = createEventStore()
 	changes = []
+
 	store.subscribe((change) => {
 		changes.push(change)
 	})
+
 	register(store)
 })
 
@@ -48,6 +50,7 @@ it('starts a captured event as queued and checking', () => {
 			timestamp: 1000,
 		},
 	])
+
 	expect(changes.at(-1)).toEqual({ removed: [], upserted: store.events() })
 })
 
@@ -132,6 +135,7 @@ it('reuses the buffer when a namespace is registered again', () => {
 	store.registerTracker({ endpoint: 'https://other.test', maxEvents: 5, namespace: 'app', validation: false })
 
 	expect(eids(store)).toEqual(['1'])
+
 	expect(store.trackers()).toEqual([
 		{ endpoint: 'https://other.test', eventCount: 1, namespace: 'app', validation: false },
 	])
@@ -164,6 +168,7 @@ it('reports each event of a settle batch once and hides events that came and wen
 	store.settle('app', [payload('3'), payload('4'), payload('5'), payload('5')], { delivery: 'retrying' })
 
 	expect(eids(store)).toEqual(['5', '4'])
+
 	expect(changes.at(-1)).toEqual({
 		removed: [
 			{ eid: '1', namespace: 'app' },
@@ -180,6 +185,7 @@ it('evicts and reports the oldest events when maxEvents shrinks on registration'
 	register(store, 'app', 1)
 
 	expect(eids(store)).toEqual(['3'])
+
 	expect(changes.at(-1)).toEqual({
 		removed: [
 			{ eid: '1', namespace: 'app' },
@@ -211,6 +217,7 @@ it('reports removed events to subscribers', () => {
 
 it('stops notifying after unsubscribe', () => {
 	const seen: StoreChange[] = []
+
 	const unsubscribe = store.subscribe((change) => {
 		seen.push(change)
 	})
@@ -257,6 +264,7 @@ it('keeps notifying the other subscribers when one throws', () => {
 	store.subscribe(() => {
 		throw new Error('boom')
 	})
+
 	store.subscribe((change) => {
 		seen.push(...change.upserted.map((event) => event.eid))
 	})
