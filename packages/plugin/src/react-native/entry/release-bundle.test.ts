@@ -17,7 +17,9 @@ const DEVICE_ONLY = [
 	'src/ui/',
 ]
 
-const SourceMap = Schema.Struct({ sources: Schema.mutable(Schema.Array(Schema.String)) })
+const IndexedSourceMap = Schema.Struct({
+	sections: Schema.Array(Schema.Struct({ map: Schema.Struct({ sources: Schema.Array(Schema.String) }) })),
+})
 
 const exampleAppMetroConfig = path.join(repoRoot, 'example/metro.config.js')
 
@@ -30,7 +32,7 @@ const modulePathsFromSourceMap = async (dev: boolean) => {
 	const config = mergeConfig(await loadConfig({ config: exampleAppMetroConfig }), testBundleOverrides)
 	const { map } = await runBuild(config, { dev, entry, minify: !dev, platform: 'ios', sourceMap: true })
 
-	return Schema.decodeUnknownSync(SourceMap)(JSON.parse(map)).sources
+	return Schema.decodeUnknownSync(IndexedSourceMap)(JSON.parse(map)).sections.flatMap((section) => section.map.sources)
 }
 
 const expectBundleHoldsEntryAndGuard = (modules: string[]) => {

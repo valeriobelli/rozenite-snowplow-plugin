@@ -82,7 +82,7 @@ const useAgentTools = (session: Session): void => {
 
 const useNoAgentTools = (_session: Session): void => undefined
 
-// upstream: https://github.com/facebook/react-native/blob/v0.86.3/packages/react-native/src/private/setup/setUpDefaultReactNativeEnvironment.js#L27-L29 InitializeCore installs the DevTools dispatcher before the app's modules load
+// upstream: https://github.com/facebook/react-native/blob/v0.89.1/packages/react-native/src/private/setup/setUpDefaultReactNativeEnvironment.js#L28-L30 InitializeCore installs the DevTools dispatcher before the app's modules load
 const HAS_DEVTOOLS_DISPATCHER = '__FUSEBOX_REACT_DEVTOOLS_DISPATCHER__' in globalThis
 
 export const useSnowplowAgentTools: (session: Session) => void = HAS_DEVTOOLS_DISPATCHER
