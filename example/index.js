@@ -1,5 +1,5 @@
 import 'react-native-get-random-values'
-import '@bacons/text-decoder/install'
+import './src/install-text-decoder'
 import { AppRegistry } from 'react-native'
 
 import { name as appName } from './app.json'

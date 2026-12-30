@@ -16,7 +16,7 @@ const missingTextDecoder = (): boolean => {
 	// oxlint-disable-next-line eslint/no-console
 	console.warn(
 		'rozenite-snowplow-plugin is off: it needs a global TextDecoder that supports the fatal and ignoreBOM options. ' +
-			'Install a polyfill such as @bacons/text-decoder and import it before the plugin.'
+			'Install a polyfill such as @exodus/bytes/encoding-lite.js and import it before the plugin.'
 	)
 
 	return true
