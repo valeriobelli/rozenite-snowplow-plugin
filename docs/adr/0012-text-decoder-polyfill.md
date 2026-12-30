@@ -5,11 +5,7 @@
 
 ## Context
 
-Effect's Schema creates a `TextDecoder` with the `fatal` and `ignoreBOM` options when it loads, and `packages/plugin/react-native.ts` turns the plugin off when the global is missing.
-
-- Hermes has `TextDecoder` from React Native 0.88 (Hermes 260318099). The `hermes-android` libraries of React Native 0.87.0 (250829098.0.16) and 0.86.3 (250829098.0.17) have only `TextEncoder`; those of 0.88.0, 0.88.2 and 0.89.1 have both.
-- On React Native 0.89.1 the native `TextDecoder` decodes UTF-8, keeps the BOM with `ignoreBOM: true`, and throws `TypeError: Invalid byte sequence` on invalid bytes with `fatal: true` (checked on an Android emulator on 30 December 2026).
-- The example used `@bacons/text-decoder@0.0.0` on React Native 0.86: one unversioned release from 2024, about 34 thousand downloads a week.
+Effect's Schema creates a `TextDecoder` with the `fatal` and `ignoreBOM` options when it loads, and `packages/plugin/react-native.ts` turns the plugin off when the global is missing. Hermes has `TextDecoder` from React Native 0.88 (Hermes 260318099); the `hermes-android` libraries of 0.87.0 and 0.86.3 have only `TextEncoder`. On React Native 0.89.1 the native one handles `fatal` and `ignoreBOM` (checked on an Android emulator on 30 December 2026).
 
 ## Decision
 
@@ -18,11 +14,11 @@ Effect's Schema creates a `TextDecoder` with the `fatal` and `ignoreBOM` options
 
 ## Considered options
 
-- **`@exodus/bytes`.** Recommended: MIT, no runtime dependencies, about 88 million downloads a week, released in 2026, tested on Hermes, and the replacement that `whatwg-encoding` points to. It supports `fatal` and `ignoreBOM`. With React Native 0.86 the example ran on it, and Effect Schema loaded.
+- **`@exodus/bytes`.** Recommended: MIT, no runtime dependencies, widely used, tested on Hermes, and supports `fatal` and `ignoreBOM`. With React Native 0.86 the example ran on it, and Effect Schema loaded.
 - **Our own UTF-8 decoder.** Rejected: a spec-conformant decoder with `fatal`, `ignoreBOM` and streaming is easy to get subtly wrong, and every app would still have to copy it.
 - **`fast-text-encoding`.** Rejected: it throws on `fatal: true`, and its last release was in 2022.
 - **`text-encoding` and `@sinonjs/text-encoding`.** Rejected: both are deprecated.
-- **`@bacons/text-decoder`.** Rejected: it has a single `0.0.0` release and little use.
+- **`@bacons/text-decoder`**, which the example used on React Native 0.86. Rejected: it has a single `0.0.0` release and little use.
 
 ## Consequences
 

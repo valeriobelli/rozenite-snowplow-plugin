@@ -80,7 +80,7 @@
 	"workspaces": {
 		"settings": {
 			"example": {
-				"ignoreDependencies": ["@babel/preset-env", "@babel/runtime", "rozenite-snowplow-plugin"],
+				"ignoreDependencies": ["@babel/preset-env", "@babel/runtime"],
 			},
 			"packages/plugin": {
 				"ignoreDependencies": ["react-native-web"],

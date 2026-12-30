@@ -45,7 +45,7 @@ function directiveProblem(comment: Comment): null | string {
 	}
 
 	if (rules.includes('--')) {
-		return 'drop the description after `--`; put the why in an `// upstream:` note or an ADR'
+		return 'drop the description after `--`; put the why in an `// upstream:` note or docs/tooling.md'
 	}
 
 	const names = rules.split(/[\s,]+/u).filter(Boolean)
@@ -254,7 +254,7 @@ const noComments: Rule = {
 		messages: {
 			badDirective: 'Lint directive: {{problem}}.',
 			banned:
-				'Comments are banned (docs/adr/0001-no-code-comments.md): name the what; put a decision in an ADR, behaviour in a test named after it, an upstream quirk in a test or an `// upstream:` note. {{file}} may keep {{allowed}} comment(s), has {{count}}.',
+				'Comments are banned (docs/adr/0001-no-code-comments.md): name the what; put behaviour in a test named after it, an upstream quirk in a test or an `// upstream:` note, a tool setting in docs/tooling.md, and only an architectural decision in an ADR (docs/adr/README.md). {{file}} may keep {{allowed}} comment(s), has {{count}}.',
 			malformedUpstream: 'Malformed upstream note: {{problem}}.',
 			staleBaseline:
 				'{{file}} has {{count}} comment(s) but lint/comment-baseline.json allows {{allowed}}: lower the baseline to {{count}}.',

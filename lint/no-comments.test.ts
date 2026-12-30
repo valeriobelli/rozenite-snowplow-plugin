@@ -200,7 +200,9 @@ new RuleTester({ languageOptions: { parserOptions: { lang: 'tsx' } } }).run(
 			},
 			{
 				code: '// oxlint-disable-next-line no-console -- the host logs here\nconsole.log(1)',
-				errors: badDirective('drop the description after `--`; put the why in an `// upstream:` note or an ADR'),
+				errors: badDirective(
+					'drop the description after `--`; put the why in an `// upstream:` note or docs/tooling.md'
+				),
 				filename,
 			},
 			{
