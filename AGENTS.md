@@ -1,5 +1,3 @@
-NON NEGOTIABLE: Create comments that explain why, not the what. Do not over comment, just when it's strictly necessary.
-
 ## General rules
 
 ### No code comments
@@ -10,7 +8,6 @@ Why: `docs/adr/0001-no-code-comments.md`. `pnpm lint` reports any comment, direc
 - Put each _why_ in its home: behaviour in a test named after it, an upstream quirk in a test, a tool setting in `docs/tooling.md`. If no test can reach a quirk, write `// upstream: <pinned https link> <reason>` directly above the code. Fetch each link and check it before you use it.
 - JSONC and YAML are not linted. Write no comments there, except the `permissions` notes in `.github/workflows/*.yml`. Their reasons go in `docs/tooling.md`.
 - When you bump a dependency that an `upstream:` note links, open the link at the new version. Check that the cited lines still say what the note claims, then update the version and line numbers. Rewrite or remove a note whose claim no longer holds.
-- When you remove comments from a file listed in `lint/comment-baseline.json`, lower its count, or delete the entry when it reaches 0.
 - Never use a comment to excuse a shortcut. Fix the shortcut, or open a GitHub issue for it.
 
 ### Tool settings
@@ -32,19 +29,10 @@ When you change `oxlint.config.ts`, `.fallowrc.jsonc`, `pnpm-workspace.yaml` or 
 
 ### Prefer decoding using Effect Schema
 
-When interacting with unsafe data types, decode them with Effect Schema to narrow down data.
+oxlint rejects `as` casts from `unknown`. Narrow unsafe data by decoding it with Effect Schema instead.
 
 - Import Effect by subpath (`effect/Schema`, `effect/Option`): React Native's Babel preset cannot compile the `effect` barrel.
 - Decoding drops undeclared keys. To keep the whole object, check it with `Schema.is` instead.
-
-#### Incorrect
-
-```typescript
-declare const bar: unknown
-const foo = bar as string
-```
-
-#### Correct
 
 ```typescript
 import * as Option from 'effect/Option'
@@ -75,7 +63,7 @@ if (foo) {
 }
 ```
 
-### Correct
+#### Correct
 
 ```typescript
 if (!foo) {
@@ -83,44 +71,6 @@ if (!foo) {
 }
 
 bar()
-```
-
-### Blank lines between statements
-
-`@stylistic/padding-line-between-statements` in `oxlint.config.ts` sets where blank lines go: around blocks, multi-line expressions, type declarations and `const`/`let` groups, and before every `return`. `pnpm exec oxlint --fix` adds them.
-
-### Prefer arrow functions for components
-
-#### Bad
-
-```typescript
-function Component() {
-  return (
-    <div>bar</div>
-  )
-}
-
-function Component() {
-  const memoizedValue = useMemo(() => 'bar', [])
-
-  return (
-    <div>{memoizedValue}</div>
-  )
-}
-```
-
-#### Correct
-
-```typescript
-const Component = () => <div>bar</div>
-
-const Component = () => {
-  const memoizedValue = useMemo(() => 'bar', [])
-
-  return (
-    <div>{memoizedValue}</div>
-  )
-}
 ```
 
 ### Prefer separated Component's props definition
