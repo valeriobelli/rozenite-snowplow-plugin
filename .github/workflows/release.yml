@@ -11,6 +11,12 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
 
 jobs:
+  required-checks:
+    name: Required checks
+    permissions:
+      contents: read # to check out the repo (actions/checkout)
+    uses: $/.github/workflows/checks.yml
+
   select-mode:
     name: Select the release mode
     runs-on: ubuntu-24.04-arm
@@ -28,9 +34,6 @@ jobs:
       - name: Setup
         uses: $/.github/actions/setup
 
-      - name: Required checks
-        uses: $/.github/actions/required-checks
-
       - name: Select Changesets mode
         id: select-mode
         uses: changesets/action/select-mode@8488615a623b1b9c987934bb89eae8af6a946ac1 # v2.1.1
@@ -38,7 +41,7 @@ jobs:
   version:
     name: Open the release pull request
     if: needs.select-mode.outputs.mode == 'version'
-    needs: select-mode
+    needs: [required-checks, select-mode]
     runs-on: ubuntu-24.04-arm
     permissions:
       contents: write # to check out the repo (actions/checkout) and commit version changes (changesets/action/version)
@@ -85,7 +88,7 @@ jobs:
 
   publish:
     name: Publish to npm
-    needs: pack
+    needs: [required-checks, pack]
     runs-on: ubuntu-24.04-arm
     environment: Release
     permissions:
