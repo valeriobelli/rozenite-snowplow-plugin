@@ -16,7 +16,10 @@ export default defineConfig({
 				'no-restricted-globals': [
 					'error',
 					{ message: "React Native's URL throws; compare strings instead.", name: 'URL' },
-					{ message: 'Hermes has no TextDecoder; use payload-fields.ts.', name: 'TextDecoder' },
+					{
+						message: 'Hermes before React Native 0.88 has no TextDecoder; use payload-fields.ts.',
+						name: 'TextDecoder',
+					},
 				],
 				'no-restricted-imports': [
 					'error',

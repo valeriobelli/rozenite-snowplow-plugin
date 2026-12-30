@@ -9,7 +9,6 @@
     "typecheck": "pnpm -w build && tsc --noEmit"
   },
   "dependencies": {
-    "@exodus/bytes": "^1.16.0",
     "@react-native-async-storage/async-storage": "^2.2.1",
     "@snowplow/react-native-tracker": "^4.12.0",
     "react": "catalog:",
