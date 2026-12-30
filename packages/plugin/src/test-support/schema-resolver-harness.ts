@@ -1,13 +1,12 @@
 import { vi } from 'vitest'
 
-import type { IgluKey } from '../validation/parts'
-import { formatIgluUri } from '../validation/parts'
-
-import type { Answer, RegistryClient } from './client'
-import type { Registry, RegistryList } from './list'
-import { createRegistryList } from './list'
-import type { SchemaResolver } from './schema-resolver'
-import { createSchemaResolver } from './schema-resolver'
+import type { Answer, RegistryClient } from '../react-native/registry/client'
+import type { Registry, RegistryList } from '../react-native/registry/list'
+import { createRegistryList } from '../react-native/registry/list'
+import type { SchemaResolver } from '../react-native/registry/schema-resolver'
+import { createSchemaResolver } from '../react-native/registry/schema-resolver'
+import type { IgluKey } from '../react-native/validation/parts'
+import { formatIgluUri } from '../react-native/validation/parts'
 
 export const ACME = 'https://acme.test/api'
 

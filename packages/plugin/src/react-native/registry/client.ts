@@ -70,6 +70,32 @@ const failed = (reason: string): Failure => ({ kind: 'failed', reason })
 
 const isAbortedNow = (signal?: AbortSignal) => signal?.aborted === true
 
+const requestInit = (registry: Registry, options: SendOptions, signal: AbortSignal): RequestInit => ({
+	...(options.bypassCache ? { cache: 'no-store' as const } : {}),
+	headers: registry.key === null ? {} : { apikey: registry.key },
+	signal,
+})
+
+const replyOf = async (registry: Registry, response: Response): Promise<Reply> => {
+	if (keyMayHaveLeaked(registry, response)) {
+		return { kind: 'failed', reason: REDIRECTED_WITH_KEY, redirected: true }
+	}
+
+	if (!response.ok) {
+		return { kind: 'status', status: response.status }
+	}
+
+	return { kind: 'body', text: await response.text() }
+}
+
+const failureReason = (callerSignal: AbortSignal | undefined, ownSignal: AbortSignal) => {
+	if (isAbortedNow(callerSignal)) {
+		return 'cancelled'
+	}
+
+	return ownSignal.aborted ? 'timed out after 5 seconds' : 'network error'
+}
+
 const send = async (
 	fetchImpl: typeof fetch,
 	registry: Registry,
@@ -91,27 +117,11 @@ const send = async (
 	options.signal?.addEventListener('abort', cancel)
 
 	try {
-		const response = await fetchImpl(`${registry.url}${path}`, {
-			...(options.bypassCache ? { cache: 'no-store' as const } : {}),
-			headers: registry.key === null ? {} : { apikey: registry.key },
-			signal: controller.signal,
-		})
+		const response = await fetchImpl(`${registry.url}${path}`, requestInit(registry, options, controller.signal))
 
-		if (keyMayHaveLeaked(registry, response)) {
-			return { kind: 'failed', reason: REDIRECTED_WITH_KEY, redirected: true }
-		}
-
-		if (!response.ok) {
-			return { kind: 'status', status: response.status }
-		}
-
-		return { kind: 'body', text: await response.text() }
+		return await replyOf(registry, response)
 	} catch {
-		if (isAbortedNow(options.signal)) {
-			return failed('cancelled')
-		}
-
-		return failed(controller.signal.aborted ? 'timed out after 5 seconds' : 'network error')
+		return failed(failureReason(options.signal, controller.signal))
 	} finally {
 		clearTimeout(timer)
 		options.signal?.removeEventListener('abort', cancel)

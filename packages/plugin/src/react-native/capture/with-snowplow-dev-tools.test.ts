@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { DEFAULT_MAX_EVENTS } from '../../shared/constants'
+import type { DevTools } from '../../test-support/with-snowplow-dev-tools-harness'
+import { startDevTools, startTrackerLikeReactNative, struct } from '../../test-support/with-snowplow-dev-tools-harness'
 
 import type { EventStore } from './event-store'
 import { createEventStore } from './event-store'
 import { createWrapper } from './with-snowplow-dev-tools'
-import type { DevTools } from './with-snowplow-dev-tools-harness'
-import { startDevTools, startTrackerLikeReactNative, struct } from './with-snowplow-dev-tools-harness'
 
 let dev: DevTools
 

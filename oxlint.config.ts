@@ -21,9 +21,7 @@ export default defineConfig({
 				'no-restricted-imports': [
 					'error',
 					{
-						patterns: [
-							{ group: ['**/ui/**', '@rozenite/ui', 'react-dom'], message: 'Panel code stays out of the app.' },
-						],
+						patterns: [{ group: ['@rozenite/ui', 'react-dom'], message: 'Panel code stays out of the app.' }],
 					},
 				],
 				'no-restricted-properties': [
@@ -32,27 +30,6 @@ export default defineConfig({
 				],
 				'unicorn/no-array-sort': 'off',
 			},
-		},
-		{
-			files: ['packages/plugin/src/ui/**'],
-			rules: {
-				'no-restricted-imports': [
-					'error',
-					{
-						patterns: [
-							{
-								allowTypeImports: true,
-								group: ['**/react-native/**'],
-								message: 'Panel code imports only types from device code.',
-							},
-						],
-					},
-				],
-			},
-		},
-		{
-			files: ['packages/plugin/src/ui/**/*.test.{ts,tsx}'],
-			rules: { 'no-restricted-imports': 'off' },
 		},
 		{
 			files: [

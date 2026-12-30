@@ -2,10 +2,10 @@ import type { CorePlugin, EmitterConfiguration } from '@snowplow/tracker-core'
 import { buildStructEvent, newEmitter, trackerCore } from '@snowplow/tracker-core'
 import { vi } from 'vitest'
 
-import { close, listen, urlOf } from '../../test-support/local-server'
+import { createEventStore } from '../react-native/capture/event-store'
+import { createWrapper } from '../react-native/capture/with-snowplow-dev-tools'
 
-import { createEventStore } from './event-store'
-import { createWrapper } from './with-snowplow-dev-tools'
+import { close, listen, urlOf } from './local-server'
 
 interface CollectorRequest {
 	body: string

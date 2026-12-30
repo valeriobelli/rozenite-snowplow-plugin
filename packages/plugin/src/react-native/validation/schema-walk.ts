@@ -184,11 +184,10 @@ const mapPiece = (key: string, map: JsonObject, at: string, guard: null | string
 	return { ...piece, blocked: [...blocked, ...piece.blocked] }
 }
 
-const childPiece = (key: string, value: unknown, at: string, guard: null | string): Piece => {
-	const here = `${at}/${key}`
+const isUncompilablePattern = (key: string, value: unknown) =>
+	key === 'pattern' && typeof value === 'string' && !compilesWithUFlag(value)
 
-	const childGuard = UNSAFE_TO_PRUNE_UNDER.has(key) ? key : guard
-
+const keywordPiece = (key: string, value: unknown, at: string, guard: null | string): Piece | undefined => {
 	if (IGNORED_KEYWORDS.has(key)) {
 		return removed({ ignored: [key] })
 	}
@@ -197,34 +196,39 @@ const childPiece = (key: string, value: unknown, at: string, guard: null | strin
 		return formatPiece(value, at, guard)
 	}
 
-	if (key === 'pattern' && typeof value === 'string' && !compilesWithUFlag(value)) {
+	if (isUncompilablePattern(key, value)) {
 		return uncheckedPiece(`pattern at ${place(at)}`, guard)
 	}
 
-	if (key === '$ref') {
-		return kept(value, { ...NONE, hasRef: typeof value === 'string' })
-	}
+	return key === '$ref' ? kept(value, { ...NONE, hasRef: typeof value === 'string' }) : undefined
+}
+
+const arrayPiece = (items: unknown[], here: string, guard: null | string): Piece => {
+	const children = items.map((child, index) =>
+		isJsonObject(child) ? fromWalked(walkSchema(child, `${here}/${index}`, guard)) : kept(child)
+	)
+
+	return fromChildren(children, (values) => values)
+}
+
+const positionPiece = (key: string, value: unknown, at: string, guard: null | string): Piece | undefined => {
+	const here = `${at}/${key}`
+
+	const childGuard = UNSAFE_TO_PRUNE_UNDER.has(key) ? key : guard
 
 	if (SINGLE_POSITIONS.has(key) && isJsonObject(value)) {
 		return fromWalked(walkSchema(value, here, childGuard))
 	}
 
 	if (ARRAY_POSITIONS.has(key) && Array.isArray(value)) {
-		const items: unknown[] = value
-
-		const children = items.map((child, index) =>
-			isJsonObject(child) ? fromWalked(walkSchema(child, `${here}/${index}`, childGuard)) : kept(child)
-		)
-
-		return fromChildren(children, (values) => values)
+		return arrayPiece(value, here, childGuard)
 	}
 
-	if (MAP_POSITIONS.has(key) && isJsonObject(value)) {
-		return mapPiece(key, value, at, guard)
-	}
-
-	return kept(value)
+	return MAP_POSITIONS.has(key) && isJsonObject(value) ? mapPiece(key, value, at, guard) : undefined
 }
+
+const childPiece = (key: string, value: unknown, at: string, guard: null | string): Piece =>
+	keywordPiece(key, value, at, guard) ?? positionPiece(key, value, at, guard) ?? kept(value)
 
 const withEmailPattern = (node: JsonObject): JsonObject => {
 	const allOf: unknown[] = Array.isArray(node.allOf) ? node.allOf : []

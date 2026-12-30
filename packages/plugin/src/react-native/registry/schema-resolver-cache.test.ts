@@ -1,10 +1,17 @@
 import { expect, it, vi } from 'vitest'
 
 import { IGLU_CENTRAL_URL } from '../../shared/constants'
+import {
+	ACME,
+	acmeKey,
+	BACKUP,
+	createResolverHarness,
+	mobileKey,
+	schemaOf,
+} from '../../test-support/schema-resolver-harness'
 import { formatIgluUri } from '../validation/parts'
 
 import type { Answer } from './client'
-import { ACME, acmeKey, BACKUP, createResolverHarness, mobileKey, schemaOf } from './schema-resolver-harness'
 
 const deferred = () => {
 	const { promise, resolve } = Promise.withResolvers<Answer>()

@@ -40,38 +40,39 @@ const decodeBase64Json = (base64url: string): Decoded => {
 	}
 }
 
+const decodePlainOrBase64 = (plain: unknown, encoded: unknown): Field<unknown> => {
+	if (typeof plain === 'string') {
+		return parseJson(plain)
+	}
+
+	return typeof encoded === 'string' ? decodeBase64Json(encoded) : ABSENT
+}
+
+const isObjectRecord = (value: unknown): value is Record<string, unknown> =>
+	typeof value === 'object' && value !== null && !Array.isArray(value)
+
+const isEnvelopeOf = (entries: Record<string, unknown>, schema: string) =>
+	Object.keys(entries).length === 2 && Object.hasOwn(entries, 'data') && entries.schema === schema
+
+const envelopeData = (envelope: unknown, schema: string): Field<unknown> => {
+	if (!isObjectRecord(envelope)) {
+		return MALFORMED
+	}
+
+	const entries: Record<string, unknown> = { ...envelope }
+
+	return isEnvelopeOf(entries, schema) ? { kind: 'ok', value: entries.data } : MALFORMED
+}
+
 const readEnvelope = (
 	payload: Record<string, unknown>,
 	plainKey: string,
 	base64Key: string,
 	schema: string
 ): Field<unknown> => {
-	const plain = payload[plainKey]
-	const encoded = payload[base64Key]
+	const decoded = decodePlainOrBase64(payload[plainKey], payload[base64Key])
 
-	if (typeof plain !== 'string' && typeof encoded !== 'string') {
-		return ABSENT
-	}
-
-	const decoded = typeof plain === 'string' ? parseJson(plain) : decodeBase64Json(String(encoded))
-
-	if (decoded.kind !== 'ok') {
-		return decoded
-	}
-
-	const envelope = decoded.value
-
-	if (typeof envelope !== 'object' || envelope === null || Array.isArray(envelope)) {
-		return MALFORMED
-	}
-
-	const entries: Record<string, unknown> = { ...envelope }
-
-	if (Object.keys(entries).length !== 2 || !Object.hasOwn(entries, 'data') || entries.schema !== schema) {
-		return MALFORMED
-	}
-
-	return { kind: 'ok', value: entries.data }
+	return decoded.kind === 'ok' ? envelopeData(decoded.value, schema) : decoded
 }
 
 export const readEvent = (payload: Record<string, unknown>): Field<unknown> =>

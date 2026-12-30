@@ -1,8 +1,14 @@
 import { expect, it, vi } from 'vitest'
 
 import { IGLU_CENTRAL_URL } from '../../shared/constants'
-
-import { ACME, acmeKey, BACKUP, createResolverHarness, mobileKey, schemaOf } from './schema-resolver-harness'
+import {
+	ACME,
+	acmeKey,
+	BACKUP,
+	createResolverHarness,
+	mobileKey,
+	schemaOf,
+} from '../../test-support/schema-resolver-harness'
 
 it('returns the first registry that has the schema, with its name', async () => {
 	const { answer, calls, list, resolver } = createResolverHarness()

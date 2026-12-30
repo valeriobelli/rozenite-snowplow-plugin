@@ -2,9 +2,13 @@ import { buildSelfDescribingEvent } from '@snowplow/tracker-core'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { close, listen, urlOf } from '../../test-support/local-server'
-
-import type { DevTools } from './with-snowplow-dev-tools-harness'
-import { ENTITY, startDevTools, startTrackerLikeReactNative, struct } from './with-snowplow-dev-tools-harness'
+import type { DevTools } from '../../test-support/with-snowplow-dev-tools-harness'
+import {
+	ENTITY,
+	startDevTools,
+	startTrackerLikeReactNative,
+	struct,
+} from '../../test-support/with-snowplow-dev-tools-harness'
 
 let dev: DevTools
 

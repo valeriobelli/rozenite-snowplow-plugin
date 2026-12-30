@@ -71,30 +71,34 @@ const typeRule = (message: string) => {
 
 const isExclusive = (message: string) => message.includes('or equal to')
 
+const formatRule = (message: string) => {
+	const [, format = ''] = [...message.matchAll(QUOTED)].at(-1) ?? []
+
+	return `format ${format}`
+}
+
+const EXCLUSIVE_LIMIT_RULES: Partial<Record<string, string>> = {
+	maximum: 'at or above the maximum',
+	minimum: 'at or below the minimum',
+}
+
+const exclusiveLimitRule = (error: RawError) =>
+	isExclusive(error.error) ? EXCLUSIVE_LIMIT_RULES[error.keyword] : undefined
+
 const ruleOf = (error: RawError) => {
 	if (error.keyword === 'type') {
 		return typeRule(error.error)
 	}
 
 	if (error.keyword === 'format') {
-		const [, format = ''] = [...error.error.matchAll(QUOTED)].at(-1) ?? []
-
-		return `format ${format}`
-	}
-
-	if (error.keyword === 'minimum' && isExclusive(error.error)) {
-		return 'at or below the minimum'
-	}
-
-	if (error.keyword === 'maximum' && isExclusive(error.error)) {
-		return 'at or above the maximum'
+		return formatRule(error.error)
 	}
 
 	if (wrapsErrorsBelow(error)) {
 		return CONTAINER_RULES[error.keyword] ?? 'does not match the schema'
 	}
 
-	return RULES[error.keyword] ?? error.keyword
+	return exclusiveLimitRule(error) ?? RULES[error.keyword] ?? error.keyword
 }
 
 const toCandidate = (error: RawError, data: unknown): Candidate => {

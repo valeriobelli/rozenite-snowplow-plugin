@@ -2,9 +2,13 @@ import type { CorePlugin, RequestFailure } from '@snowplow/tracker-core'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { nthCall } from '../../test-support/nth-call'
-
-import type { DevTools, TestConfig } from './with-snowplow-dev-tools-harness'
-import { ENTITY, startDevTools, startTrackerLikeReactNative, struct } from './with-snowplow-dev-tools-harness'
+import type { DevTools, TestConfig } from '../../test-support/with-snowplow-dev-tools-harness'
+import {
+	ENTITY,
+	startDevTools,
+	startTrackerLikeReactNative,
+	struct,
+} from '../../test-support/with-snowplow-dev-tools-harness'
 
 let dev: DevTools
 

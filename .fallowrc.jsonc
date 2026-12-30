@@ -32,18 +32,55 @@
 		"dev-dependency-in-production": "error",
 		"stale-suppression": "error",
 		"complexity": "error",
+		"coverage-gaps": "error",
+	},
+	"overrides": [
+		{
+			"files": [
+				"example/**",
+				"packages/plugin/rozenite.config.ts",
+				"packages/plugin/src/ui/panel.tsx",
+				"packages/plugin/src/react-native/entry/release-bundle-entry.ts",
+			],
+			"rules": { "coverage-gaps": "off" },
+		},
+	],
+	"boundaries": {
+		"zones": [
+			{
+				"name": "tests",
+				"patterns": [
+					"packages/plugin/src/**/*.test.{ts,tsx}",
+					"packages/plugin/src/test-support/**",
+					"packages/plugin/src/react-native/entry/release-bundle-entry.ts",
+				],
+			},
+			{ "name": "entry", "patterns": ["packages/plugin/react-native.ts", "packages/plugin/sdk.ts"] },
+			{ "name": "device", "patterns": ["packages/plugin/src/react-native/**"] },
+			{ "name": "panel", "patterns": ["packages/plugin/src/ui/**", "packages/plugin/rozenite.config.ts"] },
+			{ "name": "shared", "patterns": ["packages/plugin/src/shared/**"] },
+		],
+		"rules": [
+			{ "from": "entry", "allow": ["device", "shared"] },
+			{ "from": "device", "allow": ["shared"] },
+			{ "from": "panel", "allow": ["shared"], "allowTypeOnly": ["device"] },
+			{ "from": "shared", "allowTypeOnly": ["device"] },
+			{ "from": "tests", "allow": ["entry", "device", "panel", "shared"] },
+		],
+		"coverage": {
+			"requireAllFiles": true,
+			"allowUnmatched": ["example/**", "e2e/**", "scripts/**", "lint/**", "*.{ts,mts}", "packages/plugin/*.{ts,mts}"],
+		},
 	},
 	"health": {
+		"maxCyclomatic": 10,
+		"maxCognitive": 10,
 		"coverage": "packages/plugin/coverage/coverage-final.json",
 	},
 	"workspaces": {
 		"settings": {
 			"example": {
-				"ignoreDependencies": [
-					"@babel/preset-env",
-					"@babel/runtime",
-					"rozenite-snowplow-plugin",
-				],
+				"ignoreDependencies": ["@babel/preset-env", "@babel/runtime", "rozenite-snowplow-plugin"],
 			},
 			"packages/plugin": {
 				"ignoreDependencies": ["react-native-web"],
