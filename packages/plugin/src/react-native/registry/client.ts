@@ -3,7 +3,7 @@ import * as Schema from 'effect/Schema'
 import type { IgluKey } from '../validation/parts'
 import type { JsonObject } from '../validation/run-validator'
 
-import type { Registry } from './registry-list'
+import type { Registry } from './list'
 
 export const REDIRECTED_WITH_KEY = 'redirected to another host: the key may have been sent there'
 

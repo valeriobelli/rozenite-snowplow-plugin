@@ -1,5 +1,5 @@
-import type * as Runtime from './src/react-native/runtime'
-import type * as Hook from './src/react-native/use-snowplow-dev-tools'
+import type * as Hook from './src/react-native/hooks/use-snowplow-dev-tools'
+import type * as Runtime from './src/react-native/session/runtime'
 
 type Implementation = typeof Hook & Pick<typeof Runtime, 'withSnowplowDevTools'>
 
@@ -27,9 +27,10 @@ const implementation: Implementation =
 		? productionImplementation
 		: {
 				// oxlint-disable-next-line typescript/no-unsafe-type-assertion
-				useSnowplowDevTools: (require('./src/react-native/use-snowplow-dev-tools') as typeof Hook).useSnowplowDevTools,
+				useSnowplowDevTools: (require('./src/react-native/hooks/use-snowplow-dev-tools') as typeof Hook)
+					.useSnowplowDevTools,
 				// oxlint-disable-next-line typescript/no-unsafe-type-assertion
-				withSnowplowDevTools: (require('./src/react-native/runtime') as typeof Runtime).withSnowplowDevTools,
+				withSnowplowDevTools: (require('./src/react-native/session/runtime') as typeof Runtime).withSnowplowDevTools,
 			}
 
 export const { useSnowplowDevTools, withSnowplowDevTools } = implementation

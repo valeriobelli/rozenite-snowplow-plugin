@@ -1,64 +1,15 @@
-import { beforeEach, expect, it, vi } from 'vitest'
+import { expect, it, vi } from 'vitest'
 
 import { IGLU_CENTRAL_URL } from '../../shared/constants'
 import type { IgluKey } from '../validation/parts'
 import { formatIgluUri } from '../validation/parts'
 
-import type { Answer, RegistryClient } from './registry-client'
-import type { Registry, RegistryList } from './registry-list'
-import { createRegistryList } from './registry-list'
-import { createSchemaResolver } from './schema-resolver'
-
-const ACME = 'https://acme.test/api'
-const BACKUP = 'https://backup.test/api'
-
-const acmeKey: IgluKey = { format: 'jsonschema', name: 'button_click', vendor: 'com.acme', version: [1, 0, 0] }
-
-const mobileKey: IgluKey = {
-	format: 'jsonschema',
-	name: 'screen_view',
-	vendor: 'com.snowplowanalytics.mobile',
-	version: [1, 0, 0],
-}
-
-const schemaOf = (key: IgluKey, extra: Record<string, unknown> = {}) => ({
-	self: { format: key.format, name: key.name, vendor: key.vendor, version: key.version.join('-') },
-	...extra,
-})
-
-interface Call {
-	registry: Registry
-	signal: AbortSignal
-	uri: string
-}
-
-let list: RegistryList
-let answers: Map<string, Answer>
-let calls: Call[]
-let client: RegistryClient & { fetchSchema: ReturnType<typeof vi.fn<RegistryClient['fetchSchema']>> }
-
-const answer = (url: string, key: IgluKey, value: Answer) => answers.set(`${url} ${formatIgluUri(key)}`, value)
-
-beforeEach(() => {
-	list = createRegistryList()
-	answers = new Map()
-	calls = []
-
-	client = {
-		fetchSchema: vi.fn<RegistryClient['fetchSchema']>((registry, key, { signal }) => {
-			const uri = formatIgluUri(key)
-
-			calls.push({ registry, signal, uri })
-
-			return Promise.resolve(answers.get(`${registry.url} ${uri}`) ?? { kind: 'missing' })
-		}),
-		test: vi.fn<RegistryClient['test']>(),
-	}
-})
-
-const resolver = () => createSchemaResolver({ client, list })
+import type { Answer } from './client'
+import { ACME, acmeKey, BACKUP, createResolverHarness, mobileKey, schemaOf } from './schema-resolver-harness'
 
 it('follows $supersededBy only one hop, as Enrich does, on the same registry', async () => {
+	const { answer, calls, list, resolver } = createResolverHarness()
+
 	const newer: IgluKey = { ...acmeKey, version: [1, 0, 1] }
 
 	list.addConfig([
@@ -77,13 +28,15 @@ it('follows $supersededBy only one hop, as Enrich does, on the same registry', a
 		validatedWith: '1-0-1',
 	})
 
-	expect(calls.map(({ registry, uri }) => `${registry.url} ${uri}`)).toEqual([
+	expect(calls().map(({ registry, uri }) => `${registry.url} ${uri}`)).toEqual([
 		`${ACME} ${formatIgluUri(acmeKey)}`,
 		`${ACME} ${formatIgluUri(newer)}`,
 	])
 })
 
 it('fails the registry when the superseding version is missing there', async () => {
+	const { answer, list, resolver } = createResolverHarness()
+
 	list.addConfig([{ name: 'Acme', url: ACME }])
 	answer(ACME, acmeKey, { kind: 'schema', schema: schemaOf(acmeKey, { $supersededBy: '1-0-1' }) })
 
@@ -91,6 +44,8 @@ it('fails the registry when the superseding version is missing there', async () 
 })
 
 it.each(['1-0-0', '0-9', 'x'])('fails the registry when the superseding version is %s', async (version) => {
+	const { answer, calls, list, resolver } = createResolverHarness()
+
 	list.addConfig([{ name: 'Acme', url: ACME }])
 	answer(ACME, acmeKey, { kind: 'schema', schema: schemaOf(acmeKey, { $supersededBy: version }) })
 
@@ -99,10 +54,12 @@ it.each(['1-0-0', '0-9', 'x'])('fails the registry when the superseding version 
 		status: 'unverifiable',
 	})
 
-	expect(calls).toHaveLength(2)
+	expect(calls()).toHaveLength(2)
 })
 
 it('names a superseding value that is not a string without quoting it', async () => {
+	const { answer, list, resolver } = createResolverHarness()
+
 	list.addConfig([{ name: 'Acme', url: ACME }])
 	answer(ACME, acmeKey, { kind: 'schema', schema: schemaOf(acmeKey, { $supersededBy: { version: '1-0-1' } }) })
 
@@ -113,6 +70,8 @@ it('names a superseding value that is not a string without quoting it', async ()
 })
 
 it('cuts a long superseding value from the registry to 40 characters before it reaches the panel', async () => {
+	const { answer, list, resolver } = createResolverHarness()
+
 	list.addConfig([{ name: 'Acme', url: ACME }])
 	answer(ACME, acmeKey, { kind: 'schema', schema: schemaOf(acmeKey, { $supersededBy: 'v'.repeat(100) }) })
 
@@ -123,6 +82,8 @@ it('cuts a long superseding value from the registry to 40 characters before it r
 })
 
 it('abandons a reset during the $supersededBy follow-up and asks again next time', async () => {
+	const { answer, client, record, resolver } = createResolverHarness()
+
 	const newer: IgluKey = { ...mobileKey, version: [1, 0, 1] }
 	const pending = Promise.withResolvers<Answer>()
 
@@ -130,7 +91,7 @@ it('abandons a reset during the $supersededBy follow-up and asks again next time
 	answer(IGLU_CENTRAL_URL, newer, { kind: 'schema', schema: schemaOf(newer) })
 
 	client.fetchSchema.mockImplementationOnce((registry, key, { signal }) => {
-		calls.push({ registry, signal, uri: formatIgluUri(key) })
+		record({ registry, signal, uri: formatIgluUri(key) })
 
 		return Promise.resolve({ kind: 'schema', schema: schemaOf(mobileKey, { $supersededBy: '1-0-1' }) })
 	})

@@ -5,10 +5,10 @@ import { connectFakePair } from '@rozenite/testing'
 import { cleanup, render } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 
-import { mount, settle, waitForSnapshot } from '../test-support/bridge-harness'
+import { mount, settle, waitForSnapshot } from '../../test-support/bridge-harness'
 
+import { useSessionDevTools } from './dev-tools'
 import { createSession } from './session'
-import { useSessionDevTools } from './session-dev-tools'
 
 interface HostProps {
 	channel?: Channel

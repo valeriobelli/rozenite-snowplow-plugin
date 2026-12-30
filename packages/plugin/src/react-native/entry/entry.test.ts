@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest'
 
-import type * as Entry from '../../react-native'
-import { registerTypeScriptRequire } from '../test-support/require-typescript'
+import type * as Entry from '../../../react-native'
+import { registerTypeScriptRequire } from '../../test-support/require-typescript'
 
 registerTypeScriptRequire()
 
@@ -9,7 +9,7 @@ const loadEntry = (nodeEnv: string): Promise<typeof Entry> => {
 	vi.stubEnv('NODE_ENV', nodeEnv)
 	vi.resetModules()
 
-	return import('../../react-native')
+	return import('../../../react-native')
 }
 
 const createConfig = () => ({ endpoint: 'https://collector.example.com', namespace: 'app', plugins: [] })

@@ -2,13 +2,13 @@ import type { Channel, RozeniteDevToolsClient } from '@rozenite/plugin-bridge'
 import { getRozeniteDevToolsClient } from '@rozenite/plugin-bridge'
 import { useEffect, useState } from 'react'
 
-import { PLUGIN_ID } from '../shared/constants'
-import type { SnowplowEventMap } from '../shared/protocol'
+import { PLUGIN_ID } from '../../shared/constants'
+import type { SnowplowEventMap } from '../../shared/protocol'
+import { connect } from '../bridge/connection'
+import { useSnowplowAgentTools } from '../hooks/use-snowplow-agent-tools'
 
-import { connect } from './bridge-connection'
 import type { Session } from './session'
-import { guard } from './session-validation'
-import { useSnowplowAgentTools } from './use-snowplow-agent-tools'
+import { guard } from './validation'
 
 type Client = RozeniteDevToolsClient<SnowplowEventMap>
 

@@ -2,8 +2,8 @@ import type { IgluKey } from '../validation/parts'
 import { formatIgluUri } from '../validation/parts'
 import type { JsonObject } from '../validation/run-validator'
 
-import type { Answer, RegistryClient } from './registry-client'
-import type { Registry, RegistryList } from './registry-list'
+import type { Answer, RegistryClient } from './client'
+import type { Registry, RegistryList } from './list'
 
 export type Resolution =
 	| { reason: string; status: 'not-checked' }

@@ -3,14 +3,13 @@ import { cleanup } from '@testing-library/react'
 import * as Schema from 'effect/Schema'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
-import { mountAgent } from '../test-support/agent-harness'
-import { settle } from '../test-support/bridge-harness'
-import { ACME, createFakeRegistry, SECRET, selfDescribing } from '../test-support/fake-registry'
-import type { FakeRegistry } from '../test-support/fake-registry'
-
-import { CONTEXTS_SCHEMA } from './payload-fields'
-import type { Session } from './session'
-import { createSession } from './session'
+import { mountAgent } from '../../test-support/agent-harness'
+import { settle } from '../../test-support/bridge-harness'
+import { ACME, createFakeRegistry, SECRET, selfDescribing } from '../../test-support/fake-registry'
+import type { FakeRegistry } from '../../test-support/fake-registry'
+import { CONTEXTS_SCHEMA } from '../capture/payload-fields'
+import type { Session } from '../session/session'
+import { createSession } from '../session/session'
 
 vi.hoisted(() => {
 	Reflect.set(globalThis, '__FUSEBOX_REACT_DEVTOOLS_DISPATCHER__', {})

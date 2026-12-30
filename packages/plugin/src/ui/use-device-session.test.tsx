@@ -4,8 +4,8 @@ import { connectFakePair } from '@rozenite/testing'
 import { cleanup, render, waitFor } from '@testing-library/react'
 import { afterEach, expect, it } from 'vitest'
 
-import { createSession } from '../react-native/session'
-import { useSessionDevTools } from '../react-native/session-dev-tools'
+import { useSessionDevTools } from '../react-native/session/dev-tools'
+import { createSession } from '../react-native/session/session'
 import { ACME, createFakeRegistry, selfDescribing } from '../test-support/fake-registry'
 import { renderDevice } from '../test-support/panel-harness'
 

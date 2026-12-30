@@ -2,13 +2,12 @@ import { paginateArray, useRozenitePluginAgentTool } from '@rozenite/agent-bridg
 import * as Result from 'effect/Result'
 import * as Schema from 'effect/Schema'
 
-import type { EventRow, ListEventsArgs } from '../shared/agent-tools'
-import { ARGS_OPTIONS, getEventArgs, listEventsArgs, snowplowToolDefinitions } from '../shared/agent-tools'
-import { PLUGIN_ID } from '../shared/constants'
-import type { CapturedEvent } from '../shared/types'
-
-import { useIsOldestMount } from './oldest-mount'
-import type { Session } from './session'
+import type { EventRow, ListEventsArgs } from '../../shared/agent-tools'
+import { ARGS_OPTIONS, getEventArgs, listEventsArgs, snowplowToolDefinitions } from '../../shared/agent-tools'
+import { PLUGIN_ID } from '../../shared/constants'
+import type { CapturedEvent } from '../../shared/types'
+import { useIsOldestMount } from '../bridge/oldest-mount'
+import type { Session } from '../session/session'
 
 const decodeArgsOrReject = <S extends Schema.Decoder<unknown>>(schema: S, raw: unknown): Promise<S['Type']> => {
 	const args = Schema.decodeUnknownResult(schema, ARGS_OPTIONS)(raw)

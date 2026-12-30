@@ -1,6 +1,6 @@
 import type { EventStore, StoreChange } from '../react-native/capture/event-store'
-import type { TestResult } from '../react-native/registry/registry-client'
-import type { PanelConfig, RegistryList } from '../react-native/registry/registry-list'
+import type { TestResult } from '../react-native/registry/client'
+import type { PanelConfig, RegistryList } from '../react-native/registry/list'
 
 import type { CapturedEvent } from './types'
 

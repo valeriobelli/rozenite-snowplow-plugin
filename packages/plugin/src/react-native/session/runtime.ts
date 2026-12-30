@@ -1,4 +1,5 @@
-import type { DevToolsOptions, TrackerConfig } from './capture/with-snowplow-dev-tools'
+import type { DevToolsOptions, TrackerConfig } from '../capture/with-snowplow-dev-tools'
+
 import type { Session } from './session'
 import { createSession } from './session'
 

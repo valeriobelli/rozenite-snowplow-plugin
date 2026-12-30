@@ -1,64 +1,12 @@
-import { beforeEach, expect, it, vi } from 'vitest'
+import { expect, it, vi } from 'vitest'
 
 import { IGLU_CENTRAL_URL } from '../../shared/constants'
-import type { IgluKey } from '../validation/parts'
-import { formatIgluUri } from '../validation/parts'
 
-import type { Answer, RegistryClient } from './registry-client'
-import type { Registry, RegistryList } from './registry-list'
-import { createRegistryList } from './registry-list'
-import { createSchemaResolver } from './schema-resolver'
-
-const ACME = 'https://acme.test/api'
-const BACKUP = 'https://backup.test/api'
-
-const acmeKey: IgluKey = { format: 'jsonschema', name: 'button_click', vendor: 'com.acme', version: [1, 0, 0] }
-
-const mobileKey: IgluKey = {
-	format: 'jsonschema',
-	name: 'screen_view',
-	vendor: 'com.snowplowanalytics.mobile',
-	version: [1, 0, 0],
-}
-
-const schemaOf = (key: IgluKey, extra: Record<string, unknown> = {}) => ({
-	self: { format: key.format, name: key.name, vendor: key.vendor, version: key.version.join('-') },
-	...extra,
-})
-
-interface Call {
-	registry: Registry
-	signal: AbortSignal
-	uri: string
-}
-
-let list: RegistryList
-let answers: Map<string, Answer>
-let calls: Call[]
-let client: RegistryClient & { fetchSchema: ReturnType<typeof vi.fn<RegistryClient['fetchSchema']>> }
-
-const answer = (url: string, key: IgluKey, value: Answer) => answers.set(`${url} ${formatIgluUri(key)}`, value)
-
-beforeEach(() => {
-	list = createRegistryList()
-	answers = new Map()
-	calls = []
-
-	client = {
-		fetchSchema: vi.fn<RegistryClient['fetchSchema']>((registry, key, { signal }) => {
-			const uri = formatIgluUri(key)
-
-			calls.push({ registry, signal, uri })
-
-			return Promise.resolve(answers.get(`${registry.url} ${uri}`) ?? { kind: 'missing' })
-		}),
-		test: vi.fn<RegistryClient['test']>(),
-	}
-})
-
-const resolver = () => createSchemaResolver({ client, list })
+import { ACME, acmeKey, BACKUP, createResolverHarness, mobileKey, schemaOf } from './schema-resolver-harness'
 
 it('returns the first registry that has the schema, with its name', async () => {
+	const { answer, calls, list, resolver } = createResolverHarness()
+
 	list.addConfig([
 		{ name: 'Acme', url: ACME },
 		{ name: 'Backup', url: BACKUP },
@@ -74,10 +22,12 @@ it('returns the first registry that has the schema, with its name', async () => 
 		status: 'found',
 	})
 
-	expect(calls.map(({ registry }) => registry.url)).toEqual([ACME, BACKUP])
+	expect(calls().map(({ registry }) => registry.url)).toEqual([ACME, BACKUP])
 })
 
 it('is unverifiable when one registry failed and none has it', async () => {
+	const { answer, list, resolver } = createResolverHarness()
+
 	list.addConfig([{ name: 'Acme', url: ACME }])
 	answer(ACME, acmeKey, { kind: 'failed', reason: 'HTTP 500' })
 
@@ -85,21 +35,23 @@ it('is unverifiable when one registry failed and none has it', async () => {
 })
 
 it('explains not-found by setup', async () => {
+	const { calls, forgetCalls, list, resolver } = createResolverHarness()
+
 	await expect(resolver().resolve(mobileKey)).resolves.toEqual({
 		reason: 'Not in Iglu Central: check the name and version',
 		status: 'not-found',
 	})
 
-	expect(calls.map(({ registry }) => registry.url)).toEqual([IGLU_CENTRAL_URL])
+	expect(calls().map(({ registry }) => registry.url)).toEqual([IGLU_CENTRAL_URL])
 
-	calls = []
+	forgetCalls()
 
 	await expect(resolver().resolve(acmeKey)).resolves.toEqual({
 		reason: 'No registry configured for this schema',
 		status: 'not-checked',
 	})
 
-	expect(calls).toEqual([])
+	expect(calls()).toEqual([])
 
 	list.addConfig([{ name: 'Acme', url: ACME }])
 
@@ -117,6 +69,8 @@ it('explains not-found by setup', async () => {
 })
 
 it('treats com.snowplowanalyticsfake as a custom vendor', async () => {
+	const { resolver } = createResolverHarness()
+
 	await expect(resolver().resolve({ ...acmeKey, vendor: 'com.snowplowanalyticsfake' })).resolves.toEqual({
 		reason: 'No registry configured for this schema',
 		status: 'not-checked',
@@ -128,6 +82,8 @@ it('treats com.snowplowanalyticsfake as a custom vendor', async () => {
 })
 
 it('never sends a custom vendor to Iglu Central, even when it is down', async () => {
+	const { answer, client, resolver } = createResolverHarness()
+
 	answer(IGLU_CENTRAL_URL, acmeKey, { kind: 'failed', reason: 'network error' })
 
 	await expect(resolver().resolve(acmeKey)).resolves.toMatchObject({ status: 'not-checked' })
@@ -135,6 +91,8 @@ it('never sends a custom vendor to Iglu Central, even when it is down', async ()
 })
 
 it('is unverifiable for a Snowplow vendor when Iglu Central is down', async () => {
+	const { answer, client, resolver } = createResolverHarness()
+
 	answer(IGLU_CENTRAL_URL, mobileKey, { kind: 'failed', reason: 'network error' })
 
 	await expect(resolver().resolve(mobileKey)).resolves.toEqual({
@@ -146,6 +104,7 @@ it('is unverifiable for a Snowplow vendor when Iglu Central is down', async () =
 })
 
 it('marks the registry when a keyed request was redirected', async () => {
+	const { answer, list, resolver } = createResolverHarness()
 	const markRedirected = vi.spyOn(list, 'markRedirected')
 
 	list.setPanelConfig({ keys: { [ACME]: 'secret-key' }, registries: [{ name: 'Acme', url: ACME }] })
@@ -155,110 +114,9 @@ it('marks the registry when a keyed request was redirected', async () => {
 	expect(markRedirected).toHaveBeenCalledWith(ACME)
 })
 
-it('caches schemas and 404s, but not failures', async () => {
-	list.addConfig([
-		{ name: 'Acme', url: ACME },
-		{ name: 'Backup', url: BACKUP },
-	])
-
-	answer(ACME, acmeKey, { kind: 'failed', reason: 'HTTP 500' })
-	answer(BACKUP, mobileKey, { kind: 'schema', schema: schemaOf(mobileKey) })
-
-	const schemas = resolver()
-
-	await schemas.resolve(acmeKey)
-	await schemas.resolve(acmeKey)
-	await schemas.resolve(mobileKey)
-	await schemas.resolve(mobileKey)
-
-	expect(calls.map(({ registry, uri }) => `${registry.url} ${uri}`)).toEqual([
-		`${ACME} ${formatIgluUri(acmeKey)}`,
-		`${BACKUP} ${formatIgluUri(acmeKey)}`,
-		`${IGLU_CENTRAL_URL} ${formatIgluUri(acmeKey)}`,
-		`${ACME} ${formatIgluUri(acmeKey)}`,
-		`${ACME} ${formatIgluUri(mobileKey)}`,
-		`${BACKUP} ${formatIgluUri(mobileKey)}`,
-	])
-})
-
-const deferred = () => {
-	const { promise, resolve } = Promise.withResolvers<Answer>()
-
-	return { promise, settle: resolve }
-}
-
-it('shares a request in progress', async () => {
-	const pending = deferred()
-
-	client.fetchSchema.mockImplementationOnce(() => pending.promise)
-
-	const schemas = resolver()
-	const first = schemas.resolve(mobileKey)
-	const second = schemas.resolve(mobileKey)
-
-	pending.settle({ kind: 'schema', schema: schemaOf(mobileKey) })
-
-	await expect(Promise.all([first, second])).resolves.toEqual([
-		{ registry: 'Iglu Central', schema: schemaOf(mobileKey), status: 'found' },
-		{ registry: 'Iglu Central', schema: schemaOf(mobileKey), status: 'found' },
-	])
-
-	expect(client.fetchSchema).toHaveBeenCalledTimes(1)
-})
-
-it('abandons requests in progress on reset and does not cache their answers', async () => {
-	const pending = deferred()
-	const signals: AbortSignal[] = []
-
-	client.fetchSchema.mockImplementationOnce((_registry, _key, { signal }) => {
-		signals.push(signal)
-
-		return pending.promise
-	})
-
-	const schemas = resolver()
-	const first = schemas.resolve(mobileKey)
-
-	await vi.waitFor(() => expect(signals).toHaveLength(1))
-	schemas.reset({ bypassCache: false })
-	expect(signals[0]?.aborted).toBe(true)
-	pending.settle({ kind: 'missing' })
-	await expect(first).resolves.toEqual({ status: 'abandoned' })
-
-	await schemas.resolve(mobileKey)
-	expect(client.fetchSchema).toHaveBeenCalledTimes(2)
-})
-
-it('does not mark a registry for a redirect answered after a reset, whose key may have changed', async () => {
-	const pending = deferred()
-	const markRedirected = vi.spyOn(list, 'markRedirected')
-
-	list.setPanelConfig({ keys: { [ACME]: 'secret-key' }, registries: [{ name: 'Acme', url: ACME }] })
-	client.fetchSchema.mockImplementationOnce(() => pending.promise)
-
-	const schemas = resolver()
-	const first = schemas.resolve(acmeKey)
-
-	await vi.waitFor(() => expect(client.fetchSchema).toHaveBeenCalledTimes(1))
-	schemas.reset({ bypassCache: false })
-	pending.settle({ kind: 'failed', reason: 'redirected', redirected: true })
-	await expect(first).resolves.toEqual({ status: 'abandoned' })
-	expect(markRedirected).not.toHaveBeenCalled()
-})
-
-it('bypasses the HTTP cache after a reset that asks for it', async () => {
-	const schemas = resolver()
-
-	await schemas.resolve(mobileKey)
-	schemas.reset({ bypassCache: true })
-	await schemas.resolve(mobileKey)
-	schemas.reset({ bypassCache: false })
-	await schemas.resolve(mobileKey)
-
-	expect(client.fetchSchema.mock.calls.map(([, , { bypassCache }]) => bypassCache)).toEqual([false, true, false])
-})
-
 it('treats a client that rejects as a failed registry', async () => {
+	const { client, resolver } = createResolverHarness()
+
 	client.fetchSchema.mockRejectedValueOnce(new Error('boom'))
 
 	await expect(resolver().resolve(mobileKey)).resolves.toEqual({
@@ -268,6 +126,8 @@ it('treats a client that rejects as a failed registry', async () => {
 })
 
 it('treats a client that throws synchronously as a failed registry, and asks again next time', async () => {
+	const { answer, client, resolver } = createResolverHarness()
+
 	client.fetchSchema.mockImplementationOnce(() => {
 		throw new Error('boom')
 	})

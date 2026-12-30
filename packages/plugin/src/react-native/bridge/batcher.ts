@@ -1,6 +1,5 @@
-import type { CapturedEvent } from '../shared/types'
-
-import type { StoreChange } from './capture/event-store'
+import type { CapturedEvent } from '../../shared/types'
+import type { StoreChange } from '../capture/event-store'
 
 type EventKey = StoreChange['removed'][number]
 

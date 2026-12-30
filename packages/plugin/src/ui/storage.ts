@@ -1,7 +1,7 @@
 import * as Option from 'effect/Option'
 import * as Schema from 'effect/Schema'
 
-import type { PanelConfig } from '../react-native/registry/registry-list'
+import type { PanelConfig } from '../react-native/registry/list'
 
 import { EMPTY_CONFIG, tidyConfig } from './config'
 

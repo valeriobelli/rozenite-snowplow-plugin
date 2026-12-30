@@ -1,12 +1,12 @@
 import { expect, it } from 'vitest'
 
-import cases from '../../../fidelity/cases.json'
-import microResults from '../../../fidelity/micro-results.json'
-import { CONTEXTS_SCHEMA, UNSTRUCT_EVENT_SCHEMA } from '../payload-fields'
-import type { Answer, RegistryClient } from '../registry/registry-client'
-import { createRegistryList } from '../registry/registry-list'
+import { CONTEXTS_SCHEMA, UNSTRUCT_EVENT_SCHEMA } from '../capture/payload-fields'
+import type { Answer, RegistryClient } from '../registry/client'
+import { createRegistryList } from '../registry/list'
 import { createSchemaResolver } from '../registry/schema-resolver'
 
+import cases from './fidelity/cases.json'
+import microResults from './fidelity/micro-results.json'
 import { formatIgluUri } from './parts'
 import type { JsonObject } from './run-validator'
 import { validateEvent } from './validate-event'

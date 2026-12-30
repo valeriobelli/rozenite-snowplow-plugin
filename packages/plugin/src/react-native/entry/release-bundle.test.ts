@@ -4,7 +4,7 @@ import * as Schema from 'effect/Schema'
 import { loadConfig, mergeConfig, runBuild } from 'metro'
 import { describe, expect, it } from 'vitest'
 
-const repoRoot = path.resolve(import.meta.dirname, '../../../..')
+const repoRoot = path.resolve(import.meta.dirname, '../../../../..')
 const entry = path.join(import.meta.dirname, 'release-bundle-entry.ts')
 
 const DEVICE_ONLY = [

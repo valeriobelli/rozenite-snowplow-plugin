@@ -2,8 +2,8 @@ import { beforeEach, expect, it } from 'vitest'
 
 import { IGLU_CENTRAL_URL } from '../../shared/constants'
 
-import type { PanelConfig, RegistryList } from './registry-list'
-import { createRegistryList } from './registry-list'
+import type { PanelConfig, RegistryList } from './list'
+import { createRegistryList } from './list'
 
 const REDIRECT_WARNING = 'redirected to another host: the key may have been sent there'
 

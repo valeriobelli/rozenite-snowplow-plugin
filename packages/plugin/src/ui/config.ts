@@ -1,4 +1,4 @@
-import type { PanelConfig } from '../react-native/registry/registry-list'
+import type { PanelConfig } from '../react-native/registry/list'
 import { normalizeUrl } from '../shared/registry-url'
 
 export const EMPTY_CONFIG: PanelConfig = { keys: {}, registries: [] }

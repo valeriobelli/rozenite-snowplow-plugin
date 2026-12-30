@@ -1,4 +1,4 @@
-import { UNSTRUCT_EVENT_SCHEMA } from '../react-native/payload-fields'
+import { UNSTRUCT_EVENT_SCHEMA } from '../react-native/capture/payload-fields'
 
 export const ACME = 'https://acme.test/api'
 

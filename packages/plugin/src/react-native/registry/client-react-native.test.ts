@@ -2,8 +2,8 @@ import { afterEach, expect, it, vi } from 'vitest'
 
 import type { IgluKey } from '../validation/parts'
 
-import { createRegistryClient } from './registry-client'
-import type { Registry } from './registry-list'
+import { createRegistryClient } from './client'
+import type { Registry } from './list'
 
 const key: IgluKey = { format: 'jsonschema', name: 'button_click', vendor: 'com.acme', version: [1, 0, 0] }
 

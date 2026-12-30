@@ -1,9 +1,8 @@
-import type { CapturedEvent } from '../shared/types'
-
-import type { EventStore, StoreChange } from './capture/event-store'
-import type { SchemaResolver } from './registry/schema-resolver'
-import type { EventValidation } from './validation/validate-event'
-import { validateEvent } from './validation/validate-event'
+import type { CapturedEvent } from '../../shared/types'
+import type { EventStore, StoreChange } from '../capture/event-store'
+import type { SchemaResolver } from '../registry/schema-resolver'
+import type { EventValidation } from '../validation/validate-event'
+import { validateEvent } from '../validation/validate-event'
 
 type SchemaResult = Pick<CapturedEvent, 'entitiesOnly' | 'parts' | 'schemaState'>
 

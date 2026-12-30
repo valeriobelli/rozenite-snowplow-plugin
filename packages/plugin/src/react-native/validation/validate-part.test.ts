@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import cases from '../../../fidelity/cases.json'
-import microResults from '../../../fidelity/micro-results.json'
-
+import cases from './fidelity/cases.json'
+import microResults from './fidelity/micro-results.json'
 import { prepareSchema } from './prepare-schema'
 import type { JsonObject } from './run-validator'
 import { validateData } from './validate-part'

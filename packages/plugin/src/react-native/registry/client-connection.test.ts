@@ -3,8 +3,8 @@ import { createServer } from 'node:http'
 
 import { afterEach, expect, it } from 'vitest'
 
-import { createRegistryClient } from './registry-client'
-import type { Registry } from './registry-list'
+import { createRegistryClient } from './client'
+import type { Registry } from './list'
 
 type Handler = (request: IncomingMessage, response: ServerResponse) => void
 

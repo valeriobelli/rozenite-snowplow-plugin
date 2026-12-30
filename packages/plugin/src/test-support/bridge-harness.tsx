@@ -3,8 +3,8 @@ import { getRozeniteDevToolsClient } from '@rozenite/plugin-bridge'
 import { connectFakePair, waitForMessage } from '@rozenite/testing'
 import { render } from '@testing-library/react'
 
-import type { Session } from '../react-native/session'
-import { useSessionDevTools } from '../react-native/session-dev-tools'
+import { useSessionDevTools } from '../react-native/session/dev-tools'
+import type { Session } from '../react-native/session/session'
 import { PLUGIN_ID } from '../shared/constants'
 import type { SnowplowEventMap } from '../shared/protocol'
 

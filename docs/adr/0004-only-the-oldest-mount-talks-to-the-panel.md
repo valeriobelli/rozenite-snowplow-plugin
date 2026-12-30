@@ -9,7 +9,7 @@ An app can mount `useSnowplowDevTools` more than once. Each mount opens a Rozeni
 
 ## Decision
 
-- Per session, only the oldest mounted hook sends changes to the panel and registers the agent tools (`isOldestMount` and `runOnOldestMount` in `packages/plugin/src/react-native/bridge-connection.ts`, `useIsOldestMount` in `oldest-mount.ts`).
+- Per session, only the oldest mounted hook sends changes to the panel and registers the agent tools (`isOldestMount` and `runOnOldestMount` in `packages/plugin/src/react-native/bridge/connection.ts`, `useIsOldestMount` in `bridge/oldest-mount.ts`).
 - When the oldest mount unmounts, the next one takes over, so the tools stay registered.
 
 ## Considered options

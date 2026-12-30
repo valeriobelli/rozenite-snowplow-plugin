@@ -5,9 +5,9 @@ import { afterEach, expect, it, vi } from 'vitest'
 
 import type { IgluKey } from '../validation/parts'
 
-import type { Answer } from './registry-client'
-import { createRegistryClient, REDIRECTED_WITH_KEY } from './registry-client'
-import type { Registry } from './registry-list'
+import type { Answer } from './client'
+import { createRegistryClient, REDIRECTED_WITH_KEY } from './client'
+import type { Registry } from './list'
 
 type Handler = (request: IncomingMessage, response: ServerResponse) => void
 

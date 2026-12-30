@@ -1,14 +1,14 @@
-import { normalizeUrl } from '../shared/registry-url'
+import { normalizeUrl } from '../../shared/registry-url'
+import type { EventStore } from '../capture/event-store'
+import { createEventStore } from '../capture/event-store'
+import { createWrapper } from '../capture/with-snowplow-dev-tools'
+import type { RegistryClient, TestResult } from '../registry/client'
+import { createRegistryClient } from '../registry/client'
+import type { PanelConfig, RegistryList } from '../registry/list'
+import { createRegistryList } from '../registry/list'
+import { createSchemaResolver } from '../registry/schema-resolver'
 
-import type { EventStore } from './capture/event-store'
-import { createEventStore } from './capture/event-store'
-import { createWrapper } from './capture/with-snowplow-dev-tools'
-import type { RegistryClient, TestResult } from './registry/registry-client'
-import { createRegistryClient } from './registry/registry-client'
-import type { PanelConfig, RegistryList } from './registry/registry-list'
-import { createRegistryList } from './registry/registry-list'
-import { createSchemaResolver } from './registry/schema-resolver'
-import { createValidation, followValidationFlag, guard } from './session-validation'
+import { createValidation, followValidationFlag, guard } from './validation'
 
 export interface Session {
 	applyPanelConfig: (config: PanelConfig) => void

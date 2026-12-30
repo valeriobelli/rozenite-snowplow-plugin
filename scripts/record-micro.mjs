@@ -16,8 +16,11 @@ const PAYLOAD = 'iglu:com.snowplowanalytics.snowplow/payload_data/jsonschema/1-0
 const DOCKER_REACHES_HOST_LOOPBACK = process.platform !== 'linux'
 const REGISTRY_BIND = DOCKER_REACHES_HOST_LOOPBACK ? '127.0.0.1' : '0.0.0.0'
 
-const casesUrl = new URL('../packages/plugin/fidelity/cases.json', import.meta.url)
-const resultsUrl = new URL('../packages/plugin/fidelity/micro-results.json', import.meta.url)
+const casesUrl = new URL('../packages/plugin/src/react-native/validation/fidelity/cases.json', import.meta.url)
+const resultsUrl = new URL(
+  '../packages/plugin/src/react-native/validation/fidelity/micro-results.json',
+  import.meta.url
+)
 const containerName = `rozenite-snowplow-fidelity-${process.pid}`
 
 const sleep = (ms) =>

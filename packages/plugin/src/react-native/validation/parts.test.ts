@@ -2,7 +2,7 @@ import type { SelfDescribingJson } from '@snowplow/tracker-core'
 import { buildSelfDescribingEvent, buildStructEvent, trackerCore } from '@snowplow/tracker-core'
 import { expect, it } from 'vitest'
 
-import { CONTEXTS_SCHEMA, UNSTRUCT_EVENT_SCHEMA } from '../payload-fields'
+import { CONTEXTS_SCHEMA, UNSTRUCT_EVENT_SCHEMA } from '../capture/payload-fields'
 
 import { extractParts, formatIgluUri, parseIgluUri } from './parts'
 

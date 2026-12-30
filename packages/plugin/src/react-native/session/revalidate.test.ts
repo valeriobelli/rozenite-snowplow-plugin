@@ -1,7 +1,7 @@
 import { beforeEach, expect, it, vi } from 'vitest'
 
-import type { FakeRegistry } from '../test-support/fake-registry'
-import { ACME, createFakeRegistry, schemaUrl, SECRET, selfDescribing } from '../test-support/fake-registry'
+import type { FakeRegistry } from '../../test-support/fake-registry'
+import { ACME, createFakeRegistry, schemaUrl, SECRET, selfDescribing } from '../../test-support/fake-registry'
 
 import type { Session } from './session'
 import { createSession } from './session'

@@ -4,7 +4,7 @@
 		"example/src/*.typecheck.ts",
 		"packages/plugin/react-native.ts",
 		"packages/plugin/sdk.ts",
-		"packages/plugin/src/react-native/release-bundle-entry.ts",
+		"packages/plugin/src/react-native/entry/release-bundle-entry.ts",
 		"packages/plugin/rozenite.config.ts",
 		"packages/plugin/src/ui/panel.tsx",
 	],

@@ -1,9 +1,8 @@
 import * as Option from 'effect/Option'
 import * as Schema from 'effect/Schema'
 
-import type { SnowplowEventMap } from '../shared/protocol'
-
-import type { PanelConfig } from './registry/registry-list'
+import type { SnowplowEventMap } from '../../shared/protocol'
+import type { PanelConfig } from '../registry/list'
 
 const Config = Schema.Struct({
 	keys: Schema.Record(Schema.String, Schema.String),

@@ -1,5 +1,5 @@
-import type { Field } from '../payload-fields'
-import { readEntities, readEvent } from '../payload-fields'
+import type { Field } from '../capture/payload-fields'
+import { readEntities, readEvent } from '../capture/payload-fields'
 
 export interface IgluKey {
 	format: string

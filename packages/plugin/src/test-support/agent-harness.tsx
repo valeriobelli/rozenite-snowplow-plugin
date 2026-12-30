@@ -4,8 +4,8 @@ import { connectFakePair, waitForMessage } from '@rozenite/testing'
 import { render, waitFor } from '@testing-library/react'
 import { expect } from 'vitest'
 
-import type { Session } from '../react-native/session'
-import { useSessionDevTools } from '../react-native/session-dev-tools'
+import { useSessionDevTools } from '../react-native/session/dev-tools'
+import type { Session } from '../react-native/session/session'
 import { snowplowToolDefinitions } from '../shared/agent-tools'
 import { PLUGIN_ID } from '../shared/constants'
 

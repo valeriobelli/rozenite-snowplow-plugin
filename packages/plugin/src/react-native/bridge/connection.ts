@@ -1,13 +1,13 @@
 import type { RozeniteDevToolsClient } from '@rozenite/plugin-bridge'
 
-import type { SnowplowEventMap } from '../shared/protocol'
+import type { SnowplowEventMap } from '../../shared/protocol'
+import type { StoreChange } from '../capture/event-store'
+import type { Session } from '../session/session'
+import { guard } from '../session/validation'
 
-import type { Batcher } from './bridge-batcher'
-import { createBatcher } from './bridge-batcher'
-import { decodeConfig, decodeTestRequest, isEmptyMessage } from './bridge-messages'
-import type { StoreChange } from './capture/event-store'
-import type { Session } from './session'
-import { guard } from './session-validation'
+import type { Batcher } from './batcher'
+import { createBatcher } from './batcher'
+import { decodeConfig, decodeTestRequest, isEmptyMessage } from './messages'
 
 type Client = RozeniteDevToolsClient<SnowplowEventMap>
 

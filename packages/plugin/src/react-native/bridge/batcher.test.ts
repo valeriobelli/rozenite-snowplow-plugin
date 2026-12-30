@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
-import type { CapturedEvent } from '../shared/types'
+import type { CapturedEvent } from '../../shared/types'
+import type { StoreChange } from '../capture/event-store'
 
-import { createBatcher } from './bridge-batcher'
-import type { StoreChange } from './capture/event-store'
+import { createBatcher } from './batcher'
 
 const event = (namespace: string, eid: string, delivery: CapturedEvent['delivery'] = 'queued'): CapturedEvent => ({
 	delivery,

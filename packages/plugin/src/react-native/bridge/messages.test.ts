@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 
-import { decodeConfig, decodeTestRequest, isEmptyMessage } from './bridge-messages'
+import { decodeConfig, decodeTestRequest, isEmptyMessage } from './messages'
 
 it('decodes the config the panel sends', () => {
 	const config = {

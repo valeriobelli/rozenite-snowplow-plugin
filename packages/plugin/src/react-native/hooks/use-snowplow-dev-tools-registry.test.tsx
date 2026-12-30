@@ -2,12 +2,11 @@
 import { cleanup } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
-import { mount, settle, waitForSnapshot } from '../test-support/bridge-harness'
-import type { FakeRegistry } from '../test-support/fake-registry'
-import { ACME, createFakeRegistry, SECRET, selfDescribing } from '../test-support/fake-registry'
-
-import type { Session } from './session'
-import { createSession } from './session'
+import { mount, settle, waitForSnapshot } from '../../test-support/bridge-harness'
+import type { FakeRegistry } from '../../test-support/fake-registry'
+import { ACME, createFakeRegistry, SECRET, selfDescribing } from '../../test-support/fake-registry'
+import type { Session } from '../session/session'
+import { createSession } from '../session/session'
 
 const tracker = (namespace: string) => ({ endpoint: 'https://collector.test', namespace })
 
