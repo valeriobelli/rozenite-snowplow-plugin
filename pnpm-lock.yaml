@@ -303,6 +303,9 @@ importers:
       '@types/react':
         specifier: 'catalog:'
         version: 19.3.4
+      '@vitest/coverage-v8':
+        specifier: 5.1.2
+        version: 5.1.2(vitest@5.1.2)
       happy-dom:
         specifier: ^20.0.0
         version: 20.14.6
@@ -326,7 +329,7 @@ importers:
         version: 7.3.8(@types/node@24.19.5)(jiti@2.7.0)(lightningcss@1.32.0)(terser@5.51.4)(yaml@2.9.1)
       vitest:
         specifier: ^5.1.2
-        version: 5.1.2(@types/node@24.19.5)(happy-dom@20.14.6)(vite@7.3.8(@types/node@24.19.5)(jiti@2.7.0)(lightningcss@1.32.0)(terser@5.51.4)(yaml@2.9.1))
+        version: 5.1.2(@types/node@24.19.5)(@vitest/coverage-v8@5.1.2)(happy-dom@20.14.6)(vite@7.3.8(@types/node@24.19.5)(jiti@2.7.0)(lightningcss@1.32.0)(terser@5.51.4)(yaml@2.9.1))
 
 packages:
 
@@ -952,6 +955,10 @@ packages:
     peerDependenciesMeta:
       '@types/react':
         optional: true
+
+  '@bcoe/v8-coverage@1.0.2':
+    resolution: {integrity: sha512-6zABk/ECA/QYSCQ1NGiVwwbQerUCZ+TQbp64Q3AgmfNvurHH0j8TtXa1qbShXA6qqkpAj4V5W8pP6mLe1mcMqA==}
+    engines: {node: '>=18'}
 
   '@cacheable/memory@2.2.2':
     resolution: {integrity: sha512-3hVfIqv0zB6W6TmFQS/O5qJY5G/PHpIFWn97VJso4m/GhjQra3X5Pwr7ST1e2QH5I0XBVCY55IK4ZvaP/HO1qw==}
@@ -2743,8 +2750,25 @@ packages:
     peerDependencies:
       vite: ^4.2.0 || ^5.0.0 || ^6.0.0 || ^7.0.0
 
+  '@vitest/coverage-v8@5.1.2':
+    resolution: {integrity: sha512-VG0JLv0T4kr1fR6QAfe8PTou+Frc4t0u4j+oKgDH3djJpFawzBfGyX14/z56NXoCTNem3OEphzCJhc4DkE62xQ==}
+    peerDependencies:
+      '@vitest/browser': 5.1.2
+      vitest: 5.1.2
+    peerDependenciesMeta:
+      '@vitest/browser':
+        optional: true
+
   '@vitest/expect@5.1.2':
     resolution: {integrity: sha512-wqdz8e2EW1LVMPepdPQBuGz52e25fUgrC9iAA99zuU6yk2tjPfJaFm5aIr8UgGhtyktNdi9W5RLGJRcJYKAGFA==}
+
+  '@vitest/istanbul-lib-coverage@2.2.0':
+    resolution: {integrity: sha512-EE9K4fKe9DNzEqtQfjZQrWssv8PbZvOPY4lPjmG9aBPiUfcqBzUTqvy1/hqX65x/cCa5o39tAHRw7BDfiWZz4w==}
+    engines: {node: '>=22'}
+
+  '@vitest/istanbul-lib-report@2.2.0':
+    resolution: {integrity: sha512-NwsIDdBMdORDIaX8BXuc+k5aiPg54QKth1Wahsify29rggY1okDdHgAATw64LuzEFcDIBf74uQx1yB1xDeVbTQ==}
+    engines: {node: '>=22'}
 
   '@vitest/mocker@5.1.2':
     resolution: {integrity: sha512-UGc97wUIy0Ji2+9GxzHEJiOhiwkaukgE7VYcUNnjpX3sWnwQ8XogmNXX4WyOukxYgKb8Nh2XFa7KId0ZjpmVhQ==}
@@ -2870,6 +2894,9 @@ packages:
   assertion-error@2.0.1:
     resolution: {integrity: sha512-Izi8RQcffqCeNVgFigKli1ssklIbpHnCYc6AknXGYoB6grJqyeby7jv12JUQgmTAnIDnbck1uxksT4dzN3PWBA==}
     engines: {node: '>=12'}
+
+  ast-v8-to-istanbul@1.1.1:
+    resolution: {integrity: sha512-QmzOa8xpnVjk2botMMjRTxzL7EpsIvZ7sViopWNNJRDrBD5M+ayjPn7zkqwlY5YF7Wrn1nBHZIhZh2AaeEPeXg==}
 
   astral-regex@1.0.0:
     resolution: {integrity: sha512-+Ryf6g3BKoRc7jfp7ad8tM4TtMiaWvbF/1/sQcZPkkS7ag3D5nMBCe2UfOTONtAkaG0tO0ij3C5Lwmf1EiyjHg==}
@@ -3831,6 +3858,9 @@ packages:
   joi@17.13.9:
     resolution: {integrity: sha512-llFCT2rVtfwgBCaIqxtjim+iHqrgss4ONiGSYiiGH9jnjWq90ppSRffqmqKvwpa8W+YfILyQV6XyGcegXX2T4g==}
 
+  js-tokens@10.0.3:
+    resolution: {integrity: sha512-hnxC4JqFGFv1VxK/R5b7j+0IrrwQlaGkMk/QDe6Ft3J58/5EPrsIMuvjwoxGwtemG98IKH0XtgE1nBOxfImggA==}
+
   js-tokens@4.0.0:
     resolution: {integrity: sha512-RdJUflcE3cUzKiMqQgsCu06FPu9UdIJO0beYbPhHN4k6apgJtifcoCtT9bcxOpYBtpD2kCM6Sbzg4CausW/PKQ==}
 
@@ -4072,6 +4102,9 @@ packages:
 
   magic-string@1.5.3:
     resolution: {integrity: sha512-0sEF9Kk18C0lziFk/Dkn8b3q4pCSNp19gNJeWY1FfjMFAjIgq/PgGCq9qzwoTRSVNRkR+lNG0lM7wnsncgmB1w==}
+
+  magicast@0.5.5:
+    resolution: {integrity: sha512-UicdXN8zQ3JHlxVq+28afMXPr1z7WNY6+7EJnzTdQWkTAlMLF5fNCCKxJHBQwGaNGR11581EiQmQzx73+MvszA==}
 
   makeerror@1.0.12:
     resolution: {integrity: sha512-JmqCvUhmt43madlpFzG4BQzG2Z3m6tvQDNKdClZnO3VbIudJYmxsT0FNJMeiB2+JTSlTQTSbU8QdesVmwJcmLg==}
@@ -6035,6 +6068,8 @@ snapshots:
     optionalDependencies:
       '@types/react': 19.3.4
 
+  '@bcoe/v8-coverage@1.0.2': {}
+
   '@cacheable/memory@2.2.2':
     dependencies:
       '@cacheable/utils': 2.5.2
@@ -7660,6 +7695,18 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
+  '@vitest/coverage-v8@5.1.2(vitest@5.1.2)':
+    dependencies:
+      '@bcoe/v8-coverage': 1.0.2
+      '@vitest/istanbul-lib-coverage': 2.2.0
+      '@vitest/istanbul-lib-report': 2.2.0
+      ast-v8-to-istanbul: 1.1.1
+      magicast: 0.5.5
+      obug: 3.0.0
+      std-env: 4.3.0
+      tinyrainbow: 3.2.1
+      vitest: 5.1.2(@types/node@24.19.5)(@vitest/coverage-v8@5.1.2)(happy-dom@20.14.6)(vite@7.3.8(@types/node@24.19.5)(jiti@2.7.0)(lightningcss@1.32.0)(terser@5.51.4)(yaml@2.9.1))
+
   '@vitest/expect@5.1.2':
     dependencies:
       '@standard-schema/spec': 1.1.0
@@ -7668,6 +7715,12 @@ snapshots:
       '@vitest/utils': 5.1.2
       chai: 6.3.0
       tinyrainbow: 3.2.1
+
+  '@vitest/istanbul-lib-coverage@2.2.0': {}
+
+  '@vitest/istanbul-lib-report@2.2.0':
+    dependencies:
+      '@vitest/istanbul-lib-coverage': 2.2.0
 
   '@vitest/mocker@5.1.2(vite@7.3.8(@types/node@24.19.5)(jiti@2.7.0)(lightningcss@1.32.0)(terser@5.51.4)(yaml@2.9.1))':
     dependencies:
@@ -7780,6 +7833,12 @@ snapshots:
   asap@2.0.6: {}
 
   assertion-error@2.0.1: {}
+
+  ast-v8-to-istanbul@1.1.1:
+    dependencies:
+      '@jridgewell/trace-mapping': 0.3.31
+      estree-walker: 3.0.3
+      js-tokens: 10.0.3
 
   astral-regex@1.0.0: {}
 
@@ -8830,6 +8889,8 @@ snapshots:
       '@sideway/formula': 3.0.1
       '@sideway/pinpoint': 2.0.0
 
+  js-tokens@10.0.3: {}
+
   js-tokens@4.0.0: {}
 
   js-yaml@4.3.3:
@@ -9025,6 +9086,12 @@ snapshots:
   magic-string@1.5.3:
     dependencies:
       '@jridgewell/sourcemap-codec': 1.6.0
+
+  magicast@0.5.5:
+    dependencies:
+      '@babel/parser': 7.29.21
+      '@babel/types': 7.29.20
+      source-map-js: 1.3.0
 
   makeerror@1.0.12:
     dependencies:
@@ -10157,7 +10224,7 @@ snapshots:
       terser: 5.51.4
       yaml: 2.9.1
 
-  vitest@5.1.2(@types/node@24.19.5)(happy-dom@20.14.6)(vite@7.3.8(@types/node@24.19.5)(jiti@2.7.0)(lightningcss@1.32.0)(terser@5.51.4)(yaml@2.9.1)):
+  vitest@5.1.2(@types/node@24.19.5)(@vitest/coverage-v8@5.1.2)(happy-dom@20.14.6)(vite@7.3.8(@types/node@24.19.5)(jiti@2.7.0)(lightningcss@1.32.0)(terser@5.51.4)(yaml@2.9.1)):
     dependencies:
       '@types/chai': 5.2.3
       '@vitest/mocker': 5.1.2(vite@7.3.8(@types/node@24.19.5)(jiti@2.7.0)(lightningcss@1.32.0)(terser@5.51.4)(yaml@2.9.1))
@@ -10175,6 +10242,7 @@ snapshots:
       why-is-node-running: 3.2.1
     optionalDependencies:
       '@types/node': 24.19.5
+      '@vitest/coverage-v8': 5.1.2(vitest@5.1.2)
       happy-dom: 20.14.6
     transitivePeerDependencies:
       - msw

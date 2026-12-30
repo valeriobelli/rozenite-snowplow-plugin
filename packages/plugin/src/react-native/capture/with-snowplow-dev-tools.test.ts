@@ -1,12 +1,12 @@
-import type { IncomingMessage, Server, ServerResponse } from 'node:http'
-import { createServer } from 'node:http'
-import type { AddressInfo } from 'node:net'
+import type { Server } from 'node:http'
 
 import type { CorePlugin, EmitterConfiguration, RequestFailure } from '@snowplow/tracker-core'
 import { buildSelfDescribingEvent, buildStructEvent, newEmitter, trackerCore } from '@snowplow/tracker-core'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { DEFAULT_MAX_EVENTS } from '../../shared/constants'
+import { close, listen, urlOf } from '../../test-support/local-server'
+import { nthCall } from '../../test-support/nth-call'
 
 import type { EventStore } from './event-store'
 import { createEventStore } from './event-store'
@@ -33,25 +33,6 @@ let requests: CollectorRequest[]
 let store: EventStore
 let onRegistries: ReturnType<typeof vi.fn<(registries: { name: string; url: string }[]) => void>>
 let wrap: ReturnType<typeof createWrapper>
-
-const listen = (handler: (request: IncomingMessage, response: ServerResponse) => void) =>
-	new Promise<Server>((resolve) => {
-		const created = createServer(handler)
-
-		created.listen(0, '127.0.0.1', () => resolve(created))
-	})
-
-const close = (closing: Server) =>
-	new Promise<void>((resolve) => {
-		closing.closeAllConnections()
-		closing.close(() => resolve())
-	})
-
-const urlOf = (listening: Server) => {
-	const address: AddressInfo | null | string = listening.address()
-
-	return typeof address === 'object' && address !== null ? `http://127.0.0.1:${address.port}` : ''
-}
 
 const failing = (): never => {
 	throw new Error('boom')
@@ -212,20 +193,24 @@ it('calls the callbacks the app already had, with the same arguments', async () 
 
 	await vi.waitFor(() => expect(onRequestSuccess).toHaveBeenCalledTimes(1))
 
-	expect(onRequestSuccess.mock.calls[0]?.[0]).toBe(emitted.success[0]?.[0])
-	expect(onRequestSuccess.mock.calls[0]?.[1]).toBe(emitted.success[0]?.[1])
-	expect(onRequestSuccess.mock.calls[0]?.[1]).toBeInstanceOf(Response)
-	expect(settle.mock.calls[0]?.[1]).toBe(emitted.success[0]?.[0])
+	const [batch, response] = nthCall(onRequestSuccess.mock.calls, 0)
+
+	expect(batch).toBe(nthCall(emitted.success, 0)[0])
+	expect(response).toBe(nthCall(emitted.success, 0)[1])
+	expect(response).toBeInstanceOf(Response)
+	expect(nthCall(settle.mock.calls, 0)[1]).toBe(batch)
 
 	status = 500
 	core.track(struct('b'))
 
 	await vi.waitFor(() => expect(onRequestFailure).toHaveBeenCalledTimes(1))
 
-	expect(onRequestFailure.mock.calls[0]?.[0]).toBe(emitted.failure[0]?.[0])
-	expect(onRequestFailure.mock.calls[0]?.[1]).toBe(emitted.failure[0]?.[1])
-	expect(settle.mock.calls[1]?.[1]).toBe(onRequestFailure.mock.calls[0]?.[0].events)
-	expect(onRequestFailure.mock.calls[0]?.[0]).toMatchObject({ status: 500, willRetry: true })
+	const [failure, failureResponse] = nthCall(onRequestFailure.mock.calls, 0)
+
+	expect(failure).toBe(nthCall(emitted.failure, 0)[0])
+	expect(failureResponse).toBe(nthCall(emitted.failure, 0)[1])
+	expect(nthCall(settle.mock.calls, 1)[1]).toBe(failure.events)
+	expect(failure).toMatchObject({ status: 500, willRetry: true })
 	expect(seen).toHaveLength(2)
 })
 

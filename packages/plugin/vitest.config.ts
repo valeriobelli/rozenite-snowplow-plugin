@@ -13,6 +13,8 @@ export default defineConfig({
 			// agent-shared in an app, which works there because the Fusebox dispatcher keeps the last Domain per name.
 			'@rozenite/plugin-bridge': requireFromHere.resolve('@rozenite/plugin-bridge'),
 		},
+		// fallow reads the JSON report to score each function's change risk from measured coverage.
+		coverage: { include: ['src/**/*.{ts,tsx}', '*.ts'], provider: 'v8', reporter: ['json'] },
 		environment: 'node',
 		include: ['src/**/*.test.ts', 'src/**/*.test.tsx'],
 	},

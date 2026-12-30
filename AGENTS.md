@@ -2,6 +2,10 @@ NON NEGOTIABLE: Create comments that explain why, not the what. Do not over comm
 
 ## General rules
 
+### Keep `pnpm fallow` passing
+
+`pnpm fallow` runs the plugin tests with coverage, then fails on dead code, duplication, import cycles and complex functions. A function's change risk (CRAP) grows with its complexity and shrinks with its test coverage. When a function goes over the limit, cover it with tests or split it into smaller functions. Do not raise the thresholds or add `fallow-ignore` comments to pass.
+
 ### Prefer decoding using Effect Schema
 
 When interacting with unsafe data types, decode them with Effect Schema to narrow down data.

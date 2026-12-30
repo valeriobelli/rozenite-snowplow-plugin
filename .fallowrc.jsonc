@@ -32,6 +32,11 @@
 		"code-duplication": "error",
 		"dev-dependency-in-production": "error",
 		"stale-suppression": "error",
+		"complexity": "error",
+	},
+	"health": {
+		// Written by the plugin tests, which `pnpm fallow` runs first, so change-risk (CRAP) scores use measured coverage.
+		"coverage": "packages/plugin/coverage/coverage-final.json",
 	},
 	"workspaces": {
 		"settings": {

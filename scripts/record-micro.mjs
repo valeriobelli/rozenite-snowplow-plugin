@@ -111,10 +111,12 @@ const toPayload = (testCase) => {
       ue_pr: JSON.stringify({ data: { data: testCase.data, schema: selfUri(testCase.schema) }, schema: UNSTRUCT }),
     }
   }
-  const raw = testCase.rawEntity
-  const envelope = raw && typeof raw === 'object' && raw.schema === CONTEXTS ? raw : { data: [raw], schema: CONTEXTS }
-  return { ...common, co: JSON.stringify(envelope), e: 'se', se_ac: 'case', se_ca: 'fidelity' }
+  return { ...common, co: JSON.stringify(contextsOf(testCase.rawEntity)), e: 'se', se_ac: 'case', se_ca: 'fidelity' }
 }
+
+const isContexts = (raw) => Boolean(raw) && typeof raw === 'object' && raw.schema === CONTEXTS
+
+const contextsOf = (raw) => (isContexts(raw) ? raw : { data: [raw], schema: CONTEXTS })
 
 const selfUri = (schema) => {
   const { format, name, vendor, version } = schema.self
@@ -148,32 +150,44 @@ const parseJson = (text) => {
   }
 }
 
+// Lookup histories carry registry URLs and timestamps, so only the stable error names are kept.
+const lookupSuffix = ({ lookupHistory = [] }) => {
+  const lookups = [...new Set(lookupHistory.flatMap(({ errors }) => errors.map((e) => e.error)))]
+  return lookups.length > 0 ? ` (${lookups.toSorted().join(', ')})` : ''
+}
+
+const schemaReports = (schemaKey, error) => {
+  const { dataReports = [], schemaIssues = [] } = error
+  const reports = [...dataReports, ...schemaIssues].map(({ message }) => `${schemaKey}: ${message}`)
+  if (reports.length > 0) {
+    return reports
+  }
+  return [`${schemaKey}: ${error.error ?? 'unknown error'}${lookupSuffix(error)}`]
+}
+
 const reportsOf = (message) => {
-  const { error, schemaKey } = message
+  const { error = {}, schemaKey } = message
   // Other bad row types, such as tracker protocol violations, have no schema key; their messages are kept whole.
   if (schemaKey === undefined) {
     return [JSON.stringify(message)]
   }
-  const reports = [...(error?.dataReports ?? []), ...(error?.schemaIssues ?? [])].map(
-    ({ message }) => `${schemaKey}: ${message}`
-  )
-  if (reports.length > 0) {
-    return reports
-  }
-  // Lookup histories carry registry URLs and timestamps, so only the stable error names are kept.
-  const lookups = [...new Set((error?.lookupHistory ?? []).flatMap(({ errors }) => errors.map((e) => e.error)))]
-  const suffix = lookups.length > 0 ? ` (${lookups.toSorted().join(', ')})` : ''
-  return [`${schemaKey}: ${error?.error ?? 'unknown error'}${suffix}`]
+  return schemaReports(schemaKey, error)
+}
+
+const rowOf = (error) => (typeof error === 'string' ? parseJson(error) : error)
+
+const messagesIn = (row) => row?.data?.failure?.messages
+
+const failureMessagesOf = (error) => {
+  const messages = messagesIn(rowOf(error))
+  return Array.isArray(messages) ? messages.flatMap(reportsOf) : []
 }
 
 // Bad rows also carry timestamps, event ids and the registry port; keeping only the failure messages makes
 // re-recording produce the same file.
-const messagesOf = (bad) =>
-  (bad.errors ?? []).flatMap((error) => {
-    const row = typeof error === 'string' ? parseJson(error) : error
-    const messages = row?.data?.failure?.messages
-    return Array.isArray(messages) ? messages.flatMap(reportsOf) : []
-  })
+const messagesOf = (bad) => (bad.errors ?? []).flatMap(failureMessagesOf)
+
+const previousBadMessages = (previous) => (previous?.verdict === 'bad' ? previous.messages : [])
 
 const readVerdicts = async () => {
   const [good, bad] = await Promise.all([getJson('/micro/good'), getJson('/micro/bad')])
@@ -184,11 +198,7 @@ const readVerdicts = async () => {
   // A bad verdict wins over a good one, so a case can never pass because one of its copies did.
   bad.forEach((event) => {
     const id = event.rawEvent?.parameters?.aid
-    const previous = results.get(id)
-    results.set(id, {
-      messages: [...(previous?.verdict === 'bad' ? previous.messages : []), ...messagesOf(event)],
-      verdict: 'bad',
-    })
+    results.set(id, { messages: [...previousBadMessages(results.get(id)), ...messagesOf(event)], verdict: 'bad' })
   })
   return results
 }

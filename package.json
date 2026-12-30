@@ -8,7 +8,7 @@
     "build": "pnpm --filter rozenite-snowplow-plugin build",
     "dev": "pnpm --filter rozenite-snowplow-plugin dev",
     "e2e": "pnpm build && E2E_TELEMETRY_DISABLED=1 e2e run --config e2e/e2e.config.ts",
-    "fallow": "fallow",
+    "fallow": "pnpm --filter rozenite-snowplow-plugin test --coverage && fallow",
     "format": "oxfmt ./packages ./example/src ./e2e",
     "format:check": "oxfmt --check ./packages ./example/src ./e2e",
     "ios:example": "pnpm --filter snowplow-plugin-example ios",

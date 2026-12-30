@@ -18,7 +18,8 @@ jobs:
         uses: ./.github/actions/setup
       - name: Check format
         run: pnpm format:check
-      - name: Check for dead code, duplication and import cycles
+      # Runs the plugin tests first: their coverage feeds fallow's change-risk scores.
+      - name: Test, then check dead code, duplication, import cycles and complexity
         run: pnpm fallow
       - name: Required checks
         uses: ./.github/actions/required-checks
