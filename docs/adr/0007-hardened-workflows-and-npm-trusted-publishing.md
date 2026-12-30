@@ -1,4 +1,4 @@
-# 11. Hardened workflows and npm trusted publishing
+# 7. Hardened workflows and npm trusted publishing
 
 - Status: Accepted
 - Date: 2026-12-30

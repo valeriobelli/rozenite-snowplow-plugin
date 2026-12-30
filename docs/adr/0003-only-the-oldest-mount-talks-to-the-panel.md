@@ -1,4 +1,4 @@
-# 4. Only the oldest mount talks to the panel
+# 3. Only the oldest mount talks to the panel
 
 - Status: Accepted
 - Date: 2026-12-30

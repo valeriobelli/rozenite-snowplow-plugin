@@ -1,4 +1,4 @@
-# 12. TextDecoder polyfill
+# 8. TextDecoder polyfill
 
 - Status: Accepted
 - Date: 2026-12-30

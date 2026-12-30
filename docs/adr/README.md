@@ -69,7 +69,7 @@ What becomes easier or harder, and what someone must remember.
 
 - An accepted ADR does not change. To change the decision, add a new ADR with `- Supersedes: 000N` and set the old one to `Status: Superseded by 000M`.
 - In place, only update the status line, a stale reference, or a file path or symbol name that a rename changed.
-- Numbers are never reused. Numbers 0003, 0005, 0006 and 0009 were removed on 30 December 2026, before the first release, because they recorded tool settings and feature behaviour, not decisions. That content now lives in `docs/tooling.md`, the design spec and the tests.
+- Numbers are consecutive and never reused. A superseded ADR keeps its number.
 
 ## Index
 
@@ -77,10 +77,10 @@ What becomes easier or harder, and what someone must remember.
 |---|---|
 | [0001](0001-no-code-comments.md) | Keep the why out of code comments |
 | [0002](0002-type-the-tracker-config-locally.md) | Type the tracker config locally |
-| [0004](0004-only-the-oldest-mount-talks-to-the-panel.md) | Only the oldest mount talks to the panel |
-| [0007](0007-hoist-the-workspace-dependencies.md) | Hoist the workspace's dependencies |
-| [0008](0008-end-to-end-tests-run-a-debug-build-without-a-collector.md) | End-to-end tests run a debug build without a collector |
-| [0010](0010-enforce-module-boundaries.md) | Enforce the module boundaries |
-| [0011](0011-hardened-workflows-and-npm-trusted-publishing.md) | Hardened workflows and npm trusted publishing |
-| [0012](0012-text-decoder-polyfill.md) | TextDecoder polyfill |
-| [0013](0013-example-app-uses-the-built-package.md) | The example app uses the built package |
+| [0003](0003-only-the-oldest-mount-talks-to-the-panel.md) | Only the oldest mount talks to the panel |
+| [0004](0004-hoist-the-workspace-dependencies.md) | Hoist the workspace's dependencies |
+| [0005](0005-end-to-end-tests-run-a-debug-build-without-a-collector.md) | End-to-end tests run a debug build without a collector |
+| [0006](0006-enforce-module-boundaries.md) | Enforce the module boundaries |
+| [0007](0007-hardened-workflows-and-npm-trusted-publishing.md) | Hardened workflows and npm trusted publishing |
+| [0008](0008-text-decoder-polyfill.md) | TextDecoder polyfill |
+| [0009](0009-example-app-uses-the-built-package.md) | The example app uses the built package |

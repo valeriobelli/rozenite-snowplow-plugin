@@ -10,9 +10,9 @@ The config enables the `correctness`, `pedantic`, `perf` and `suspicious` catego
 - **Unicorn.** oxlint files the listed `unicorn/*` rules under style or restriction, which are not enabled, so the config turns them on one by one. `no-else-return` stands in for `unicorn/no-useless-else`, which oxlint lacks. `unicorn/no-array-callback-reference` is off: it rejects point-free calls such as `xs.map(parseIgluUri)`, the style the functional rules push towards.
 - **Types.** `typescript/consistent-type-definitions` asks for interfaces for object shapes; type aliases stay for unions and mapped or derived types. `typescript/prefer-readonly-parameter-types` is off: library types such as `OutputUnit` cannot be deeply readonly, and `functional/immutable-data` already forbids mutation. `react/react-in-jsx-scope` is off because the JSX runtime is automatic.
 - **Device code** (`packages/plugin/src/react-native/**`, `src/shared/**`, `react-native.ts`):
-  - The globals `URL` and `TextDecoder` are restricted. React Native 0.76's `URL` class throws on property reads, and Hermes before React Native 0.88 has no `TextDecoder` ([ADR 0012](adr/0012-text-decoder-polyfill.md)).
+  - The globals `URL` and `TextDecoder` are restricted. React Native 0.76's `URL` class throws on property reads, and Hermes before React Native 0.88 has no `TextDecoder` ([ADR 0008](adr/0008-text-decoder-polyfill.md)).
   - `toSorted` is banned and `unicorn/no-array-sort` is off: Hermes has `toReversed`, `toSpliced` and `with` from React Native 0.74, but `toSorted` only in Hermes V1 (checked in the `hermes-2024-11-12-RNv0.76.2` tag and on `main` on 28 December 2026). Code sorts a copy instead, `[...xs].sort()`.
-  - `@rozenite/ui` and `react-dom` are banned, so the panel's packages never end up in the app bundle. fallow's zones cover files, not packages ([ADR 0010](adr/0010-enforce-module-boundaries.md)).
+  - `@rozenite/ui` and `react-dom` are banned, so the panel's packages never end up in the app bundle. fallow's zones cover files, not packages ([ADR 0006](adr/0006-enforce-module-boundaries.md)).
 - **React Compiler.** The five React Compiler rules in the `restriction` category are errors, so every compiler rule that Oxlint implements runs ([React Compiler support](https://oxc.rs/blog/2026-08-18-react-compiler-support)). A finding from `todo` or `invariant` means rewriting the code until the compiler accepts it, or reporting the gap upstream, not turning the rule off. The build does not run the compiler; the rules keep the code ready for it.
 - **Default exports** are allowed only where a tool loads one: Rozenite loads panels and its config, Vitest and oxlint load their configs, and oxlint loads JS plugins such as `lint/no-comments.ts`.
 - **Stylesheets** may be imported for their side effect only (`import/no-unassigned-import` allows `**/*.css`).
@@ -38,4 +38,4 @@ The config enables the `correctness`, `pedantic`, `perf` and `suspicious` catego
 ## Workflows (`.github/`)
 
 - The changesets status workflow skips release pull requests (`changeset-release/*`), which never carry changesets.
-- The hardening rules and the release jobs are a decision: [ADR 0011](adr/0011-hardened-workflows-and-npm-trusted-publishing.md).
+- The hardening rules and the release jobs are a decision: [ADR 0007](adr/0007-hardened-workflows-and-npm-trusted-publishing.md).

@@ -1,4 +1,4 @@
-# 13. The example app uses the built package
+# 9. The example app uses the built package
 
 - Status: Accepted
 - Date: 2026-12-30

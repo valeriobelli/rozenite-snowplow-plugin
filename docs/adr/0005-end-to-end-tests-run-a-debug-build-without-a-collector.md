@@ -1,4 +1,4 @@
-# 8. End-to-end tests run a debug build without a collector
+# 5. End-to-end tests run a debug build without a collector
 
 - Status: Accepted
 - Date: 2026-12-30

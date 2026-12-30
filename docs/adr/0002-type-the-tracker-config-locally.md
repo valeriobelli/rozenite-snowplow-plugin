@@ -5,7 +5,7 @@
 
 ## Context
 
-`withSnowplowDevTools` takes the config an app passes to `newTracker` from `@snowplow/react-native-tracker` and returns it with the plugin's hooks added. Importing the tracker's `Configuration` type would need a dev dependency on the React Native tracker in `packages/plugin`. A removed comment recorded that, with the hoisted workspace ([ADR 0007](0007-hoist-the-workspace-dependencies.md)), this dependency makes pnpm hoist a second React next to the example app's. That was not reproduced when this ADR was written.
+`withSnowplowDevTools` takes the config an app passes to `newTracker` from `@snowplow/react-native-tracker` and returns it with the plugin's hooks added. Importing the tracker's `Configuration` type would need a dev dependency on the React Native tracker in `packages/plugin`. A removed comment recorded that, with the hoisted workspace ([ADR 0004](0004-hoist-the-workspace-dependencies.md)), this dependency makes pnpm hoist a second React next to the example app's. That was not reproduced when this ADR was written.
 
 ## Decision
 

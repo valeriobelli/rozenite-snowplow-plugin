@@ -1,4 +1,4 @@
-# 7. Hoist the workspace's dependencies
+# 4. Hoist the workspace's dependencies
 
 - Status: Accepted
 - Date: 2026-12-30
@@ -10,7 +10,7 @@ The example app is a bare React Native app inside the pnpm workspace. React Nati
 ## Decision
 
 - `pnpm-workspace.yaml` sets `nodeLinker: hoisted`.
-- `example/metro.config.js` adds the root `node_modules` to `resolver.nodeModulesPaths` and watches the workspace root, because dependencies are hoisted to the root and the example's `rozenite-snowplow-plugin` link points into `packages/plugin` ([ADR 0013](0013-example-app-uses-the-built-package.md)).
+- `example/metro.config.js` adds the root `node_modules` to `resolver.nodeModulesPaths` and watches the workspace root, because dependencies are hoisted to the root and the example's `rozenite-snowplow-plugin` link points into `packages/plugin` ([ADR 0009](0009-example-app-uses-the-built-package.md)).
 
 ## Considered options
 
