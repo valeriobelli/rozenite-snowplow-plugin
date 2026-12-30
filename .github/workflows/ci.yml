@@ -16,6 +16,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Setup
         uses: ./.github/actions/setup
+      - name: Check the lockfile is deduplicated
+        run: pnpm dedupe --check
       - name: Check format
         run: pnpm format:check
       - name: Test, then check dead code, duplication, import cycles and complexity

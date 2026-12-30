@@ -178,8 +178,12 @@ snapshots:
 lockfileVersion: '9.0'
 
 settings:
+  autoDedupe: true
   autoInstallPeers: false
+  dedupeInjectedDeps: true
+  dedupePeerDependents: true
   excludeLinksFromLockfile: false
+  linkWorkspacePackages: false
 
 catalogs:
   default:
@@ -257,6 +261,9 @@ importers:
       effect:
         specifier: 4.2.2
         version: 4.2.2
+      eslint:
+        specifier: ^10.17.0
+        version: 10.17.0(jiti@2.7.0)(supports-color@8.1.1)
       eslint-plugin-functional:
         specifier: ^10.0.1
         version: 10.0.1(eslint@10.17.0(jiti@2.7.0)(supports-color@8.1.1))(supports-color@8.1.1)(typescript@6.0.3)
@@ -292,7 +299,7 @@ importers:
         version: 2.2.1(react-native@0.86.3(@babel/core@7.29.21(supports-color@8.1.1))(@react-native-community/cli@20.1.0(supports-color@8.1.1)(typescript@6.0.3))(@react-native/metro-config@0.86.3(@babel/core@7.29.21(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.2.8)(supports-color@8.1.1))
       '@snowplow/react-native-tracker':
         specifier: ^4.12.0
-        version: 4.12.0(3d336402ef1182df630a64b2e459f155)
+        version: 4.12.0(@react-native-async-storage/async-storage@2.2.1(react-native@0.86.3(@babel/core@7.29.21(supports-color@8.1.1))(@react-native-community/cli@20.1.0(supports-color@8.1.1)(typescript@6.0.3))(@react-native/metro-config@0.86.3(@babel/core@7.29.21(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.2.8)(supports-color@8.1.1)))(react-native-get-random-values@2.1.0(react-native@0.86.3(@babel/core@7.29.21(supports-color@8.1.1))(@react-native-community/cli@20.1.0(supports-color@8.1.1)(typescript@6.0.3))(@react-native/metro-config@0.86.3(@babel/core@7.29.21(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.2.8)(supports-color@8.1.1)))(react-native@0.86.3(@babel/core@7.29.21(supports-color@8.1.1))(@react-native-community/cli@20.1.0(supports-color@8.1.1)(typescript@6.0.3))(@react-native/metro-config@0.86.3(@babel/core@7.29.21(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.2.8)(supports-color@8.1.1))(react@19.2.8)
       react:
         specifier: 'catalog:'
         version: 19.2.8
@@ -2577,9 +2584,6 @@ packages:
   '@snowplow/browser-tracker-core@4.12.0':
     resolution: {integrity: sha512-1cmF5mNaLKHhX1sjzFc1+N2/kbThbeHtTJiLjI8tcpJU/uUuUe4VimhU6u7TSNAg2GeDDVWXcowrk8keJ+5R9Q==}
 
-  '@snowplow/browser-tracker@4.12.0':
-    resolution: {integrity: sha512-Glz+ZSPjeqOq0KMQhXY7uBbDPSRAZZEhl1CK8nLKwKSaQNuj9UquG04QR5Qqyqo4HbalgHsOy+Nk1IuCRbCruw==}
-
   '@snowplow/react-native-tracker@4.12.0':
     resolution: {integrity: sha512-PEBL8R/7KFbZjqF4UR0lyWN1nhEa4Vp/WX1rtR+9TmpJCkMBYY6QvLjRRq21QaLrGn9FAjAkvTSSPB3iE02lbg==}
     peerDependencies:
@@ -2922,6 +2926,11 @@ packages:
 
   ajv-formats@3.0.1:
     resolution: {integrity: sha512-8iUql50EUR+uUcdRQ3HDqa6EVyo3docL8g5WJ3FNcWmu62IbkGUue/pEyLBW8VGKKucTPgqeks4fIU1DA4yowQ==}
+    peerDependencies:
+      ajv: ^8.0.0
+    peerDependenciesMeta:
+      ajv:
+        optional: true
 
   ajv@6.15.1:
     resolution: {integrity: sha512-mKs4JNcB+u0Oc33E0AWfBgLCy4SCWKhJHBgpwxem9SwAR4x7AOPWdz/3qhAOQdyNMDMgyE6TttQD7uacwzYj3w==}
@@ -7506,9 +7515,8 @@ snapshots:
 
   '@sinclair/typebox@0.27.12': {}
 
-  '@snowplow/browser-plugin-screen-tracking@4.12.0(@snowplow/browser-tracker@4.12.0)':
+  '@snowplow/browser-plugin-screen-tracking@4.12.0':
     dependencies:
-      '@snowplow/browser-tracker': 4.12.0
       '@snowplow/browser-tracker-core': 4.12.0
       '@snowplow/tracker-core': 4.12.0
       tslib: 2.9.1
@@ -7520,16 +7528,10 @@ snapshots:
       tslib: 2.9.1
       uuid: 11.1.1
 
-  '@snowplow/browser-tracker@4.12.0':
-    dependencies:
-      '@snowplow/browser-tracker-core': 4.12.0
-      '@snowplow/tracker-core': 4.12.0
-      tslib: 2.9.1
-
-  '@snowplow/react-native-tracker@4.12.0(3d336402ef1182df630a64b2e459f155)':
-    dependencies:
+  ? '@snowplow/react-native-tracker@4.12.0(@react-native-async-storage/async-storage@2.2.1(react-native@0.86.3(@babel/core@7.29.21(supports-color@8.1.1))(@react-native-community/cli@20.1.0(supports-color@8.1.1)(typescript@6.0.3))(@react-native/metro-config@0.86.3(@babel/core@7.29.21(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.2.8)(supports-color@8.1.1)))(react-native-get-random-values@2.1.0(react-native@0.86.3(@babel/core@7.29.21(supports-color@8.1.1))(@react-native-community/cli@20.1.0(supports-color@8.1.1)(typescript@6.0.3))(@react-native/metro-config@0.86.3(@babel/core@7.29.21(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.2.8)(supports-color@8.1.1)))(react-native@0.86.3(@babel/core@7.29.21(supports-color@8.1.1))(@react-native-community/cli@20.1.0(supports-color@8.1.1)(typescript@6.0.3))(@react-native/metro-config@0.86.3(@babel/core@7.29.21(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.2.8)(supports-color@8.1.1))(react@19.2.8)'
+  : dependencies:
       '@react-native-async-storage/async-storage': 2.2.1(react-native@0.86.3(@babel/core@7.29.21(supports-color@8.1.1))(@react-native-community/cli@20.1.0(supports-color@8.1.1)(typescript@6.0.3))(@react-native/metro-config@0.86.3(@babel/core@7.29.21(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.2.8)(supports-color@8.1.1))
-      '@snowplow/browser-plugin-screen-tracking': 4.12.0(@snowplow/browser-tracker@4.12.0)
+      '@snowplow/browser-plugin-screen-tracking': 4.12.0
       '@snowplow/browser-tracker-core': 4.12.0
       '@snowplow/tracker-core': 4.12.0
       react: 19.2.8
@@ -7872,7 +7874,7 @@ snapshots:
 
   ajv-formats@3.0.1:
     dependencies:
-      ajv: 8.21.0
+      ajv: 8.20.0
 
   ajv@6.15.1:
     dependencies:

@@ -32,6 +32,7 @@
     "@types/node": "^24.13.3",
     "e2e": "0.26.1",
     "effect": "4.2.2",
+    "eslint": "^10.17.0",
     "eslint-plugin-functional": "^10.0.1",
     "eslint-plugin-perfectionist": "^5.14.0",
     "fallow": "4.1.0",

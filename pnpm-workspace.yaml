@@ -66,3 +66,7 @@ minimumReleaseAgeExclude:
 nodeLinker: hoisted
 autoInstallPeers: false
 strictPeerDependencies: false
+
+autoDedupe: true
+lockfile:
+  includeResolutionSettings: true
