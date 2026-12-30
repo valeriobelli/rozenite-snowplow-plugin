@@ -213,6 +213,30 @@ it('answers each call once when the hook is mounted twice', async () => {
 	expect(agent.results()).toHaveLength(1)
 })
 
+it('keeps answering once through the second mount after the first unmounts', async () => {
+	session.wrap(tracker('app'), { validation: false })
+
+	const agent = await mountAgent(session, true)
+
+	agent.dropFirstMount()
+	await settle()
+	await agent.call('list-trackers')
+	await settle()
+
+	expect(agent.results()).toHaveLength(1)
+})
+
+it('never closes the Rozenite channel when its mounts unmount', async () => {
+	const agent = await mountAgent(session, true)
+	const close = vi.spyOn(agent.channel, 'close')
+
+	agent.dropFirstMount()
+	agent.unmount()
+	await settle()
+
+	expect(close).not.toHaveBeenCalled()
+})
+
 it('never returns a key', async () => {
 	registry.serve('click', { value: { type: 'string' } }, SECRET)
 	session.applyPanelConfig({ keys: { [ACME]: SECRET }, registries: [ACME_REGISTRY] })

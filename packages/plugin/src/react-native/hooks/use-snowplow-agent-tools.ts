@@ -1,11 +1,14 @@
-import { paginateArray, useRozenitePluginAgentTool } from '@rozenite/agent-bridge'
+import { paginateArray } from '@rozenite/agent-bridge'
+import type { Channel } from '@rozenite/plugin-bridge'
 import * as Result from 'effect/Result'
 import * as Schema from 'effect/Schema'
+import { useMemo } from 'react'
 
 import type { EventRow, ListEventsArgs } from '../../shared/agent-tools'
 import { ARGS_OPTIONS, getEventArgs, listEventsArgs, snowplowToolDefinitions } from '../../shared/agent-tools'
-import { PLUGIN_ID } from '../../shared/constants'
 import type { CapturedEvent } from '../../shared/types'
+import type { PluginAgentTool } from '../bridge/agent-tools'
+import { usePluginAgentTools } from '../bridge/agent-tools'
 import { useIsOldestMount } from '../bridge/oldest-mount'
 import type { Session } from '../session/session'
 
@@ -55,36 +58,24 @@ const getEvent = async (session: Session, raw: unknown) => {
 	return event
 }
 
-const useAgentTools = (session: Session): void => {
+const agentToolsFor = (session: Session): readonly PluginAgentTool[] => [
+	{ handler: (raw) => listEvents(session, raw), tool: snowplowToolDefinitions.listEvents },
+	{ handler: (raw) => getEvent(session, raw), tool: snowplowToolDefinitions.getEvent },
+	{ handler: () => Promise.resolve(session.store.trackers()), tool: snowplowToolDefinitions.listTrackers },
+]
+
+const useAgentTools = (session: Session, channel?: Channel): void => {
 	const enabled = useIsOldestMount(session)
+	const tools = useMemo(() => agentToolsFor(session), [session])
 
-	useRozenitePluginAgentTool({
-		enabled,
-		handler: (raw) => listEvents(session, raw),
-		pluginId: PLUGIN_ID,
-		tool: snowplowToolDefinitions.listEvents,
-	})
-
-	useRozenitePluginAgentTool({
-		enabled,
-		handler: (raw) => getEvent(session, raw),
-		pluginId: PLUGIN_ID,
-		tool: snowplowToolDefinitions.getEvent,
-	})
-
-	useRozenitePluginAgentTool({
-		enabled,
-		handler: () => Promise.resolve(session.store.trackers()),
-		pluginId: PLUGIN_ID,
-		tool: snowplowToolDefinitions.listTrackers,
-	})
+	usePluginAgentTools(tools, enabled, channel)
 }
 
-const useNoAgentTools = (_session: Session): void => undefined
+const useNoAgentTools = (_session: Session, _channel?: Channel): void => undefined
 
 // upstream: https://github.com/facebook/react-native/blob/v0.89.1/packages/react-native/src/private/setup/setUpDefaultReactNativeEnvironment.js#L28-L30 InitializeCore installs the DevTools dispatcher before the app's modules load
 const HAS_DEVTOOLS_DISPATCHER = '__FUSEBOX_REACT_DEVTOOLS_DISPATCHER__' in globalThis
 
-export const useSnowplowAgentTools: (session: Session) => void = HAS_DEVTOOLS_DISPATCHER
+export const useSnowplowAgentTools: (session: Session, channel?: Channel) => void = HAS_DEVTOOLS_DISPATCHER
 	? useAgentTools
 	: useNoAgentTools

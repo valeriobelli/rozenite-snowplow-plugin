@@ -1,5 +1,5 @@
 import type { Channel, RozeniteDevToolsClient } from '@rozenite/plugin-bridge'
-import { getRozeniteDevToolsClient, RozeniteChannelProvider } from '@rozenite/plugin-bridge'
+import { getRozeniteDevToolsClient } from '@rozenite/plugin-bridge'
 import { connectFakePair, waitForMessage } from '@rozenite/testing'
 import { render, waitFor } from '@testing-library/react'
 import { expect } from 'vitest'
@@ -40,6 +40,8 @@ type AgentEventMap = {
 
 export interface AgentHarness {
 	call: (toolName: string, args?: unknown) => Promise<ToolResult>
+	channel: Channel
+	dropFirstMount: () => void
 	registered: () => RegisteredTool[]
 	results: () => ToolResult[]
 	unmount: () => void
@@ -91,17 +93,23 @@ export const mountAgent = async (session: Session, twice = false): Promise<Agent
 		results.set(results.size, result)
 	})
 
-	const view = render(
-		<RozeniteChannelProvider channel={pair.device}>
-			<Host channel={pair.device} session={session} />
-			{twice ? <Host channel={pair.device} session={session} /> : null}
-		</RozeniteChannelProvider>
+	const hosts = (first: boolean) => (
+		<>
+			{first ? <Host channel={pair.device} key="first" session={session} /> : null}
+			{twice ? <Host channel={pair.device} key="second" session={session} /> : null}
+		</>
 	)
+
+	const view = render(hosts(true))
 
 	await waitFor(() => expect(registered.size).toBe(TOOL_COUNT))
 
 	return {
 		call: (toolName, args) => callTool(agent, globalThis.crypto.randomUUID(), toolName, args),
+		channel: pair.device,
+		dropFirstMount: () => {
+			view.rerender(hosts(false))
+		},
 		registered: () => [...registered.values()],
 		results: () => [...results.values()],
 		unmount: view.unmount,

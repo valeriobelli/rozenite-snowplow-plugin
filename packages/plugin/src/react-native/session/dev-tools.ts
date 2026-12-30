@@ -1,10 +1,11 @@
 import type { Channel, RozeniteDevToolsClient } from '@rozenite/plugin-bridge'
 import { getRozeniteDevToolsClient } from '@rozenite/plugin-bridge'
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 
 import { PLUGIN_ID } from '../../shared/constants'
 import type { SnowplowEventMap } from '../../shared/protocol'
 import { connect } from '../bridge/connection'
+import { useClient } from '../bridge/use-client'
 import { useSnowplowAgentTools } from '../hooks/use-snowplow-agent-tools'
 
 import type { Session } from './session'
@@ -20,32 +21,6 @@ const openClientOrNull = async (channel: Channel | undefined): Promise<Client | 
 	}
 }
 
-const useClient = (channel: Channel | undefined) => {
-	const [client, setClient] = useState<Client | null>(null)
-
-	useEffect(() => {
-		const mounted = new Set(['mounted'])
-
-		const open = async () => {
-			const opened = await openClientOrNull(channel)
-
-			if (!mounted.has('mounted')) {
-				return
-			}
-
-			setClient(opened)
-		}
-
-		void open()
-
-		return () => {
-			mounted.delete('mounted')
-		}
-	}, [channel])
-
-	return client
-}
-
 const useMountedAnnouncement = (client: Client | null) =>
 	useEffect(() => {
 		const timer = setTimeout(() => guard(() => client?.send('plugin-mounted', { pluginId: PLUGIN_ID })), 0)
@@ -56,9 +31,9 @@ const useMountedAnnouncement = (client: Client | null) =>
 	}, [client])
 
 export const useSessionDevTools = (session: Session, channel?: Channel): void => {
-	const client = useClient(channel)
+	const client = useClient(openClientOrNull, channel)
 
 	useMountedAnnouncement(client)
 	useEffect(() => (client === null ? undefined : connect(client, session)), [client, session])
-	useSnowplowAgentTools(session)
+	useSnowplowAgentTools(session, channel)
 }

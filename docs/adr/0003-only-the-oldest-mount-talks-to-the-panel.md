@@ -19,4 +19,4 @@ Other options were not recorded.
 ## Consequences
 
 - Each change is sent once and each agent call is answered once, whatever the number of mounts.
-- Rozenite limits the hand-over: after the first mount unmounts, a second mount's agent tools answer only until DevTools reconnects.
+- The agent tools are registered on one client per channel that is never closed (`usePluginAgentTools` in `bridge/agent-tools.ts`), not through `useRozenitePluginAgentTool`. Closing any Rozenite client closes the channel all clients share, which then stops following DevTools reconnects; with one client per mount, the hand-over would stop working at the next reconnect. Another plugin in the same app that closes a client can still cause this.
