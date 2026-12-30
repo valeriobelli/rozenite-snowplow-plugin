@@ -1,6 +1,5 @@
 import { newTracker } from '@snowplow/react-native-tracker'
-
-import { withSnowplowDevTools } from '../../packages/plugin/react-native'
+import { withSnowplowDevTools } from 'rozenite-snowplow-plugin'
 
 type Configuration = Parameters<typeof newTracker>[0]
 

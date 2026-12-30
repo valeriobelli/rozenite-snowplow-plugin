@@ -1,6 +1,5 @@
 import { newTracker } from '@snowplow/react-native-tracker'
-
-import { withSnowplowDevTools } from '../../packages/plugin/react-native'
+import { withSnowplowDevTools } from 'rozenite-snowplow-plugin'
 
 const UNUSED_COLLECTOR_ON_ANDROID_EMULATOR_HOST = 'http://10.0.2.2:9090'
 

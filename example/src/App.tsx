@@ -1,7 +1,6 @@
 import { Button, ScrollView, StyleSheet, Text } from 'react-native'
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context'
-
-import { useSnowplowDevTools } from '../../packages/plugin/react-native'
+import { useSnowplowDevTools } from 'rozenite-snowplow-plugin'
 
 import { trackLinkClick } from './tracker'
 import { VALIDATOR_CASES } from './validator-cases'

@@ -3,10 +3,10 @@
   "version": "0.0.1",
   "private": true,
   "scripts": {
-    "android": "WITH_ROZENITE=true react-native run-android",
-    "ios": "WITH_ROZENITE=true react-native run-ios",
-    "start": "WITH_ROZENITE=true react-native start",
-    "typecheck": "tsc --noEmit"
+    "android": "pnpm -w build && WITH_ROZENITE=true react-native run-android",
+    "ios": "pnpm -w build && WITH_ROZENITE=true react-native run-ios",
+    "start": "pnpm -w build && WITH_ROZENITE=true react-native start",
+    "typecheck": "pnpm -w build && tsc --noEmit"
   },
   "dependencies": {
     "@exodus/bytes": "^1.16.0",
