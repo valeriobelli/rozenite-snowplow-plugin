@@ -1,4 +1,4 @@
-# 4. Hoist the workspace's dependencies
+# 2. Hoist the workspace's dependencies
 
 - Status: Accepted
 - Date: 2026-12-30
@@ -19,4 +19,4 @@ Other options were not recorded.
 ## Consequences
 
 - React Native's Android build finds the hoisted `react-native` through Node: `example/android/app/build.gradle` sets `reactNativeDir` and `cliFile` from `require.resolve('react-native/package.json')`.
-- A dev dependency in `packages/plugin` can be hoisted next to the example's own copy of a package, which is why the tracker config is typed locally ([ADR 0002](0002-type-the-tracker-config-locally.md)).
+- A dev dependency in `packages/plugin` can be hoisted next to the example's own copy of a package.

@@ -1,4 +1,4 @@
-# 6. Enforce the module boundaries
+# 3. Enforce the module boundaries
 
 - Status: Accepted
 - Date: 2026-12-30

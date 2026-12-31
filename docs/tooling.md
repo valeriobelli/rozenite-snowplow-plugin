@@ -10,10 +10,11 @@ The config enables the `correctness`, `pedantic`, `perf` and `suspicious` catego
 - **Unicorn.** oxlint files the listed `unicorn/*` rules under style or restriction, which are not enabled, so the config turns them on one by one. `no-else-return` stands in for `unicorn/no-useless-else`, which oxlint lacks. `unicorn/no-array-callback-reference` is off: it rejects point-free calls such as `xs.map(parseIgluUri)`, the style the functional rules push towards.
 - **Types.** `typescript/consistent-type-definitions` asks for interfaces for object shapes; type aliases stay for unions and mapped or derived types. `typescript/prefer-readonly-parameter-types` is off: library types such as `OutputUnit` cannot be deeply readonly, and `functional/immutable-data` already forbids mutation. `react/react-in-jsx-scope` is off because the JSX runtime is automatic.
 - **Device code** (`packages/plugin/src/react-native/**`, `src/shared/**`, `react-native.ts`):
-  - The globals `URL` and `TextDecoder` are restricted. React Native 0.76's `URL` class throws on property reads, and Hermes before React Native 0.88 has no `TextDecoder` ([ADR 0008](adr/0008-text-decoder-polyfill.md)).
+  - The globals `URL` and `TextDecoder` are restricted. React Native 0.76's `URL` class throws on property reads, and Hermes before React Native 0.88 has no `TextDecoder` ([ADR 0005](adr/0005-apps-on-react-native-0-87-or-older-polyfill-text-decoder.md)).
   - `toSorted` is banned and `unicorn/no-array-sort` is off: Hermes has `toReversed`, `toSpliced` and `with` from React Native 0.74, but `toSorted` only in Hermes V1 (checked in the `hermes-2024-11-12-RNv0.76.2` tag and on `main` on 28 December 2026). Code sorts a copy instead, `[...xs].sort()`.
-  - `@rozenite/ui` and `react-dom` are banned, so the panel's packages never end up in the app bundle. fallow's zones cover files, not packages ([ADR 0006](adr/0006-enforce-module-boundaries.md)).
+  - `@rozenite/ui` and `react-dom` are banned, so the panel's packages never end up in the app bundle. fallow's zones cover files, not packages ([ADR 0003](adr/0003-enforce-module-boundaries.md)).
 - **React Compiler.** The five React Compiler rules in the `restriction` category are errors, so every compiler rule that Oxlint implements runs ([React Compiler support](https://oxc.rs/blog/2026-08-18-react-compiler-support)). A finding from `todo` or `invariant` means rewriting the code until the compiler accepts it, or reporting the gap upstream, not turning the rule off. The build does not run the compiler; the rules keep the code ready for it.
+- **Comments** ([ADR 0001](adr/0001-no-code-comments.md)). `lint/no-comments.ts` defines the allowed shapes, `lint/oxlint.comments.config.ts` runs it over the whole repository (`pnpm lint:comments`), and `lint/no-comments-repo.test.ts` checks that no file turns it off. `lint/comment-baseline.json` lists the comments a file may still hold: the rule fails when a file gains a comment, and when it drops below its baseline without the baseline being lowered.
 - **Default exports** are allowed only where a tool loads one: Rozenite loads panels and its config, Vitest and oxlint load their configs, and oxlint loads JS plugins such as `lint/no-comments.ts`.
 - **Stylesheets** may be imported for their side effect only (`import/no-unassigned-import` allows `**/*.css`).
 - **Tests**, the fidelity cases and `e2e/**` may mutate, use classes, `let` and `throw`, and throw bare `Error`s: they stub globals, build fixtures step by step and simulate failures.
@@ -39,6 +40,7 @@ The config enables the `correctness`, `pedantic`, `perf` and `suspicious` catego
 ## Tests
 
 - `VALIDATOR_CASES` in `example/src/validator-cases.ts` are the same cases as `packages/plugin/src/react-native/validation/run-validator.test.ts`, run on Hermes against React Native's own `URL` class instead of a stub. Nothing checks that the two lists stay the same.
+- `example/src/devtools-config.typecheck.ts` checks with `tsc` that the tracker's real `Configuration` fits the plugin's own `TrackerConfig` and comes back unchanged, because `packages/plugin` does not depend on `@snowplow/react-native-tracker`. A tracker release that renames or retypes a wrapped field fails the example's typecheck, not the plugin's.
 - The release-bundle test (`entry/release-bundle.test.ts`) bundles the source entry with Metro and reads the indexed source map that Metro 0.88 returns, so it checks the source, not `dist/`.
 
 ## Workflows (`.github/`)
@@ -46,5 +48,12 @@ The config enables the `correctness`, `pedantic`, `perf` and `suspicious` catego
 - Independent checks run as GitHub Actions `parallel` steps in one job, so the dependencies are installed once. CI runs all its checks in one group; the release's `select-mode` job runs the required checks (lint, comments, the comment rule's tests, typecheck) beside `changesets/action/select-mode`.
 - The required checks are listed in both `ci.yml` and `release.yml`, because a composite action cannot contain `parallel` steps.
 - zizmor supports `parallel` steps from 1.27.0, and marks the support as experimental.
-- The changesets status workflow skips release pull requests (`changeset-release/*`), which never carry changesets.
-- The hardening rules and the release jobs are a decision: [ADR 0007](adr/0007-hardened-workflows-and-npm-trusted-publishing.md).
+- The changesets status workflow skips release pull requests (`changeset-release/*`), which never carry changesets, and pull requests from forks, whose token cannot comment. It does not use `pull_request_target` to reach forks: that runs with write access, and the comment is not worth the risk.
+- The release jobs and trusted publishing are a decision: [ADR 0004](adr/0004-hardened-workflows-and-npm-trusted-publishing.md). zizmor (`--persona pedantic`) reports no findings and nothing is ignored, which takes these rules:
+  - Every workflow resets `permissions` to `{}`, and every job grants only what it uses, each grant with a note.
+  - Every checkout sets `persist-credentials: false`. The release needs no git credentials: `changesets/action/version` and `changesets/action/publish` push commits, tags and releases through the GitHub API with the job's token.
+  - Every job has a `name`.
+  - Same-repository actions are called as `$/.github/actions/…`, so they run at the workflow's commit and not from whatever is on disk.
+- `version` and `publish` check out with `fetch-depth: 0`. In `version`, Changesets walks the history to find the commit that added each changeset; in a shallow clone it runs `git fetch --deepen`, which fails without stored credentials. In `publish`, Changesets checks which release tags already exist, and a shallow checkout has no tags. `pack` needs neither and keeps the shallow default.
+- No job uses a dependency cache. The setup action keeps the pnpm store cache off by default and sets `package-manager-cache: false`, so a cache written by a pull request cannot reach the release jobs.
+- `actions/setup-node` gets no `registry-url`, because that only writes an `.npmrc` for a token. The registry comes from `publishConfig.registry`.

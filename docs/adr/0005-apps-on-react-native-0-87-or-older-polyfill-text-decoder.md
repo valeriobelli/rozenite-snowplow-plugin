@@ -1,11 +1,11 @@
-# 8. TextDecoder polyfill
+# 5. Apps on React Native 0.87 or older polyfill TextDecoder with @exodus/bytes
 
 - Status: Accepted
 - Date: 2026-12-30
 
 ## Context
 
-Effect's Schema creates a `TextDecoder` with the `fatal` and `ignoreBOM` options when it loads, and `packages/plugin/react-native.ts` turns the plugin off when the global is missing. Hermes has `TextDecoder` from React Native 0.88 (Hermes 260318099); the `hermes-android` libraries of 0.87.0 and 0.86.3 have only `TextEncoder`. On React Native 0.89.1 the native one handles `fatal` and `ignoreBOM` (checked on an Android emulator on 30 December 2026).
+Effect's Schema creates a `TextDecoder` with the `fatal` and `ignoreBOM` options when it loads, and `packages/plugin/react-native.ts` turns the plugin off when the global is missing. Hermes has `TextDecoder` from React Native 0.88; on 0.87 and older it has only `TextEncoder`. On React Native 0.89.1 the native one handles both options (checked on an Android emulator on 30 December 2026).
 
 ## Decision
 
