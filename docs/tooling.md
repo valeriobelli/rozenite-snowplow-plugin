@@ -47,6 +47,7 @@ The config enables the `correctness`, `pedantic`, `perf` and `suspicious` catego
 ## Workflows (`.github/`)
 
 - Independent checks run as GitHub Actions `parallel` steps in one job, so the dependencies are installed once. CI runs all its checks in one group; the release's `select-mode` job runs the required checks (lint, comments, the comment rule's tests, typecheck) beside `changesets/action/select-mode`.
+- Neither workflow has a separate build step. `pnpm typecheck` builds the plugin first, through the example's `typecheck` script, because the example type-checks against `dist/`. A build step in the same `parallel` group would write `dist/` at the same time.
 - The required checks are listed in both `ci.yml` and `release.yml`, because a composite action cannot contain `parallel` steps.
 - zizmor supports `parallel` steps from 1.27.0, and marks the support as experimental.
 - The changesets status workflow skips release pull requests (`changeset-release/*`), which never carry changesets, and pull requests from forks, whose token cannot comment. It does not use `pull_request_target` to reach forks: that runs with write access, and the comment is not worth the risk.
