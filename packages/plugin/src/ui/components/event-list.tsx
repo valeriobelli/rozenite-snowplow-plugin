@@ -63,7 +63,7 @@ const nameColumn = (multipleTrackers: boolean): Column => ({
 	),
 	header: 'Name',
 	id: 'name',
-	size: 120,
+	size: 240,
 })
 
 const SCHEMA_COLUMN: Column = {
@@ -74,10 +74,10 @@ const SCHEMA_COLUMN: Column = {
 }
 
 const DELIVERY_COLUMN: Column = {
-	cell: ({ row }) => <StateBadge label={deliveryLabel(row.original.delivery, 'list')} size="sm" />,
+	cell: ({ row }) => <StateBadge label={deliveryLabel(row.original.delivery)} size="sm" />,
 	header: 'Delivery',
 	id: 'delivery',
-	size: 100,
+	size: 150,
 }
 
 const columnsOf = (selected: null | string, multipleTrackers: boolean, validation: boolean): Column[] => [

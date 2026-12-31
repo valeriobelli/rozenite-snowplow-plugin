@@ -83,7 +83,7 @@ export const App = () => {
 }
 ```
 
-The wrapper captures events from the first one. The hook connects the panel and registers the agent tools. They are separate because `newTracker()` usually runs before React mounts. Without the hook, capture and validation still work, but nothing shows them.
+The wrapper captures events from the first one. The hook connects the panel and registers the agent tools. They are separate because `newTracker()` usually runs before React mounts. Metro's `inlineRequires`, on by default, runs a module only when its exports are first used, so import the module that calls `newTracker()` from your entry file for its side effect. Otherwise the panel lists the tracker only after its first event. Without the hook, capture and validation still work, but nothing shows them.
 
 The second argument of `withSnowplowDevTools` is optional:
 

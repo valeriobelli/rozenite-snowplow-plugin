@@ -88,7 +88,11 @@ const PartNote = ({ part }: PartProps) => {
 
 	const note = partNote(part)
 
-	return note === '' ? null : <Text variant="caption">{note}</Text>
+	return note === '' ? null : (
+		<Text className="wrap-anywhere" variant="caption">
+			{note}
+		</Text>
+	)
 }
 
 const PartItem = ({ part }: PartProps) => (
@@ -176,7 +180,7 @@ export const EventDetails = ({ event }: Props) => (
 	<Column className="p-3" gap={3} render={DETAILS_SECTION}>
 		<Row align="center" gap={2} wrap>
 			<Text variant="heading">{event.name}</Text>
-			<StateBadge label={deliveryLabel(event.delivery, 'details')} />
+			<StateBadge label={deliveryLabel(event.delivery)} />
 			<StateBadge label={eventSchemaLabel(event)} />
 		</Row>
 		{event.parts

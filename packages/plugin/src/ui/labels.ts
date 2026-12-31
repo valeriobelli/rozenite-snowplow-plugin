@@ -44,8 +44,8 @@ export interface Label {
 	tone: Tone
 }
 
-export const deliveryLabel = (state: DeliveryState, place: 'details' | 'list'): Label => ({
-	text: place === 'list' && state === 'retrying' ? 'Retrying' : DELIVERY_LABELS[state],
+export const deliveryLabel = (state: DeliveryState): Label => ({
+	text: DELIVERY_LABELS[state],
 	tone: DELIVERY_TONES[state],
 })
 

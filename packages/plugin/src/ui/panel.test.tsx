@@ -56,7 +56,7 @@ it('splits the panel 60/40 and gives the list columns their fixed sizes', async 
 		expect(document.querySelector('[data-slot="split-handle"]')?.getAttribute('aria-valuenow')).toBe('60')
 	)
 
-	expect(columnHeaders().map(({ style }) => style.width)).toEqual(['20px', '84px', '120px', '150px', '100px'])
+	expect(columnHeaders().map(({ style }) => style.width)).toEqual(['20px', '84px', '240px', '150px', '150px'])
 	expect(columnHeaders()[0]?.querySelector('[data-slot="column-resize-handle"]')).toBeNull()
 })
 
@@ -73,15 +73,14 @@ it('shows the tracker namespace inside the name cell when more than one tracker 
 	await waitFor(() => expect(within(eventRow('click')).queryByText('app')).toBeNull())
 })
 
-it('labels retrying "Retrying" in the list and "Waiting for retry" in the details', async () => {
+it('labels retrying "Waiting for retry" in both the list and the details', async () => {
 	await mountPanelUi(snapshot([event('a', { delivery: 'retrying', name: 'search' })]))
 
-	expect(await within(eventTable()).findByText('Retrying')).toBeTruthy()
+	expect(await within(eventTable()).findByText('Waiting for retry')).toBeTruthy()
 
 	const details = await selectEvent('search')
 
 	expect(within(details).getByText('Waiting for retry')).toBeTruthy()
-	expect(within(details).queryByText('Retrying')).toBeNull()
 })
 
 it('marks the selected event with a dot in the first column', async () => {
@@ -126,7 +125,7 @@ it('uses a green tone only for valid schemas and delivered events', async () => 
 		'Checking',
 		'Queued',
 		'Schema not found',
-		'Retrying',
+		'Waiting for retry',
 		'Unverifiable',
 		'Failed',
 		'Not checked',
