@@ -16,6 +16,6 @@ test('the panel shows an event tracked in the app', async ({ app, screen }) => {
 
 	const { close, panel } = await openPanel()
 
-	await expect(panel.getByText('link_click', { exact: true })).toBeVisible({ timeout: 10_000 })
+	await expect(panel.getByText('add_to_cart', { exact: true })).toBeVisible({ timeout: 10_000 })
 	await close()
 })

@@ -4,7 +4,9 @@
   "private": true,
   "scripts": {
     "android": "pnpm -w build && WITH_ROZENITE=true react-native run-android",
+    "collector": "docker run --rm --name snowplow-plugin-example-micro --add-host=host.docker.internal:host-gateway -p 9090:9090 -e MICRO_IGLU_REGISTRY_URL=http://host.docker.internal:8099 snowplow/snowplow-micro:4.4.0",
     "ios": "pnpm -w build && WITH_ROZENITE=true react-native run-ios",
+    "schemas": "python3 -m http.server 8099 --bind 0.0.0.0 --directory snowplow",
     "start": "pnpm -w build && WITH_ROZENITE=true react-native start",
     "typecheck": "pnpm -w build && tsc --noEmit"
   },
