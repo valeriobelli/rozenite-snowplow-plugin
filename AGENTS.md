@@ -5,14 +5,14 @@
 Why: `docs/adr/0001-no-code-comments.md`. `pnpm lint` reports any comment, directive or `upstream:` note that breaks the rules, and says how to fix it.
 
 - Name functions and constants after what they hold or do, so the code reads without comments.
-- Put each _why_ in its home: behaviour in a test named after it, an upstream quirk in a test, a tool setting in `docs/tooling.md`. If no test can reach a quirk, write `// upstream: <pinned https link> <reason>` directly above the code. Fetch each link and check it before you use it.
-- JSONC and YAML are not linted. Write no comments there, except the `permissions` notes in `.github/workflows/*.yml`. Their reasons go in `docs/tooling.md`.
+- Put each _why_ in its home: behaviour in a test named after it, an upstream quirk in a test, a tool setting in a comment above it in its config file. If no test can reach a quirk, write `// upstream: <pinned https link> <reason>` directly above the code. Fetch each link and check it before you use it.
+- Config files may hold comments: YAML, JSONC and the `*.config.*` files except `packages/plugin/rozenite.config.ts`. A comment gives the reason for the setting below it. Do not describe what the setting does, and do not record how it got there: that goes in the commit message.
 - When you bump a dependency that an `upstream:` note links, open the link at the new version. Check that the cited lines still say what the note claims, then update the version and line numbers. Rewrite or remove a note whose claim no longer holds.
 - Never use a comment to excuse a shortcut. Fix the shortcut, or open a GitHub issue for it.
 
 ### Tool settings
 
-When you change `oxlint.config.ts`, `.fallowrc.jsonc`, `pnpm-workspace.yaml` or a workflow in a way whose reason the file cannot show, update its entry in `docs/tooling.md` in the same commit. That page is kept current, not append-only.
+When you change a config file in a way whose reason the file cannot show, add or update the comment above the setting in the same commit. Delete a comment whose reason no longer holds.
 
 ### Architecture decisions
 

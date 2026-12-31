@@ -11,6 +11,8 @@ concurrency:
 jobs:
   pr-status:
     name: Changesets status
+    # Release pull requests never carry changesets, and a fork's token cannot comment. pull_request_target would
+    # reach forks with write access, which the comment is not worth.
     if: ${{ github.event.pull_request.head.repo.full_name == github.repository && !startsWith(github.head_ref, 'changeset-release/') }}
     runs-on: ubuntu-slim
     permissions:

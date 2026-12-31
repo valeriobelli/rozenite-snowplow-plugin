@@ -1,6 +1,8 @@
 name: E2E
 
 on:
+  # No paths filter: a required check whose workflow never starts stays pending and blocks the merge, while a
+  # skipped job passes. The changes job decides instead.
   pull_request:
   workflow_dispatch:
 
@@ -35,6 +37,7 @@ jobs:
             exit 0
           fi
           changed="$(git diff --name-only "$BASE_SHA"...HEAD)"
+          # Unit tests, fidelity cases and Markdown do not change what the end-to-end tests run.
           library="$(grep -E '^packages/plugin/' <<< "$changed" | grep -Ev '\.test\.tsx?$|\.md$|^packages/plugin/src/react-native/validation/fidelity/' || true)"
           drivers="$(grep -E '^(example/|e2e/|\.github/workflows/e2e\.yml$)' <<< "$changed" || true)"
           if [ -n "$library$drivers" ]; then
@@ -65,6 +68,8 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+      # It boots while the app builds. sdkmanager cannot pin a revision, so the emulator and the system image are
+      # the newest; pinning means downloading both archives by URL and checking their checksums.
       - name: Install and boot the emulator
         id: emulator
         background: true
@@ -95,7 +100,9 @@ jobs:
         with:
           name: e2e-report
           path: e2e/.e2e/
+          # upload-artifact skips dot folders such as e2e/.e2e/ by default.
           include-hidden-files: true
           if-no-files-found: ignore
+      # Without it, the implicit wait for background steps before cleanup would wait for the emulator forever.
       - name: Stop the emulator
         cancel: emulator

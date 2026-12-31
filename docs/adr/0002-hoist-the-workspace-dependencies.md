@@ -10,7 +10,7 @@ The example app is a bare React Native app inside the pnpm workspace. React Nati
 ## Decision
 
 - `pnpm-workspace.yaml` sets `nodeLinker: hoisted`.
-- `example/metro.config.js` adds the root `node_modules` to `resolver.nodeModulesPaths` and watches the workspace root, because dependencies are hoisted to the root and the example's `rozenite-snowplow-plugin` link points into `packages/plugin` ([tooling notes](../tooling.md#example-app)).
+- `example/metro.config.js` adds the root `node_modules` to `resolver.nodeModulesPaths` and watches the workspace root, because dependencies are hoisted to the root and the example's `rozenite-snowplow-plugin` link points into `packages/plugin`.
 
 ## Considered options
 

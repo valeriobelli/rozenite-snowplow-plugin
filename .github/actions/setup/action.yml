@@ -7,6 +7,7 @@ inputs:
     required: false
     default: 'false'
 
+# Call it as $/.github/actions/setup, so it runs at the workflow's commit, not from whatever is on disk.
 runs:
   using: composite
   steps:
@@ -15,9 +16,11 @@ runs:
 
     - name: Install Node.js
       uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+      # No registry-url: it only writes an .npmrc for a token. The registry comes from publishConfig.registry.
       with:
         node-version-file: .node-version
         cache: ${{ inputs.cache == 'true' && 'pnpm' || '' }}
+        # Off, like the pnpm store cache by default, so a cache written by a pull request cannot reach the release jobs.
         package-manager-cache: false
 
     - name: Install dependencies

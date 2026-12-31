@@ -9,7 +9,7 @@
 
 ## Decision
 
-- **No findings, no ignores.** Every workflow passes `zizmor --persona pedantic` without an ignore. The rules this takes are in [`docs/tooling.md`](../tooling.md#workflows-github).
+- **No findings, no ignores.** Every workflow passes `zizmor --persona pedantic` without an ignore.
 - **The release splits build from publish**, as the Changesets automation guide recommends for trusted publishing:
   - `select-mode` runs the required checks and decides between `version` and `publish`.
   - `version` opens the release pull request.

@@ -1,5 +1,7 @@
 {
 	"$schema": "./node_modules/fallow/schema.json",
+	// *.typecheck.ts are type tests that tsc checks and nothing imports. The plugin does not depend on the tracker,
+	// so the example checks that the tracker's real Configuration fits the plugin's TrackerConfig.
 	"entry": [
 		"example/src/*.typecheck.ts",
 		"packages/plugin/react-native.ts",
@@ -8,6 +10,7 @@
 		"packages/plugin/rozenite.config.ts",
 		"packages/plugin/src/ui/panel.tsx",
 	],
+	// Tools, so their imports may come from devDependencies.
 	"supportEntry": [
 		"scripts/*.mjs",
 		"e2e/e2e.config.ts",
@@ -15,7 +18,9 @@
 		"lint/oxlint.comments.config.ts",
 		"lint/*.test.ts",
 	],
+	// Types such as RawError are part of a module's contract and used by its other exports.
 	"ignoreExportsUsedInFile": { "type": true, "interface": true },
+	// fallow only warns on these by default. Import cycles already fail.
 	"rules": {
 		"unused-file": "error",
 		"unused-dev-dependency": "error",
@@ -36,6 +41,8 @@
 	},
 	"overrides": [
 		{
+			// No unit test can import these: the end-to-end tests drive the example, Rozenite loads rozenite.config.ts,
+			// and a test bundles the release-bundle fixture.
 			"files": [
 				"example/**",
 				"packages/plugin/rozenite.config.ts",
@@ -71,17 +78,23 @@
 			"allowUnmatched": ["example/**", "e2e/**", "scripts/**", "lint/**", "*.{ts,mts}", "packages/plugin/*.{ts,mts}"],
 		},
 	},
+	// McCabe's classic limit. Split or test a function over it; never raise the limits or add fallow-ignore.
+	// No maxFileLines: oxlint's max-lines already caps files at 300 lines. No maxUnitSize: fallow only hints on it.
 	"health": {
 		"maxCyclomatic": 10,
 		"maxCognitive": 10,
+		// pnpm fallow runs the tests with coverage first. Without this file, fallow estimates coverage and reports false
+		// complexity findings.
 		"coverage": "packages/plugin/coverage/coverage-final.json",
 	},
 	"workspaces": {
 		"settings": {
 			"example": {
+				// @react-native/babel-preset loads them.
 				"ignoreDependencies": ["@babel/preset-env", "@babel/runtime"],
 			},
 			"packages/plugin": {
+				// The panel HTML that @rozenite/vite-plugin generates imports it.
 				"ignoreDependencies": ["react-native-web"],
 			},
 		},

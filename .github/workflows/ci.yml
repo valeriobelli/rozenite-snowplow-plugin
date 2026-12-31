@@ -22,6 +22,7 @@ jobs:
           persist-credentials: false
       - name: Setup
         uses: $/.github/actions/setup
+      # Parallel steps in one job install the dependencies once. zizmor supports parallel steps from 1.27.0, as experimental.
       - parallel:
           - name: Lint
             run: pnpm lint:code --format github
@@ -29,6 +30,8 @@ jobs:
             run: pnpm lint:comments --format github
           - name: Test the comment rule
             run: pnpm test:lint
+          # It builds the plugin first, because the example type-checks against dist/. A separate build step in
+          # this group would write dist/ at the same time.
           - name: Typecheck
             run: pnpm typecheck
           - name: Check the lockfile is deduplicated

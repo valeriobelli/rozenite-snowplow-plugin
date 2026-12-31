@@ -6,19 +6,19 @@ This repository holds the plugin, an example app and the end-to-end tests. To us
 
 ## Repository layout
 
-| Path                               | What it holds                                                                                                                                 |
-| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `packages/plugin`                  | The published package, `rozenite-snowplow-plugin`.                                                                                            |
-| `packages/plugin/src/react-native` | Device code: capture, validation, registries and the bridge. It runs in the app.                                                              |
-| `packages/plugin/src/shared`       | Code shared by the app and the panel: types, the bridge protocol and the agent tools.                                                         |
-| `packages/plugin/src/ui`           | The panel, built only from `@rozenite/ui`. It runs in React Native DevTools.                                                                  |
-| `packages/plugin/react-native.ts`  | The public entry, with the production guard.                                                                                                  |
-| `packages/plugin/sdk.ts`           | The `rozenite-snowplow-plugin/sdk` entry: typed agent tool descriptors.                                                                       |
-| `example`                          | A bare React Native app that uses the plugin through the workspace.                                                                           |
-| `e2e`                              | End-to-end tests, run on an Android emulator.                                                                                                 |
-| `lint`, `scripts`                  | The comment lint rule and its tests, and helper scripts.                                                                                      |
-| `docs`                             | [Tooling notes](docs/tooling.md), [architecture decision records](docs/adr/README.md), and the design spec and plan under `docs/superpowers`. |
-| `.changeset`                       | Changesets configuration and pending release notes.                                                                                           |
+| Path                               | What it holds                                                                                               |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `packages/plugin`                  | The published package, `rozenite-snowplow-plugin`.                                                          |
+| `packages/plugin/src/react-native` | Device code: capture, validation, registries and the bridge. It runs in the app.                            |
+| `packages/plugin/src/shared`       | Code shared by the app and the panel: types, the bridge protocol and the agent tools.                       |
+| `packages/plugin/src/ui`           | The panel, built only from `@rozenite/ui`. It runs in React Native DevTools.                                |
+| `packages/plugin/react-native.ts`  | The public entry, with the production guard.                                                                |
+| `packages/plugin/sdk.ts`           | The `rozenite-snowplow-plugin/sdk` entry: typed agent tool descriptors.                                     |
+| `example`                          | A bare React Native app that uses the plugin through the workspace.                                         |
+| `e2e`                              | End-to-end tests, run on an Android emulator.                                                               |
+| `lint`, `scripts`                  | The comment lint rule and its tests, and helper scripts.                                                    |
+| `docs`                             | [Architecture decision records](docs/adr/README.md), and the design spec and plan under `docs/superpowers`. |
+| `.changeset`                       | Changesets configuration and pending release notes.                                                         |
 
 The [design spec](docs/superpowers/specs/2026-12-24-rozenite-snowplow-plugin-design.md) is the source of truth for the plugin's behaviour.
 
@@ -67,7 +67,9 @@ pnpm --filter snowplow-plugin-example collector
 
 `collector` runs Micro in Docker on port 9090; `schemas` serves the schemas on port 8099.
 
-[`docs/tooling.md`](docs/tooling.md) explains why the lint, fallow and workflow settings are what they are.
+The example resolves the plugin through its `exports` map to `dist/`, as an app would, so its scripts build the plugin first. Run `pnpm dev` to rebuild it on change.
+
+The config files carry the reasons for their settings as comments.
 
 ## Contributing
 
