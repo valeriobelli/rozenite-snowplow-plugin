@@ -10,27 +10,11 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  required-checks:
-    name: Required checks
-    permissions:
-      contents: read # to check out the repo (actions/checkout)
-    uses: $/.github/workflows/checks.yml
-
-  check:
-    name: ${{ matrix.name }}
+  checks:
+    name: Checks
     runs-on: ubuntu-latest
     permissions:
       contents: read # to check out the repo (actions/checkout)
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - name: Check the lockfile is deduplicated
-            script: dedupe --check
-          - name: Check format
-            script: format:check
-          - name: Test, then check dead code, duplication, import cycles and complexity
-            script: fallow
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -38,7 +22,18 @@ jobs:
           persist-credentials: false
       - name: Setup
         uses: $/.github/actions/setup
-      - name: ${{ matrix.name }}
-        env:
-          SCRIPT: ${{ matrix.script }}
-        run: pnpm $SCRIPT
+      - parallel:
+          - name: Lint
+            run: pnpm lint:code --format github
+          - name: Check comments
+            run: pnpm lint:comments --format github
+          - name: Test the comment rule
+            run: pnpm test:lint
+          - name: Typecheck
+            run: pnpm typecheck
+          - name: Check the lockfile is deduplicated
+            run: pnpm dedupe --check
+          - name: Check format
+            run: pnpm format:check
+          - name: Test, then check dead code, duplication, import cycles and complexity
+            run: pnpm fallow

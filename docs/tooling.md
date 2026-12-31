@@ -37,9 +37,8 @@ The config enables the `correctness`, `pedantic`, `perf` and `suspicious` catego
 
 ## Workflows (`.github/`)
 
-- Checks run as parallel jobs. `checks.yml` is a reusable workflow that runs the required checks (lint, comments, the comment rule's tests, typecheck) as a matrix; CI and the release both call it. CI also runs the lockfile, format and `pnpm fallow` checks in parallel with it.
-- In the release, `pack` builds while the required checks run, because it can only read the repository. `version` and `publish` wait for the checks.
-- Each parallel job installs the dependencies, because no job uses a dependency cache.
-- A matrix passes its pnpm script to `run` through the `SCRIPT` environment variable, not `${{ matrix.script }}`, which zizmor reports as template injection.
+- Independent checks run as GitHub Actions `parallel` steps in one job, so the dependencies are installed once. CI runs all its checks in one group; the release's `select-mode` job runs the required checks (lint, comments, the comment rule's tests, typecheck) beside `changesets/action/select-mode`.
+- The required checks are listed in both `ci.yml` and `release.yml`, because a composite action cannot contain `parallel` steps.
+- zizmor supports `parallel` steps from 1.27.0, and marks the support as experimental.
 - The changesets status workflow skips release pull requests (`changeset-release/*`), which never carry changesets.
 - The hardening rules and the release jobs are a decision: [ADR 0007](adr/0007-hardened-workflows-and-npm-trusted-publishing.md).

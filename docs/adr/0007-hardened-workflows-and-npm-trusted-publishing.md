@@ -11,7 +11,7 @@
 
 - **No findings, no ignores.** Every workflow resets `permissions` to `{}` and every job grants only what it uses, each grant with a note. Every checkout sets `persist-credentials: false`. Every job has a `name`. Same-repository actions are called as `$/.github/actions/…`, so they run at the workflow's commit and not from whatever is on disk.
 - **The release splits build from publish**, as the Changesets automation guide recommends for trusted publishing:
-  - `select-mode` decides between `version` and `publish`; the required checks run beside it in `checks.yml`.
+  - `select-mode` runs the required checks and decides between `version` and `publish`.
   - `version` opens the release pull request.
   - `pack` builds the plugin and packs it with `changesets/action/pack`. It can only read the repository.
   - `publish` downloads the tarballs and publishes them with `changesets/action/publish`. It is the only job with `id-token: write`, and it runs in the `Release` environment.
