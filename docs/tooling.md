@@ -30,6 +30,12 @@ The config enables the `correctness`, `pedantic`, `perf` and `suspicious` catego
 - **Ignored dependencies.** In the example, `@react-native/babel-preset` loads `@babel/preset-env` and `@babel/runtime`. In `packages/plugin`, the panel HTML that `@rozenite/vite-plugin` generates imports `react-native-web`.
 - **Not used:** `maxFileLines`, because oxlint's `max-lines` already caps files at 300 lines; `maxUnitSize`, because fallow reports long functions as hints and does not fail on them.
 
+## Example app
+
+- The example imports `rozenite-snowplow-plugin` through `workspace:*`, so Metro resolves it through the `exports` map to `dist/`, as in an app. A broken `exports` map or a file missing from `dist/` shows in the example. A relative import of the source, or a custom export condition, would hide it.
+- The example's `start`, `android`, `ios` and `typecheck` scripts run `pnpm -w build` first. Run `pnpm dev` to rebuild on change.
+- `example/src/validator-cases.ts` imports the validator by path from `packages/plugin/src/`, because the validator is internal and not exported.
+
 ## Tests
 
 - `VALIDATOR_CASES` in `example/src/validator-cases.ts` are the same cases as `packages/plugin/src/react-native/validation/run-validator.test.ts`, run on Hermes against React Native's own `URL` class instead of a stub. Nothing checks that the two lists stay the same.

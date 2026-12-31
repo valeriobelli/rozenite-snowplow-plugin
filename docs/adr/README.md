@@ -83,4 +83,3 @@ What becomes easier or harder, and what someone must remember.
 | [0006](0006-enforce-module-boundaries.md) | Enforce the module boundaries |
 | [0007](0007-hardened-workflows-and-npm-trusted-publishing.md) | Hardened workflows and npm trusted publishing |
 | [0008](0008-text-decoder-polyfill.md) | TextDecoder polyfill |
-| [0009](0009-example-app-uses-the-built-package.md) | The example app uses the built package |
