@@ -1,9 +1,10 @@
 import { buildSelfDescribingEvent, trackerCore } from '@snowplow/tracker-core'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { UNSTRUCT_EVENT_SCHEMA } from '../../shared/payload-fields'
+
 import type { EventStore } from './event-store'
 import { createEventStore } from './event-store'
-import { UNSTRUCT_EVENT_SCHEMA } from './payload-fields'
 
 let store: EventStore
 

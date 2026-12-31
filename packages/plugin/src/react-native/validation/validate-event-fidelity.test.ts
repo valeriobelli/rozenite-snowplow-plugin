@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 
-import { CONTEXTS_SCHEMA, UNSTRUCT_EVENT_SCHEMA } from '../capture/payload-fields'
+import { CONTEXTS_SCHEMA, UNSTRUCT_EVENT_SCHEMA } from '../../shared/payload-fields'
 import type { Answer, RegistryClient } from '../registry/client'
 import { createRegistryList } from '../registry/list'
 import { createSchemaResolver } from '../registry/schema-resolver'

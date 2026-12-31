@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest'
 
-import { CONTEXTS_SCHEMA, UNSTRUCT_EVENT_SCHEMA } from '../capture/payload-fields'
+import { CONTEXTS_SCHEMA, UNSTRUCT_EVENT_SCHEMA } from '../../shared/payload-fields'
 import type { Resolution, SchemaSource } from '../registry/schema-resolver'
 
 import type { IgluKey } from './parts'

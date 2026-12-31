@@ -39,7 +39,6 @@
 			"files": [
 				"example/**",
 				"packages/plugin/rozenite.config.ts",
-				"packages/plugin/src/ui/panel.tsx",
 				"packages/plugin/src/react-native/entry/release-bundle-entry.ts",
 			],
 			"rules": { "coverage-gaps": "off" },

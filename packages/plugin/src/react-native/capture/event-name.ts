@@ -1,4 +1,4 @@
-import { readEvent } from './payload-fields'
+import { readEvent } from '../../shared/payload-fields'
 
 const IGLU_NAME = /^iglu:[^/]+\/([^/]+)\//u
 

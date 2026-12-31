@@ -66,14 +66,21 @@ const KINDS: Kind[] = [
 
 export const requests = (received: Received[]) => received.filter(({ kind }) => kind === 'snowplow:request-snapshot')
 
+interface PanelChannelProps {
+	channel: Channel
+	children: ReactNode
+}
+
+export const PanelChannel = ({ channel, children }: PanelChannelProps) => (
+	// upstream: https://github.com/callstackincubator/rozenite/blob/bc4b7e7fbe038dcb33c129eac0c8be8521ca8cce/packages/plugin-bridge/src/channel/provider.tsx#L4-L10 role is Rozenite's protocol side, not an ARIA role
+	// oxlint-disable-next-line jsx-a11y/aria-role
+	<RozeniteChannelProvider channel={channel} role="panel">
+		{children}
+	</RozeniteChannelProvider>
+)
+
 export const renderDevice = (channel: Channel) => {
-	const wrapper = ({ children }: { children: ReactNode }) => (
-		// upstream: https://github.com/callstackincubator/rozenite/blob/bc4b7e7fbe038dcb33c129eac0c8be8521ca8cce/packages/plugin-bridge/src/channel/provider.tsx#L4-L10 role is Rozenite's protocol side, not an ARIA role
-		// oxlint-disable-next-line jsx-a11y/aria-role
-		<RozeniteChannelProvider channel={channel} role="panel">
-			{children}
-		</RozeniteChannelProvider>
-	)
+	const wrapper = ({ children }: { children: ReactNode }) => <PanelChannel channel={channel}>{children}</PanelChannel>
 
 	return renderHook(() => useDevice(), { wrapper }).result
 }
