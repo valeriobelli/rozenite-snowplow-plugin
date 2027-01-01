@@ -67,6 +67,30 @@ it('ignores malformed snapshots and keeps asking', async () => {
 	expect(requests(received())).toHaveLength(2)
 })
 
+it('keeps an event with a missing property, whose undefined received value the JSON bridge drops', async () => {
+	const { raw, result } = await setup()
+	const error = { path: '/quantity', received: undefined, rule: 'required' }
+
+	const part = {
+		errors: [error],
+		ignoredKeywords: [],
+		index: 0,
+		kind: 'event' as const,
+		schema: 'iglu:com.acme/add_to_cart/jsonschema/1-0-0',
+		state: 'invalid' as const,
+	}
+
+	const overTheBridge: unknown = JSON.parse(
+		JSON.stringify(snapshot([event('a', { parts: [part], schemaState: 'invalid' })]))
+	)
+
+	raw('snowplow:snapshot', overTheBridge)
+	await flush()
+
+	expect(result.current.status).toBe('ready')
+	expect(result.current.events[0]?.parts[0]?.errors).toEqual([{ path: '/quantity', rule: 'required' }])
+})
+
 it('asks again on plugin-mounted and keeps the old events up until the new snapshot replaces them', async () => {
 	const { device, received, reset, result } = await setup()
 

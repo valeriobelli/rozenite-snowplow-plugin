@@ -16,7 +16,7 @@ export type SchemaState = (typeof SCHEMA_STATES)[number]
 
 export interface FieldError {
 	path: string
-	received: unknown
+	received?: unknown
 	rule: string
 }
 

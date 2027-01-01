@@ -17,7 +17,9 @@ const PART_STATES = SCHEMA_STATES.filter(
 const mutableArray = <S extends Schema.Top>(item: S) => Schema.mutable(Schema.Array(item))
 
 const Part = Schema.Struct({
-	errors: mutableArray(Schema.Struct({ path: Schema.String, received: Schema.Unknown, rule: Schema.String })),
+	errors: mutableArray(
+		Schema.Struct({ path: Schema.String, received: Schema.optionalKey(Schema.Unknown), rule: Schema.String })
+	),
 	ignoredKeywords: mutableArray(Schema.String),
 	index: Schema.Number,
 	kind: Schema.Literals(['entity', 'event']),
