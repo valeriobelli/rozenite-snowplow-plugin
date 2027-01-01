@@ -7,7 +7,7 @@ import * as Effect from 'effect/Effect'
 import { FetchHttpClient } from 'effect/http'
 import * as Layer from 'effect/Layer'
 
-import { record } from './record-micro/record.mts'
+import { record } from './record/record.mts'
 
 const DOCKER_REACHES_HOST_LOOPBACK = process.platform !== 'linux'
 const REGISTRY_BIND = DOCKER_REACHES_HOST_LOOPBACK ? '127.0.0.1' : '0.0.0.0'

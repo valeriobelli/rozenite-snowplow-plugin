@@ -16,7 +16,8 @@ This repository holds the plugin, an example app and the end-to-end tests. To us
 | `packages/plugin/sdk.ts`           | The `rozenite-snowplow-plugin/sdk` entry: typed agent tool descriptors.                                     |
 | `example`                          | A bare React Native app that uses the plugin through the workspace.                                         |
 | `e2e`                              | End-to-end tests, run on an Android emulator.                                                               |
-| `lint`, `scripts`                  | The comment lint rule and its tests, and helper scripts.                                                    |
+| `packages/plugin/fidelity`         | Fidelity cases: what Snowplow Micro answers for each, and the script that records it.                       |
+| `lint`                             | The comment lint rule and its tests.                                                                        |
 | `docs`                             | [Architecture decision records](docs/adr/README.md), and the design spec and plan under `docs/superpowers`. |
 | `.changeset`                       | Changesets configuration and pending release notes.                                                         |
 

@@ -1,12 +1,16 @@
+import { randomUUID } from 'node:crypto'
+
 import * as Clock from 'effect/Clock'
 import * as Console from 'effect/Console'
 import * as Effect from 'effect/Effect'
 import { HttpClient, HttpClientRequest, HttpClientResponse } from 'effect/http'
 import * as Schedule from 'effect/Schedule'
 
-import { type FidelityCase, toPayload } from './cases.mts'
+import { eventFields, type FidelityCase } from '../cases.mts'
+import type { Verdict } from '../micro-results.mts'
+
 import { exitCodeOf, run } from './command.mts'
-import { badEvents, goodEvents, type Verdict, verdictsOf } from './verdicts.mts'
+import { badEvents, goodEvents, verdictsOf } from './verdicts.mts'
 
 const MICRO_IMAGE = 'snowplow/snowplow-micro:4.4.0'
 const PAYLOAD = 'iglu:com.snowplowanalytics.snowplow/payload_data/jsonschema/1-0-4'
@@ -51,7 +55,19 @@ export const send = Effect.fnUntraced(function* (micro: HttpClient.HttpClient, t
 	const now = yield* Clock.currentTimeMillis
 
 	yield* HttpClientRequest.post('/com.snowplowanalytics.snowplow/tp2').pipe(
-		HttpClientRequest.bodyJsonUnsafe({ data: [toPayload(testCase, now)], schema: PAYLOAD }),
+		HttpClientRequest.bodyJsonUnsafe({
+			data: [
+				{
+					aid: testCase.id,
+					dtm: String(now),
+					eid: randomUUID(),
+					p: 'mob',
+					tv: 'rozenite-fidelity-0',
+					...eventFields(testCase),
+				},
+			],
+			schema: PAYLOAD,
+		}),
 		micro.execute,
 		Effect.mapError((cause) => new Error(`collector rejected ${testCase.id}`, { cause }))
 	)

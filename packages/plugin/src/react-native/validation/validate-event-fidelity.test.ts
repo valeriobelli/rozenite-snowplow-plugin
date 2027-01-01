@@ -1,14 +1,13 @@
 import { expect, it } from 'vitest'
 
-import { CONTEXTS_SCHEMA, UNSTRUCT_EVENT_SCHEMA } from '../../shared/payload-fields'
+import { eventFields, type FidelityCase, fidelityCases, selfUri } from '#fidelity/cases'
+import { microResults } from '#fidelity/micro-results'
+
 import type { Answer, RegistryClient } from '../registry/client'
 import { createRegistryList } from '../registry/list'
 import { createSchemaResolver } from '../registry/schema-resolver'
 
-import cases from './fidelity/cases.json'
-import microResults from './fidelity/micro-results.json'
 import { formatIgluUri } from './parts'
-import type { JsonObject } from './run-validator'
 import { validateEvent } from './validate-event'
 
 const CASES_NEEDING_PARTS_ENVELOPES_OR_THE_RESOLVER = [
@@ -24,25 +23,6 @@ const CASES_NEEDING_PARTS_ENVELOPES_OR_THE_RESOLVER = [
 const ALLOWED: Record<string, string[]> = {
 	bad: ['invalid', 'unverifiable', 'not-found'],
 	good: ['valid', 'unverifiable'],
-}
-
-const micro: Record<string, { verdict: string }> = microResults
-
-interface FidelityCase {
-	data: unknown
-	id: string
-	rawEntity?: unknown
-	schema: JsonObject
-	supersededBy?: JsonObject
-}
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-	typeof value === 'object' && value !== null && !Array.isArray(value)
-
-const selfUri = (schema: JsonObject) => {
-	const self = isRecord(schema.self) ? schema.self : {}
-
-	return `iglu:${String(self.vendor)}/${String(self.name)}/${String(self.format)}/${String(self.version)}`
 }
 
 const staticRegistryServing = (testCase: FidelityCase): RegistryClient => {
@@ -63,37 +43,18 @@ const staticRegistryServing = (testCase: FidelityCase): RegistryClient => {
 	}
 }
 
-const payloadSentToMicro = (testCase: FidelityCase): Record<string, unknown> => {
-	const { data, rawEntity, schema } = testCase
-
-	if (rawEntity === undefined) {
-		return {
-			e: 'ue',
-			eid: '1',
-			ue_pr: JSON.stringify({ data: { data, schema: selfUri(schema) }, schema: UNSTRUCT_EVENT_SCHEMA }),
-		}
-	}
-
-	const contexts =
-		isRecord(rawEntity) && rawEntity.schema === CONTEXTS_SCHEMA
-			? rawEntity
-			: { data: [rawEntity], schema: CONTEXTS_SCHEMA }
-
-	return { co: JSON.stringify(contexts), e: 'se', eid: '1', se_ac: 'a', se_ca: 'c' }
-}
-
 const run = (testCase: FidelityCase) => {
 	const list = createRegistryList()
 
 	list.addConfig([{ name: 'Fidelity', url: 'https://fidelity.test' }])
 
 	return validateEvent(
-		payloadSentToMicro(testCase),
+		{ eid: '1', ...eventFields(testCase) },
 		createSchemaResolver({ client: staticRegistryServing(testCase), list })
 	)
 }
 
-const selected = cases.filter((testCase) => CASES_NEEDING_PARTS_ENVELOPES_OR_THE_RESOLVER.includes(testCase.id))
+const selected = fidelityCases.filter((testCase) => CASES_NEEDING_PARTS_ENVELOPES_OR_THE_RESOLVER.includes(testCase.id))
 
 const caseNamed = (id: string) => {
 	const testCase = selected.find((candidate) => candidate.id === id)
@@ -106,7 +67,7 @@ const caseNamed = (id: string) => {
 }
 
 const rows = selected.map(
-	(testCase) => [testCase.id, testCase, ALLOWED[micro[testCase.id]?.verdict ?? ''] ?? []] as const
+	(testCase) => [testCase.id, testCase, ALLOWED[microResults[testCase.id]?.verdict ?? ''] ?? []] as const
 )
 
 it('finds every selected case', () =>
@@ -131,7 +92,7 @@ it('is unverifiable when $supersededBy is not greater than the version, a case M
 		type: 'object',
 	}
 
-	expect(await run({ data: { value: 'x' }, id: 'superseded-older', schema })).toMatchObject({
+	expect(await run({ data: { value: 'x' }, expected: 'unverifiable', id: 'superseded-older', schema })).toMatchObject({
 		kind: 'done',
 		schemaState: 'unverifiable',
 	})

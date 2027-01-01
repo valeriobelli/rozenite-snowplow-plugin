@@ -12,7 +12,7 @@
 	],
 	// Tools, so their imports may come from devDependencies.
 	"supportEntry": [
-		"scripts/record-micro.mts",
+		"packages/plugin/fidelity/record.mts",
 		"e2e/e2e.config.ts",
 		"e2e/tests/**/*.e2e.ts",
 		"lint/oxlint.comments.config.ts",
@@ -65,17 +65,18 @@
 			{ "name": "device", "patterns": ["packages/plugin/src/react-native/**"] },
 			{ "name": "panel", "patterns": ["packages/plugin/src/ui/**", "packages/plugin/rozenite.config.ts"] },
 			{ "name": "shared", "patterns": ["packages/plugin/src/shared/**"] },
+			{ "name": "fidelity", "patterns": ["packages/plugin/fidelity/**"] },
 		],
 		"rules": [
 			{ "from": "entry", "allow": ["device", "shared"] },
 			{ "from": "device", "allow": ["shared"] },
 			{ "from": "panel", "allow": ["shared"], "allowTypeOnly": ["device"] },
 			{ "from": "shared", "allowTypeOnly": ["device"] },
-			{ "from": "tests", "allow": ["entry", "device", "panel", "shared"] },
+			{ "from": "tests", "allow": ["entry", "device", "panel", "shared", "fidelity"] },
 		],
 		"coverage": {
 			"requireAllFiles": true,
-			"allowUnmatched": ["example/**", "e2e/**", "scripts/**", "lint/**", "*.{ts,mts}", "packages/plugin/*.{ts,mts}"],
+			"allowUnmatched": ["example/**", "e2e/**", "lint/**", "*.{ts,mts}", "packages/plugin/*.{ts,mts}"],
 		},
 	},
 	// McCabe's classic limit. Split or test a function over it; never raise the limits or add fallow-ignore.

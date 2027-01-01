@@ -22,5 +22,5 @@ The end-to-end tests must show each delivery state on a real device, and check t
 ## Consequences
 
 - `pnpm e2e` needs Docker, locally and in CI, and network access to Docker Hub and Iglu Central.
-- Micro's version is pinned to the one the fidelity cases were recorded with (`scripts/record-micro.mts`). Bump both together.
+- Micro's version is pinned to the one the fidelity cases were recorded with (`packages/plugin/fidelity/record.mts`). Bump both together.
 - On Linux, Micro reaches the host through `host.docker.internal` only with `--add-host=host.docker.internal:host-gateway`, and the schema server must listen on `0.0.0.0`.

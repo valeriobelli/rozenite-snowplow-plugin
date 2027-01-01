@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
-import cases from './fidelity/cases.json'
-import microResults from './fidelity/micro-results.json'
+import { fidelityCases } from '#fidelity/cases'
+import { microResults } from '#fidelity/micro-results'
+
 import { prepareSchema } from './prepare-schema'
 import type { JsonObject } from './run-validator'
 import { validateData } from './validate-part'
@@ -185,18 +186,16 @@ describe('fidelity with Snowplow Micro', () => {
 		good: ['valid', 'unverifiable'],
 	}
 
-	const micro: Record<string, { verdict: string }> = microResults
-
-	const plain = cases.filter((testCase) => !NEED_THE_RESOLVER.has(testCase.id))
+	const plain = fidelityCases.filter((testCase) => !NEED_THE_RESOLVER.has(testCase.id))
 
 	it('leaves only the cases that need the resolver to validate-event-fidelity', () => {
 		expect(plain.filter((testCase) => 'rawEntity' in testCase)).toEqual([])
 		expect(plain.filter((testCase) => 'supersededBy' in testCase)).toEqual([])
-		expect(cases.length - plain.length).toBe(NEED_THE_RESOLVER.size)
+		expect(fidelityCases.length - plain.length).toBe(NEED_THE_RESOLVER.size)
 	})
 
 	const rows = plain.map(
-		(testCase) => [testCase.id, testCase, ALLOWED[micro[testCase.id]?.verdict ?? ''] ?? []] as const
+		(testCase) => [testCase.id, testCase, ALLOWED[microResults[testCase.id]?.verdict ?? ''] ?? []] as const
 	)
 
 	it.each(rows)('%s', (_id, testCase, allowedByMicro) => {

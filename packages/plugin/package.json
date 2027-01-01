@@ -28,6 +28,9 @@
 	"main": "./dist/react-native/cjs/react-native.js",
 	"module": "./dist/react-native/react-native.js",
 	"types": "./dist/react-native/react-native.d.ts",
+	"imports": {
+		"#fidelity/*": "./fidelity/*.mts"
+	},
 	"exports": {
 		".": {
 			"types": "./dist/react-native/react-native.d.ts",
@@ -47,8 +50,9 @@
 	"scripts": {
 		"build": "rozenite build",
 		"dev": "rozenite dev",
+		"fidelity:record": "node fidelity/record.mts",
 		"test": "vitest --run",
-		"typecheck": "tsc --noEmit"
+		"typecheck": "tsc --noEmit && tsc --noEmit -p fidelity"
 	},
 	"dependencies": {
 		"@cfworker/json-schema": "4.2.0",
@@ -58,6 +62,7 @@
 		"effect": "4.2.3"
 	},
 	"devDependencies": {
+		"@effect/platform-node": "4.2.3",
 		"@rozenite/testing": "catalog:",
 		"@rozenite/ui": "catalog:",
 		"@rozenite/vite-plugin": "catalog:",

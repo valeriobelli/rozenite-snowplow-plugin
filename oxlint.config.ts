@@ -52,7 +52,7 @@ export default defineConfig({
 		},
 		{
 			// Tests stub globals, build fixtures step by step and simulate failures.
-			files: ['**/*.test.{ts,tsx}', '**/fidelity/**', 'e2e/**'],
+			files: ['**/*.test.{ts,tsx}', 'e2e/**'],
 			rules: {
 				'functional/immutable-data': 'off',
 				'functional/no-classes': 'off',

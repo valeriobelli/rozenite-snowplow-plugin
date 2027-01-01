@@ -1,6 +1,8 @@
 import * as Option from 'effect/Option'
 import * as Schema from 'effect/Schema'
 
+import type { Verdict } from '../micro-results.mts'
+
 export const goodEvents = Schema.Array(
 	Schema.Struct({ event: Schema.Struct({ app_id: Schema.optionalKey(Schema.String) }) })
 )
@@ -34,11 +36,6 @@ const decodeSchemaMessage = Schema.decodeUnknownOption(
 const decodeFailureMessages = Schema.decodeUnknownOption(
 	Schema.Struct({ data: Schema.Struct({ failure: Schema.Struct({ messages: Schema.Array(Schema.Unknown) }) }) })
 )
-
-export interface Verdict {
-	readonly messages: ReadonlyArray<string>
-	readonly verdict: 'bad' | 'good'
-}
 
 const parseJson = (text: string): unknown => {
 	try {
