@@ -1,19 +1,12 @@
 import * as Option from 'effect/Option'
 import * as Schema from 'effect/Schema'
 
-import type { SnowplowEventMap } from '../../shared/protocol'
-import type { PanelConfig } from '../registry/list'
+import type { PanelConfig, SnowplowEventMap } from '../../shared/protocol'
+import { panelConfig, testRequestMessage } from '../../shared/protocol'
 
-const Config = Schema.Struct({
-	keys: Schema.Record(Schema.String, Schema.String),
-	registries: Schema.mutable(Schema.Array(Schema.Struct({ name: Schema.String, url: Schema.String }))),
-})
+const decodeConfigOption = Schema.decodeUnknownOption(panelConfig)
 
-const TestRequest = Schema.Struct({ requestId: Schema.String, url: Schema.String })
-
-const decodeConfigOption = Schema.decodeUnknownOption(Config)
-
-const decodeTestRequestOption = Schema.decodeUnknownOption(TestRequest)
+const decodeTestRequestOption = Schema.decodeUnknownOption(testRequestMessage)
 
 const isObject = Schema.is(Schema.Record(Schema.String, Schema.Unknown))
 

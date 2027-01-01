@@ -5,6 +5,7 @@ import type { CapturedEvent, SchemaState } from './src/shared/types'
 
 type Snapshot = SnowplowEventMap['snowplow:snapshot']
 
+// upstream: https://github.com/callstackincubator/rozenite/blob/bc4b7e7fbe038dcb33c129eac0c8be8521ca8cce/packages/vite-plugin/src/load-config.ts#L123-L134 Rozenite compiles only this file to CommonJS and runs it without require, so it imports types but no values, and checks the panel's messages by hand
 const isRecord = (value: unknown): value is Record<string, unknown> =>
 	typeof value === 'object' && value !== null && !Array.isArray(value)
 

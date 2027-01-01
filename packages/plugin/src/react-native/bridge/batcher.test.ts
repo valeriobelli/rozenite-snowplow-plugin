@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
+import type { StoreChange } from '../../shared/protocol'
 import type { CapturedEvent } from '../../shared/types'
-import type { StoreChange } from '../capture/event-store'
 
 import { createBatcher } from './batcher'
 

@@ -1,7 +1,8 @@
 import * as Option from 'effect/Option'
 import * as Schema from 'effect/Schema'
 
-import type { PanelConfig } from '../react-native/registry/list'
+import type { PanelConfig } from '../shared/protocol'
+import { panelConfig } from '../shared/protocol'
 
 import { EMPTY_CONFIG, tidyConfig } from './config'
 
@@ -14,11 +15,9 @@ const REGISTRIES_KEY = 'rozenite-snowplow-plugin:registries'
 
 const KEYS_KEY = 'rozenite-snowplow-plugin:keys'
 
-const decodeStoredRegistries = Schema.decodeUnknownOption(
-	Schema.fromJsonString(Schema.mutable(Schema.Array(Schema.Struct({ name: Schema.String, url: Schema.String }))))
-)
+const decodeStoredRegistries = Schema.decodeUnknownOption(Schema.fromJsonString(panelConfig.fields.registries))
 
-const decodeStoredKeys = Schema.decodeUnknownOption(Schema.fromJsonString(Schema.Record(Schema.String, Schema.String)))
+const decodeStoredKeys = Schema.decodeUnknownOption(Schema.fromJsonString(panelConfig.fields.keys))
 
 const ignoringStorageErrors = <T>(run: () => T, fallback: T): T => {
 	try {

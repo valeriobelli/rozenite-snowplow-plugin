@@ -71,8 +71,8 @@
 		"rules": [
 			{ "from": "entry", "allow": ["device", "shared"] },
 			{ "from": "device", "allow": ["shared"] },
-			{ "from": "panel", "allow": ["shared"], "allowTypeOnly": ["device"] },
-			{ "from": "shared", "allowTypeOnly": ["device"] },
+			{ "from": "panel", "allow": ["shared"] },
+			{ "from": "shared", "allow": [] },
 			{ "from": "tests", "allow": ["entry", "device", "panel", "shared", "fidelity"] },
 		],
 		"coverage": {

@@ -1,7 +1,5 @@
+import type { EventKey, StoreChange } from '../../shared/protocol'
 import type { CapturedEvent } from '../../shared/types'
-import type { StoreChange } from '../capture/event-store'
-
-type EventKey = StoreChange['removed'][number]
 
 type Entry = { event: CapturedEvent; kind: 'upserted' } | { key: EventKey; kind: 'removed' }
 

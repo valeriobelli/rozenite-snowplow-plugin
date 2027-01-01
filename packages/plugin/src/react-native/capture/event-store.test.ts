@@ -1,6 +1,8 @@
 import { beforeEach, expect, it } from 'vitest'
 
-import type { EventStore, StoreChange } from './event-store'
+import type { StoreChange } from '../../shared/protocol'
+
+import type { EventStore } from './event-store'
 import { createEventStore } from './event-store'
 
 const payload = (eid: string): Record<string, unknown> => ({ dtm: '1000', e: 'se', eid, se_ac: 'add', se_ca: 'cart' })

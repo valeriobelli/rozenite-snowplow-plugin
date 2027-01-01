@@ -1,3 +1,4 @@
+import type { EventKey, StoreChange } from '../../shared/protocol'
 import type { CapturedEvent } from '../../shared/types'
 
 import { notifyAll } from './notify'
@@ -6,16 +7,6 @@ export interface Outcome {
 	delivery: 'delivered' | 'failed' | 'retrying'
 	message?: string
 	status?: number
-}
-
-export interface EventKey {
-	eid: string
-	namespace: string
-}
-
-export interface StoreChange {
-	removed: EventKey[]
-	upserted: CapturedEvent[]
 }
 
 export interface TrackerConfig {

@@ -1,12 +1,13 @@
+import type { StoreChange, TrackerView } from '../../shared/protocol'
 import type { CapturedEvent } from '../../shared/types'
 
 import { events, trackers } from './store-reads'
 import { settle } from './store-settle'
-import type { Outcome, StoreChange, TrackerConfig } from './store-state'
+import type { Outcome, TrackerConfig } from './store-state'
 import { createState, subscribe } from './store-state'
 import { capture, clear, registerTracker, setSchemaResult } from './store-writes'
 
-export type { Outcome, StoreChange } from './store-state'
+export type { Outcome } from './store-state'
 
 export interface EventStore {
 	capture: (namespace: string, payload: Record<string, unknown>) => void
@@ -20,7 +21,7 @@ export interface EventStore {
 	) => void
 	settle: (namespace: string, payloads: Record<string, unknown>[], outcome: Outcome) => void
 	subscribe: (listener: (change: StoreChange) => void) => () => void
-	trackers: () => { endpoint: string; eventCount: number; namespace: string; validation: boolean }[]
+	trackers: () => TrackerView[]
 }
 
 export const createEventStore = (): EventStore => {

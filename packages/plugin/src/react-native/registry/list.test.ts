@@ -1,8 +1,9 @@
 import { beforeEach, expect, it } from 'vitest'
 
 import { IGLU_CENTRAL_URL } from '../../shared/constants'
+import type { PanelConfig } from '../../shared/protocol'
 
-import type { PanelConfig, RegistryList } from './list'
+import type { RegistryList } from './list'
 import { createRegistryList } from './list'
 
 const REDIRECT_WARNING = 'redirected to another host: the key may have been sent there'
@@ -96,14 +97,12 @@ it('reports no change for the same panel config', () => {
 })
 
 it('does not keep a reference to the panel config', () => {
-	const config: PanelConfig = {
-		keys: { 'https://a.test': 'secret' },
-		registries: [{ name: 'A', url: 'https://a.test' }],
-	}
+	const keys: Record<string, string> = { 'https://a.test': 'secret' }
+	const registries = [{ name: 'A', url: 'https://a.test' }]
 
-	list.setPanelConfig(config)
-	config.keys['https://a.test'] = 'changed'
-	config.registries.push({ name: 'B', url: 'https://b.test' })
+	list.setPanelConfig({ keys, registries })
+	keys['https://a.test'] = 'changed'
+	registries.push({ name: 'B', url: 'https://b.test' })
 
 	expect(list.all()[0]).toEqual({ key: 'secret', name: 'A', source: 'panel', url: 'https://a.test' })
 	expect(urls()).toEqual(['https://a.test', IGLU_CENTRAL_URL])

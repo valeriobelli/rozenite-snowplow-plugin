@@ -1,5 +1,6 @@
+import type { StoreChange } from '../../shared/protocol'
 import type { CapturedEvent } from '../../shared/types'
-import type { EventStore, StoreChange } from '../capture/event-store'
+import type { EventStore } from '../capture/event-store'
 import type { SchemaResolver } from '../registry/schema-resolver'
 import type { EventValidation } from '../validation/validate-event'
 import { validateEvent } from '../validation/validate-event'

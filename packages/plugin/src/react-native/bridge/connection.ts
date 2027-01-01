@@ -1,7 +1,6 @@
 import type { RozeniteDevToolsClient } from '@rozenite/plugin-bridge'
 
-import type { SnowplowEventMap } from '../../shared/protocol'
-import type { StoreChange } from '../capture/event-store'
+import type { SnowplowEventMap, StoreChange } from '../../shared/protocol'
 import type { Session } from '../session/session'
 import { guard } from '../session/validation'
 

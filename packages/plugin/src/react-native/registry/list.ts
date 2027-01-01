@@ -1,24 +1,12 @@
 import { IGLU_CENTRAL_URL } from '../../shared/constants'
+import type { PanelConfig, RegistryView } from '../../shared/protocol'
 import { normalizeUrl } from '../../shared/registry-url'
-
-export interface PanelConfig {
-	keys: Record<string, string>
-	registries: RegistryEntry[]
-}
 
 export interface Registry {
 	key: null | string
 	name: string
-	source: 'central' | 'config' | 'panel'
+	source: RegistryView['source']
 	url: string
-}
-
-interface RegistryView {
-	keySet: boolean
-	name: string
-	source: Registry['source']
-	url: string
-	warning: null | string
 }
 
 export interface RegistryList {
@@ -29,10 +17,7 @@ export interface RegistryList {
 	views: () => RegistryView[]
 }
 
-interface RegistryEntry {
-	name: string
-	url: string
-}
+type RegistryEntry = PanelConfig['registries'][number]
 
 interface Panel {
 	keyByUrl: Map<string, string>

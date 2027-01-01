@@ -1,5 +1,6 @@
 import * as Schema from 'effect/Schema'
 
+import type { TestResult } from '../../shared/protocol'
 import type { IgluKey } from '../validation/parts'
 import type { JsonObject } from '../validation/run-validator'
 
@@ -11,12 +12,6 @@ export type Answer =
 	| { kind: 'failed'; reason: string; redirected?: true }
 	| { kind: 'missing' }
 	| { kind: 'schema'; schema: JsonObject }
-
-export type TestResult =
-	| { kind: 'failed'; reason: string; redirected?: true }
-	| { kind: 'ok' }
-	| { kind: 'rejected' }
-	| { kind: 'untestable' }
 
 interface FetchOptions {
 	bypassCache: boolean
