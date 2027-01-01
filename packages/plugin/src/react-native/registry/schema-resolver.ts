@@ -1,3 +1,5 @@
+import * as Effect from 'effect/Effect'
+
 import type { IgluKey } from '../validation/parts'
 import { formatIgluUri } from '../validation/parts'
 import type { JsonObject } from '../validation/run-validator'
@@ -72,8 +74,7 @@ const createGeneration = (bypassCache: boolean): Generation => ({
 const fetchWithoutThrowing = (deps: Deps, generation: Generation, registry: Registry, key: IgluKey) =>
 	Promise.resolve()
 		.then(() =>
-			deps.client.fetchSchema(registry, key, {
-				bypassCache: generation.bypassCache,
+			Effect.runPromise(deps.client.fetchSchema(registry, key, { bypassCache: generation.bypassCache }), {
 				signal: generation.controller.signal,
 			})
 		)

@@ -1,3 +1,4 @@
+import * as Effect from 'effect/Effect'
 import { afterEach, expect, it, vi } from 'vitest'
 
 import type { IgluKey } from '../validation/parts'
@@ -29,8 +30,8 @@ const hangingUntilAborted: typeof fetch = (_input, init) =>
 		init?.signal?.addEventListener('abort', () => reject(new Error('aborted')))
 	})
 
-const fetchWith = (fetchImpl: typeof fetch, signal: AbortSignal) =>
-	createRegistryClient(fetchImpl).fetchSchema(registry, key, { bypassCache: false, signal })
+const fetchWith = (fetchImpl: typeof fetch, signal?: AbortSignal) =>
+	Effect.runPromise(createRegistryClient(fetchImpl).fetchSchema(registry, key, { bypassCache: false }), { signal })
 
 class ReactNative076Url {
 	get host(): string {
@@ -49,24 +50,23 @@ afterEach(() => {
 it('compares origins without the URL class, whose getters throw on React Native 0.76', async () => {
 	vi.stubGlobal('URL', ReactNative076Url)
 
-	await expect(fetchWith(endingOn('https://other.example/schemas/x'), new AbortController().signal)).resolves.toEqual({
+	await expect(fetchWith(endingOn('https://other.example/schemas/x'))).resolves.toEqual({
 		kind: 'failed',
 		reason: 'redirected to another host: the key may have been sent there',
 		redirected: true,
 	})
 
-	await expect(fetchWith(endingOn('HTTPS://Acme.test:443/api/x'), new AbortController().signal)).resolves.toEqual({
-		kind: 'schema',
-		schema,
-	})
+	await expect(fetchWith(endingOn('HTTPS://Acme.test:443/api/x'))).resolves.toEqual({ kind: 'schema', schema })
 })
 
-it("forwards the caller's abort without AbortSignal.any, which React Native's abort-controller polyfill lacks", async () => {
+it("aborts the request when interrupted, without AbortSignal.any, which React Native's abort-controller polyfill lacks", async () => {
 	vi.stubGlobal('AbortSignal', {})
 
+	const stub = vi.fn<typeof fetch>(hangingUntilAborted)
 	const controller = new AbortController()
-	const answer = fetchWith(hangingUntilAborted, controller.signal)
+	const answer = fetchWith(stub, controller.signal)
 
 	controller.abort()
-	await expect(answer).resolves.toEqual({ kind: 'failed', reason: 'cancelled' })
+	await expect(answer).rejects.toThrow('All fibers interrupted without error')
+	expect(stub.mock.calls[0]?.[1]?.signal?.aborted).toBe(true)
 })

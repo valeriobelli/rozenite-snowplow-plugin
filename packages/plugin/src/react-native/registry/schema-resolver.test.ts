@@ -1,3 +1,4 @@
+import * as Effect from 'effect/Effect'
 import { expect, it, vi } from 'vitest'
 
 import { IGLU_CENTRAL_URL } from '../../shared/constants'
@@ -120,10 +121,10 @@ it('marks the registry when a keyed request was redirected', async () => {
 	expect(markRedirected).toHaveBeenCalledWith(ACME)
 })
 
-it('treats a client that rejects as a failed registry', async () => {
+it('treats a client whose effect dies as a failed registry', async () => {
 	const { client, resolver } = createResolverHarness()
 
-	client.fetchSchema.mockRejectedValueOnce(new Error('boom'))
+	client.fetchSchema.mockReturnValueOnce(Effect.die(new Error('boom')))
 
 	await expect(resolver().resolve(mobileKey)).resolves.toEqual({
 		reason: 'Iglu Central: unexpected error',

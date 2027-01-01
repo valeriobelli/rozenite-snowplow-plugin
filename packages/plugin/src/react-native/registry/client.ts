@@ -1,3 +1,4 @@
+import * as Effect from 'effect/Effect'
 import * as Schema from 'effect/Schema'
 
 import type { TestResult } from '../../shared/protocol'
@@ -15,22 +16,16 @@ export type Answer =
 
 interface FetchOptions {
 	bypassCache: boolean
-	signal: AbortSignal
 }
 
 export interface RegistryClient {
-	fetchSchema: (registry: Registry, key: IgluKey, options: FetchOptions) => Promise<Answer>
-	test: (registry: Registry) => Promise<TestResult>
+	fetchSchema: (registry: Registry, key: IgluKey, options: FetchOptions) => Effect.Effect<Answer>
+	test: (registry: Registry) => Effect.Effect<TestResult>
 }
 
 type Failure = Extract<Answer, { kind: 'failed' }>
 
 type Reply = { kind: 'body'; text: string } | { kind: 'status'; status: number } | Failure
-
-interface SendOptions {
-	bypassCache: boolean
-	signal?: AbortSignal
-}
 
 const TIMEOUT_MS = 5000
 
@@ -63,9 +58,7 @@ const keyMayHaveLeaked = (registry: Registry, response: Response) =>
 
 const failed = (reason: string): Failure => ({ kind: 'failed', reason })
 
-const isAbortedNow = (signal?: AbortSignal) => signal?.aborted === true
-
-const requestInit = (registry: Registry, options: SendOptions, signal: AbortSignal): RequestInit => ({
+const requestInit = (registry: Registry, options: FetchOptions, signal: AbortSignal): RequestInit => ({
 	...(options.bypassCache ? { cache: 'no-store' as const } : {}),
 	headers: registry.key === null ? {} : { apikey: registry.key },
 	signal,
@@ -83,45 +76,13 @@ const replyOf = async (registry: Registry, response: Response): Promise<Reply> =
 	return { kind: 'body', text: await response.text() }
 }
 
-const failureReason = (callerSignal: AbortSignal | undefined, ownSignal: AbortSignal) => {
-	if (isAbortedNow(callerSignal)) {
-		return 'cancelled'
-	}
-
-	return ownSignal.aborted ? 'timed out after 5 seconds' : 'network error'
-}
-
-const send = async (
-	fetchImpl: typeof fetch,
-	registry: Registry,
-	path: string,
-	options: SendOptions
-): Promise<Reply> => {
-	if (isAbortedNow(options.signal)) {
-		return failed('cancelled')
-	}
-
-	const controller = new AbortController()
-
-	const cancel = () => {
-		controller.abort()
-	}
-
-	const timer = setTimeout(cancel, TIMEOUT_MS)
-
-	options.signal?.addEventListener('abort', cancel)
-
-	try {
-		const response = await fetchImpl(`${registry.url}${path}`, requestInit(registry, options, controller.signal))
-
-		return await replyOf(registry, response)
-	} catch {
-		return failed(failureReason(options.signal, controller.signal))
-	} finally {
-		clearTimeout(timer)
-		options.signal?.removeEventListener('abort', cancel)
-	}
-}
+const send = (fetchImpl: typeof fetch, registry: Registry, path: string, options: FetchOptions): Effect.Effect<Reply> =>
+	Effect.tryPromise(async (signal) =>
+		replyOf(registry, await fetchImpl(`${registry.url}${path}`, requestInit(registry, options, signal)))
+	).pipe(
+		Effect.orElseSucceed(() => failed('network error')),
+		Effect.timeoutOrElse({ duration: TIMEOUT_MS, orElse: () => Effect.succeed(failed('timed out after 5 seconds')) })
+	)
 
 const parseJson = (text: string): { ok: false } | { ok: true; value: unknown } => {
 	try {
@@ -158,15 +119,7 @@ const readSchema = (text: string, key: IgluKey): Answer => {
 	return { kind: 'schema', schema }
 }
 
-const fetchSchemaWith = async (
-	fetchImpl: typeof fetch,
-	registry: Registry,
-	key: IgluKey,
-	options: FetchOptions
-): Promise<Answer> => {
-	const path = `/schemas/${key.vendor}/${key.name}/${key.format}/${key.version.join('-')}`
-	const reply = await send(fetchImpl, registry, path, options)
-
+const answerOf = (reply: Reply, key: IgluKey): Answer => {
 	if (reply.kind === 'failed') {
 		return reply
 	}
@@ -190,9 +143,7 @@ const readServerMeta = (text: string): TestResult => {
 	return grantsSchemaRead(json.value) ? { kind: 'ok' } : { kind: 'rejected' }
 }
 
-const testWith = async (fetchImpl: typeof fetch, registry: Registry): Promise<TestResult> => {
-	const reply = await send(fetchImpl, registry, '/meta/server', { bypassCache: true })
-
+const testResultOf = (reply: Reply): TestResult => {
 	if (reply.kind === 'failed') {
 		return reply
 	}
@@ -213,6 +164,10 @@ const testWith = async (fetchImpl: typeof fetch, registry: Registry): Promise<Te
 }
 
 export const createRegistryClient = (fetchImpl: typeof fetch): RegistryClient => ({
-	fetchSchema: (registry, key, options) => fetchSchemaWith(fetchImpl, registry, key, options),
-	test: (registry) => testWith(fetchImpl, registry),
+	fetchSchema: (registry, key, options) =>
+		Effect.map(
+			send(fetchImpl, registry, `/schemas/${key.vendor}/${key.name}/${key.format}/${key.version.join('-')}`, options),
+			(reply) => answerOf(reply, key)
+		),
+	test: (registry) => Effect.map(send(fetchImpl, registry, '/meta/server', { bypassCache: true }), testResultOf),
 })

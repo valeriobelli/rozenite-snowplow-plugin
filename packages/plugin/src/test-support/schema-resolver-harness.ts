@@ -1,3 +1,4 @@
+import * as Effect from 'effect/Effect'
 import { vi } from 'vitest'
 
 import type { Answer, RegistryClient } from '../react-native/registry/client'
@@ -28,7 +29,6 @@ export const schemaOf = (key: IgluKey, extra: Record<string, unknown> = {}) => (
 
 export interface Call {
 	registry: Registry
-	signal: AbortSignal
 	uri: string
 }
 
@@ -52,12 +52,12 @@ export const createResolverHarness = (): ResolverHarness => {
 	}
 
 	const client = {
-		fetchSchema: vi.fn<RegistryClient['fetchSchema']>((registry, key, { signal }) => {
+		fetchSchema: vi.fn<RegistryClient['fetchSchema']>((registry, key) => {
 			const uri = formatIgluUri(key)
 
-			record({ registry, signal, uri })
+			record({ registry, uri })
 
-			return Promise.resolve(answers.get(`${registry.url} ${uri}`) ?? { kind: 'missing' })
+			return Effect.succeed(answers.get(`${registry.url} ${uri}`) ?? { kind: 'missing' })
 		}),
 		test: vi.fn<RegistryClient['test']>(),
 	}

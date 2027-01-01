@@ -1,3 +1,5 @@
+import * as Effect from 'effect/Effect'
+
 import type { PanelConfig, TestResult } from '../../shared/protocol'
 import { normalizeUrl } from '../../shared/registry-url'
 import type { EventStore } from '../capture/event-store'
@@ -26,22 +28,27 @@ interface Deps {
 	fetch: typeof fetch
 }
 
-const testRegistry = async (list: RegistryList, client: RegistryClient, url: string): Promise<TestResult> => {
+const checkRegistry = (list: RegistryList, client: RegistryClient, url: string): Effect.Effect<TestResult> => {
 	const normalized = normalizeUrl(url)
 	const registry = list.all().find((entry) => entry.url === normalized)
 
 	if (registry === undefined) {
-		return { kind: 'failed', reason: 'unknown registry' }
+		return Effect.succeed({ kind: 'failed', reason: 'unknown registry' })
 	}
 
-	const result = await client.test(registry).catch((): TestResult => ({ kind: 'failed', reason: 'unexpected error' }))
-
-	if (result.kind === 'failed' && result.redirected === true) {
-		list.markRedirected(registry.url)
-	}
-
-	return result
+	return Effect.tap(client.test(registry), (result) =>
+		Effect.sync(() => {
+			if (result.kind === 'failed' && result.redirected === true) {
+				list.markRedirected(registry.url)
+			}
+		})
+	)
 }
+
+const testRegistry = (list: RegistryList, client: RegistryClient, url: string) =>
+	Effect.suspend(() => checkRegistry(list, client, url)).pipe(
+		Effect.catchCause(() => Effect.succeed<TestResult>({ kind: 'failed', reason: 'unexpected error' }))
+	)
 
 const createListeners = () => {
 	const listeners = new Set<() => void>()
@@ -96,10 +103,7 @@ export const createSession = (deps: Deps): Session => {
 		registries: () => list.views(),
 		store: storeFollowingValidationFlag,
 		subscribeToSetupChanges: subscribe,
-		testRegistry: (url) =>
-			testRegistry(list, client, url).finally(() => {
-				notify()
-			}),
+		testRegistry: (url) => Effect.runPromise(Effect.ensuring(testRegistry(list, client, url), Effect.sync(notify))),
 		wrap: (config, options) => {
 			const wrapped = wrap(config, options)
 

@@ -1,3 +1,4 @@
+import * as Effect from 'effect/Effect'
 import { expect, it } from 'vitest'
 
 import { eventFields, type FidelityCase, fidelityCases, selfUri } from '#fidelity/cases'
@@ -37,9 +38,9 @@ const staticRegistryServing = (testCase: FidelityCase): RegistryClient => {
 			const schema = registry.url === 'https://fidelity.test' ? served.get(formatIgluUri(key)) : undefined
 			const answer: Answer = schema === undefined ? { kind: 'missing' } : { kind: 'schema', schema }
 
-			return Promise.resolve(answer)
+			return Effect.succeed(answer)
 		},
-		test: () => Promise.resolve({ kind: 'untestable' }),
+		test: () => Effect.succeed({ kind: 'untestable' }),
 	}
 }
 

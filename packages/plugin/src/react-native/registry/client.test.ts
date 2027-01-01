@@ -1,6 +1,7 @@
 import type { IncomingMessage, Server, ServerResponse } from 'node:http'
 import { createServer } from 'node:http'
 
+import * as Effect from 'effect/Effect'
 import { afterEach, expect, it, vi } from 'vitest'
 
 import type { IgluKey } from '../validation/parts'
@@ -59,11 +60,10 @@ const registry = (url: string, apiKey: null | string = null): Registry => ({
 	url,
 })
 
-const fetchFrom = (url: string, apiKey: null | string = null) =>
-	createRegistryClient(fetch).fetchSchema(registry(url, apiKey), key, {
-		bypassCache: false,
-		signal: new AbortController().signal,
-	})
+const answerFrom = (fetchImpl: typeof fetch, target: Registry, bypassCache = false) =>
+	Effect.runPromise(createRegistryClient(fetchImpl).fetchSchema(target, key, { bypassCache }))
+
+const fetchFrom = (url: string, apiKey: null | string = null) => answerFrom(fetch, registry(url, apiKey))
 
 const serve = (status: number, body: string, contentType = 'application/json'): Handler => {
 	const handler: Handler = (_request, response) => {
@@ -90,6 +90,10 @@ const hangingUntilAborted: typeof fetch = (_input, init) =>
 	})
 
 const unreachable: typeof fetch = () => Promise.reject(new TypeError('Network request failed'))
+
+const throwingBeforePromise: typeof fetch = () => {
+	throw new TypeError('Invalid URL')
+}
 
 it('requests {base}/schemas/{vendor}/{name}/{format}/{version} with the apikey header', async () => {
 	const seen: IncomingMessage[] = []
@@ -159,11 +163,7 @@ it('fails when the schema has no self block', async () => {
 it('gives up after 5 seconds', async () => {
 	vi.useFakeTimers()
 
-	const answer = createRegistryClient(hangingUntilAborted).fetchSchema(registry('https://acme.test'), key, {
-		bypassCache: false,
-		signal: new AbortController().signal,
-	})
-
+	const answer = answerFrom(hangingUntilAborted, registry('https://acme.test'))
 	const settled = vi.fn<(answer: Answer) => void>()
 
 	void answer.then(settled)
@@ -173,37 +173,19 @@ it('gives up after 5 seconds', async () => {
 	await expect(answer).resolves.toEqual({ kind: 'failed', reason: 'timed out after 5 seconds' })
 })
 
-it('stops when the caller aborts', async () => {
-	const controller = new AbortController()
-
-	const answer = createRegistryClient(hangingUntilAborted).fetchSchema(registry('https://acme.test'), key, {
-		bypassCache: false,
-		signal: controller.signal,
-	})
-
-	controller.abort()
-	await expect(answer).resolves.toEqual({ kind: 'failed', reason: 'cancelled' })
-})
-
 it('bypasses the HTTP cache on request', async () => {
 	const stub = vi.fn<typeof fetch>(endingOn('https://acme.test/x', 404, ''))
 
-	await createRegistryClient(stub).fetchSchema(registry('https://acme.test'), key, {
-		bypassCache: true,
-		signal: new AbortController().signal,
-	})
-
+	await answerFrom(stub, registry('https://acme.test'), true)
 	expect(stub.mock.calls[0]?.[1]).toMatchObject({ cache: 'no-store' })
 })
 
 it('fails when a request with a key ends on another origin', async () => {
-	const client = createRegistryClient(endingOn('https://other.example/schemas/x', 200, JSON.stringify(schema)))
-
 	await expect(
-		client.fetchSchema(registry('https://acme.test/api', 'secret-key'), key, {
-			bypassCache: false,
-			signal: new AbortController().signal,
-		})
+		answerFrom(
+			endingOn('https://other.example/schemas/x', 200, JSON.stringify(schema)),
+			registry('https://acme.test/api', 'secret-key')
+		)
 	).resolves.toEqual({
 		kind: 'failed',
 		reason: 'redirected to another host: the key may have been sent there',
@@ -214,13 +196,11 @@ it('fails when a request with a key ends on another origin', async () => {
 })
 
 it('treats a different case or a default port as the same origin', async () => {
-	const client = createRegistryClient(endingOn('HTTPS://Acme.test:443/api/schemas/x', 200, JSON.stringify(schema)))
-
 	await expect(
-		client.fetchSchema(registry('https://acme.test/api', 'secret-key'), key, {
-			bypassCache: false,
-			signal: new AbortController().signal,
-		})
+		answerFrom(
+			endingOn('HTTPS://Acme.test:443/api/schemas/x', 200, JSON.stringify(schema)),
+			registry('https://acme.test/api', 'secret-key')
+		)
 	).resolves.toEqual({ kind: 'schema', schema })
 })
 
@@ -235,29 +215,18 @@ it('accepts a redirect when there is no key', async () => {
 	await expect(fetchFrom(base)).resolves.toEqual({ kind: 'schema', schema })
 })
 
-it('returns cancelled without fetching when the signal is already aborted', async () => {
-	const stub = vi.fn<typeof fetch>(hangingUntilAborted)
-	const controller = new AbortController()
-
-	controller.abort()
-
-	await expect(
-		createRegistryClient(stub).fetchSchema(registry('https://acme.test'), key, {
-			bypassCache: false,
-			signal: controller.signal,
-		})
-	).resolves.toEqual({ kind: 'failed', reason: 'cancelled' })
-
-	expect(stub).not.toHaveBeenCalled()
+it('fails on a network error', async () => {
+	await expect(answerFrom(unreachable, registry('https://acme.test'))).resolves.toEqual({
+		kind: 'failed',
+		reason: 'network error',
+	})
 })
 
-it('fails on a network error', async () => {
-	await expect(
-		createRegistryClient(unreachable).fetchSchema(registry('https://acme.test'), key, {
-			bypassCache: false,
-			signal: new AbortController().signal,
-		})
-	).resolves.toEqual({ kind: 'failed', reason: 'network error' })
+it('fails with a network error when fetch throws before it returns a promise', async () => {
+	await expect(answerFrom(throwingBeforePromise, registry('https://acme.test'))).resolves.toEqual({
+		kind: 'failed',
+		reason: 'network error',
+	})
 })
 
 it('keeps every key of the schema, not only the declared self block', async () => {
@@ -268,12 +237,7 @@ it('keeps every key of the schema, not only the declared self block', async () =
 })
 
 it('accepts a keyed answer with an empty url, which means the platform did not report where it ended', async () => {
-	const client = createRegistryClient(endingOn('', 200, JSON.stringify(schema)))
-
 	await expect(
-		client.fetchSchema(registry('https://acme.test', 'secret-key'), key, {
-			bypassCache: false,
-			signal: new AbortController().signal,
-		})
+		answerFrom(endingOn('', 200, JSON.stringify(schema)), registry('https://acme.test', 'secret-key'))
 	).resolves.toEqual({ kind: 'schema', schema })
 })

@@ -1,6 +1,7 @@
 import type { IncomingMessage, Server, ServerResponse } from 'node:http'
 import { createServer } from 'node:http'
 
+import * as Effect from 'effect/Effect'
 import { afterEach, expect, it } from 'vitest'
 
 import { createRegistryClient } from './client'
@@ -53,7 +54,10 @@ const serve = (status: number, body: string, contentType = 'application/json'): 
 
 const meta = (authInfo: Record<string, unknown>) => JSON.stringify({ authInfo, version: '0.12.0' })
 
-const testAgainst = async (handler: Handler) => createRegistryClient(fetch).test(registry(await start(handler)))
+const testWith = (fetchImpl: typeof fetch, url: string) =>
+	Effect.runPromise(createRegistryClient(fetchImpl).test(registry(url)))
+
+const testAgainst = async (handler: Handler) => testWith(fetch, await start(handler))
 
 const unreachable: typeof fetch = () => Promise.reject(new TypeError('Network request failed'))
 
@@ -79,11 +83,9 @@ it('tests a key through {base}/meta/server', async () => {
 		answers[seen.length - 1]?.(request, response)
 	})
 
-	const client = createRegistryClient(fetch)
-
-	await expect(client.test(registry(`${base}/api`))).resolves.toEqual({ kind: 'ok' })
-	await expect(client.test(registry(`${base}/api`))).resolves.toEqual({ kind: 'rejected' })
-	await expect(client.test(registry(`${base}/api`))).resolves.toEqual({ kind: 'untestable' })
+	await expect(testWith(fetch, `${base}/api`)).resolves.toEqual({ kind: 'ok' })
+	await expect(testWith(fetch, `${base}/api`)).resolves.toEqual({ kind: 'rejected' })
+	await expect(testWith(fetch, `${base}/api`)).resolves.toEqual({ kind: 'untestable' })
 	expect(seen.map(({ url }) => url)).toEqual(['/api/meta/server', '/api/meta/server', '/api/meta/server'])
 	expect(seen[0]?.headers.apikey).toBe('secret-key')
 })
@@ -108,14 +110,14 @@ it('fails the connection test on a server error', async () => {
 })
 
 it('fails the connection test on a network error', async () => {
-	await expect(createRegistryClient(unreachable).test(registry('https://acme.test'))).resolves.toEqual({
+	await expect(testWith(unreachable, 'https://acme.test')).resolves.toEqual({
 		kind: 'failed',
 		reason: 'network error',
 	})
 })
 
 it('fails the connection test when /meta/server redirects to another origin with a key', async () => {
-	await expect(createRegistryClient(redirectedToOtherOrigin).test(registry('https://acme.test'))).resolves.toEqual({
+	await expect(testWith(redirectedToOtherOrigin, 'https://acme.test')).resolves.toEqual({
 		kind: 'failed',
 		reason: 'redirected to another host: the key may have been sent there',
 		redirected: true,

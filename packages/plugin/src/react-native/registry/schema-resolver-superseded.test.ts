@@ -1,3 +1,4 @@
+import * as Effect from 'effect/Effect'
 import { expect, it, vi } from 'vitest'
 
 import { IGLU_CENTRAL_URL } from '../../shared/constants'
@@ -97,13 +98,13 @@ it('abandons a reset during the $supersededBy follow-up and asks again next time
 	answer(IGLU_CENTRAL_URL, mobileKey, { kind: 'schema', schema: schemaOf(mobileKey, { $supersededBy: '1-0-1' }) })
 	answer(IGLU_CENTRAL_URL, newer, { kind: 'schema', schema: schemaOf(newer) })
 
-	client.fetchSchema.mockImplementationOnce((registry, key, { signal }) => {
-		record({ registry, signal, uri: formatIgluUri(key) })
+	client.fetchSchema.mockImplementationOnce((registry, key) => {
+		record({ registry, uri: formatIgluUri(key) })
 
-		return Promise.resolve({ kind: 'schema', schema: schemaOf(mobileKey, { $supersededBy: '1-0-1' }) })
+		return Effect.succeed({ kind: 'schema', schema: schemaOf(mobileKey, { $supersededBy: '1-0-1' }) })
 	})
 
-	client.fetchSchema.mockImplementationOnce(() => pending.promise)
+	client.fetchSchema.mockImplementationOnce(() => Effect.promise(() => pending.promise))
 
 	const schemas = resolver()
 	const first = schemas.resolve(mobileKey)

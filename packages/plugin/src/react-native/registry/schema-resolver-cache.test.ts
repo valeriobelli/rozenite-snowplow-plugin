@@ -1,3 +1,4 @@
+import * as Effect from 'effect/Effect'
 import { expect, it, vi } from 'vitest'
 
 import { IGLU_CENTRAL_URL } from '../../shared/constants'
@@ -51,7 +52,7 @@ it('shares a request in progress', async () => {
 	const { client, resolver } = createResolverHarness()
 	const pending = deferred()
 
-	client.fetchSchema.mockImplementationOnce(() => pending.promise)
+	client.fetchSchema.mockImplementationOnce(() => Effect.promise(() => pending.promise))
 
 	const schemas = resolver()
 	const first = schemas.resolve(mobileKey)
@@ -72,11 +73,13 @@ it('abandons requests in progress on reset and does not cache their answers', as
 	const pending = deferred()
 	const signals: AbortSignal[] = []
 
-	client.fetchSchema.mockImplementationOnce((_registry, _key, { signal }) => {
-		signals.push(signal)
+	client.fetchSchema.mockImplementationOnce(() =>
+		Effect.promise((signal) => {
+			signals.push(signal)
 
-		return pending.promise
-	})
+			return pending.promise
+		})
+	)
 
 	const schemas = resolver()
 	const first = schemas.resolve(mobileKey)
@@ -97,7 +100,7 @@ it('does not mark a registry for a redirect answered after a reset, whose key ma
 	const markRedirected = vi.spyOn(list, 'markRedirected')
 
 	list.setPanelConfig({ keys: { [ACME]: 'secret-key' }, registries: [{ name: 'Acme', url: ACME }] })
-	client.fetchSchema.mockImplementationOnce(() => pending.promise)
+	client.fetchSchema.mockImplementationOnce(() => Effect.promise(() => pending.promise))
 
 	const schemas = resolver()
 	const first = schemas.resolve(acmeKey)
