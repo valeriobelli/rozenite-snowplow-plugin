@@ -1,8 +1,8 @@
 import type { RozeniteDevToolsClient } from '@rozenite/plugin-bridge'
 
 import type { SnowplowEventMap, StoreChange } from '../../shared/protocol'
+import { guard } from '../errors/guard'
 import type { Session } from '../session/session'
-import { guard } from '../session/validation'
 
 import type { Batcher } from './batcher'
 import { createBatcher } from './batcher'

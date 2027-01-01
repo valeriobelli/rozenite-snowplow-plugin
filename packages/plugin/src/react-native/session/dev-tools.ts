@@ -5,10 +5,10 @@ import { PLUGIN_ID } from '../../shared/constants'
 import type { SnowplowEventMap } from '../../shared/protocol'
 import { connect } from '../bridge/connection'
 import { openClientOrNull, useClient } from '../bridge/use-client'
+import { guard } from '../errors/guard'
 import { useSnowplowAgentTools } from '../hooks/use-snowplow-agent-tools'
 
 import type { Session } from './session'
-import { guard } from './validation'
 
 type Client = RozeniteDevToolsClient<SnowplowEventMap>
 

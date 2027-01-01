@@ -4,7 +4,7 @@ import type { Channel, RozeniteDevToolsClient } from '@rozenite/plugin-bridge'
 import { useEffect } from 'react'
 
 import { PLUGIN_ID } from '../../shared/constants'
-import { guard } from '../session/validation'
+import { guard } from '../errors/guard'
 
 import { openClientOrNull, useClient } from './use-client'
 

@@ -2,6 +2,7 @@ import type { StoreChange } from '../../shared/protocol'
 import type { CapturedEvent } from '../../shared/types'
 import { eventKey } from '../../shared/types'
 import type { EventStore } from '../capture/event-store'
+import { guard } from '../errors/guard'
 import type { SchemaResolver } from '../registry/schema-resolver'
 import type { EventValidation } from '../validation/validate-event'
 import { validateEvent } from '../validation/validate-event'
@@ -21,12 +22,6 @@ export interface Validation {
 const CHECKING: SchemaResult = { entitiesOnly: false, parts: [], schemaState: 'checking' }
 
 const OFF: SchemaResult = { entitiesOnly: false, parts: [], schemaState: null }
-
-export const guard = (run: () => void) => {
-	try {
-		run()
-	} catch {}
-}
 
 const validating = (store: EventStore, namespace: string) =>
 	store.trackers().some((tracker) => tracker.namespace === namespace && tracker.validation)

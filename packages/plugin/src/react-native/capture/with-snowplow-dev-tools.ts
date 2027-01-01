@@ -1,4 +1,5 @@
 import { DEFAULT_MAX_EVENTS } from '../../shared/constants'
+import { guard } from '../errors/guard'
 
 import type { EventStore, Outcome } from './event-store'
 
@@ -38,12 +39,6 @@ export interface DevToolsOptions {
 interface WrapperDeps {
 	onRegistries: (registries: Registry[]) => void
 	store: EventStore
-}
-
-const guard = (run: () => void) => {
-	try {
-		run()
-	} catch {}
 }
 
 const failureOutcome = ({ message, status, willRetry }: RequestFailure): Outcome => ({

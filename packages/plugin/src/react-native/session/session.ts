@@ -3,13 +3,14 @@ import { normalizeUrl } from '../../shared/registry-url'
 import type { EventStore } from '../capture/event-store'
 import { createEventStore } from '../capture/event-store'
 import { createWrapper } from '../capture/with-snowplow-dev-tools'
+import { guard } from '../errors/guard'
 import type { RegistryClient } from '../registry/client'
 import { createRegistryClient } from '../registry/client'
 import type { RegistryList } from '../registry/list'
 import { createRegistryList } from '../registry/list'
 import { createSchemaResolver } from '../registry/schema-resolver'
 
-import { createValidation, followValidationFlag, guard } from './validation'
+import { createValidation, followValidationFlag } from './validation'
 
 export interface Session {
 	applyPanelConfig: (config: PanelConfig) => void
