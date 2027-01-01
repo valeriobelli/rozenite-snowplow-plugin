@@ -1,5 +1,6 @@
+import { isRecord } from '../../shared/payload-fields'
+
 import { escapeToken } from './json-pointer'
-import { isJsonObject } from './run-validator'
 import type { JsonObject } from './run-validator'
 
 interface Findings {
@@ -169,7 +170,7 @@ const mapPiece = (key: string, map: JsonObject, at: string, guard: null | string
 	const badKeys = key === 'patternProperties' ? entries.filter(([pattern]) => !compilesWithUFlag(pattern)) : []
 
 	const children = entries.map(([name, child]) =>
-		isJsonObject(child) ? fromWalked(walkSchema(child, `${at}/${key}/${escapeToken(name)}`, guard)) : kept(child)
+		isRecord(child) ? fromWalked(walkSchema(child, `${at}/${key}/${escapeToken(name)}`, guard)) : kept(child)
 	)
 
 	const blocked = badKeys.map(
@@ -205,7 +206,7 @@ const keywordPiece = (key: string, value: unknown, at: string, guard: null | str
 
 const arrayPiece = (items: unknown[], here: string, guard: null | string): Piece => {
 	const children = items.map((child, index) =>
-		isJsonObject(child) ? fromWalked(walkSchema(child, `${here}/${index}`, guard)) : kept(child)
+		isRecord(child) ? fromWalked(walkSchema(child, `${here}/${index}`, guard)) : kept(child)
 	)
 
 	return fromChildren(children, (values) => values)
@@ -216,7 +217,7 @@ const positionPiece = (key: string, value: unknown, at: string, guard: null | st
 
 	const childGuard = UNSAFE_TO_PRUNE_UNDER.has(key) ? key : guard
 
-	if (SINGLE_POSITIONS.has(key) && isJsonObject(value)) {
+	if (SINGLE_POSITIONS.has(key) && isRecord(value)) {
 		return fromWalked(walkSchema(value, here, childGuard))
 	}
 
@@ -224,7 +225,7 @@ const positionPiece = (key: string, value: unknown, at: string, guard: null | st
 		return arrayPiece(value, here, childGuard)
 	}
 
-	return MAP_POSITIONS.has(key) && isJsonObject(value) ? mapPiece(key, value, at, guard) : undefined
+	return MAP_POSITIONS.has(key) && isRecord(value) ? mapPiece(key, value, at, guard) : undefined
 }
 
 const childPiece = (key: string, value: unknown, at: string, guard: null | string): Piece =>

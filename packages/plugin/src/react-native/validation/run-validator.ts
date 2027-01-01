@@ -1,6 +1,8 @@
 import { validate } from '@cfworker/json-schema'
 import type { OutputUnit } from '@cfworker/json-schema'
 
+import { isRecord } from '../../shared/payload-fields'
+
 import { unescapeToken } from './json-pointer'
 
 export type JsonObject = Record<string, unknown>
@@ -50,9 +52,6 @@ const SCHEMA_MAP_KEYWORDS = [
 
 const ARRAY_INDEX = /^(?:0|[1-9]\d*)$/u
 
-export const isJsonObject = (value: unknown): value is JsonObject =>
-	typeof value === 'object' && value !== null && !Array.isArray(value)
-
 const asArray = (value: unknown): unknown[] => (Array.isArray(value) ? value : [])
 
 const childSchemas = (schema: JsonObject): unknown[] => [
@@ -61,14 +60,14 @@ const childSchemas = (schema: JsonObject): unknown[] => [
 	...SCHEMA_MAP_KEYWORDS.flatMap((keyword) => {
 		const value = schema[keyword]
 
-		return isJsonObject(value) ? Object.values(value) : []
+		return isRecord(value) ? Object.values(value) : []
 	}),
 ]
 
 const schemaNodes = (schema: JsonObject, nested: boolean): SchemaNode[] => [
 	{ nested, schema },
 	...childSchemas(schema)
-		.filter(isJsonObject)
+		.filter(isRecord)
 		.flatMap((child) => schemaNodes(child, true)),
 ]
 
@@ -79,7 +78,7 @@ const childAt = (node: unknown, token: string): unknown => {
 		return ARRAY_INDEX.test(token) ? items[Number(token)] : undefined
 	}
 
-	return isJsonObject(node) && Object.hasOwn(node, token) ? node[token] : undefined
+	return isRecord(node) && Object.hasOwn(node, token) ? node[token] : undefined
 }
 
 export const valueAt = (root: unknown, pointer: string): unknown =>
@@ -104,7 +103,7 @@ const localRefTable = (root: JsonObject, refs: string[]): Record<string, boolean
 		refs.flatMap((ref) => {
 			const target = resolvePointer(root, ref)
 
-			return isJsonObject(target) || typeof target === 'boolean' ? [[ref, target] as const] : []
+			return isRecord(target) || typeof target === 'boolean' ? [[ref, target] as const] : []
 		})
 	)
 

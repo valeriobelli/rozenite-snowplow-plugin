@@ -1,5 +1,16 @@
-import type { Channel } from '@rozenite/plugin-bridge'
+import type { Channel, RozeniteDevToolsClient } from '@rozenite/plugin-bridge'
+import { getRozeniteDevToolsClient } from '@rozenite/plugin-bridge'
 import { useEffect, useState } from 'react'
+
+export const openClientOrNull =
+	<M extends Record<string, unknown>>(pluginId: string) =>
+	async (channel: Channel | undefined): Promise<null | RozeniteDevToolsClient<M>> => {
+		try {
+			return await getRozeniteDevToolsClient<M>(pluginId, channel === undefined ? undefined : { channel })
+		} catch {
+			return null
+		}
+	}
 
 export const useClient = <T>(
 	open: (channel: Channel | undefined) => Promise<null | T>,

@@ -1,4 +1,4 @@
-import { readEvent } from '../../shared/payload-fields'
+import { isRecord, readEvent } from '../../shared/payload-fields'
 
 const IGLU_NAME = /^iglu:[^/]+\/([^/]+)\//u
 
@@ -7,9 +7,6 @@ const FIXED_NAMES = new Map([
 	['pp', 'page_ping'],
 	['pv', 'page_view'],
 ])
-
-export const isRecord = (value: unknown): value is Record<string, unknown> =>
-	typeof value === 'object' && value !== null && !Array.isArray(value)
 
 const selfDescribingName = (payload: Record<string, unknown>) => {
 	const field = readEvent(payload)

@@ -1,13 +1,12 @@
 import type { AgentEventMap, AgentTool, ToolCallPayload, ToolResultPayload } from '@rozenite/agent-shared'
 import { AGENT_MESSAGE_TYPES, AGENT_PLUGIN_ID } from '@rozenite/agent-shared'
 import type { Channel, RozeniteDevToolsClient } from '@rozenite/plugin-bridge'
-import { getRozeniteDevToolsClient } from '@rozenite/plugin-bridge'
 import { useEffect } from 'react'
 
 import { PLUGIN_ID } from '../../shared/constants'
 import { guard } from '../session/validation'
 
-import { useClient } from './use-client'
+import { openClientOrNull, useClient } from './use-client'
 
 type AgentClient = RozeniteDevToolsClient<AgentEventMap>
 
@@ -20,16 +19,7 @@ const DEFAULT_CHANNEL = {}
 
 const agentClients = new WeakMap<object, Promise<AgentClient | null>>()
 
-const openAgentClientOrNull = async (channel: Channel | undefined): Promise<AgentClient | null> => {
-	try {
-		return await getRozeniteDevToolsClient<AgentEventMap>(
-			AGENT_PLUGIN_ID,
-			channel === undefined ? undefined : { channel }
-		)
-	} catch {
-		return null
-	}
-}
+const openAgentClientOrNull = openClientOrNull<AgentEventMap>(AGENT_PLUGIN_ID)
 
 // upstream: https://github.com/callstackincubator/rozenite/blob/bc4b7e7fbe038dcb33c129eac0c8be8521ca8cce/packages/plugin-bridge/src/client.ts#L263-L275 closing a client closes the channel every client shares, which then stops following DevTools reconnects, so this client is opened once per channel and never closed
 const sharedAgentClient = (channel: Channel | undefined): Promise<AgentClient | null> => {

@@ -1,6 +1,7 @@
+import { isRecord } from '../../shared/payload-fields'
 import type { CapturedEvent } from '../../shared/types'
 
-import { eventName, isRecord } from './event-name'
+import { eventName } from './event-name'
 import type { Outcome, TrackerConfig } from './store-state'
 
 const copyPayload = (payload: Record<string, unknown>): Record<string, unknown> => {

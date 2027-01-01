@@ -48,14 +48,14 @@ const decodePlainOrBase64 = (plain: unknown, encoded: unknown): Field<unknown> =
 	return typeof encoded === 'string' ? decodeBase64Json(encoded) : ABSENT
 }
 
-const isObjectRecord = (value: unknown): value is Record<string, unknown> =>
+export const isRecord = (value: unknown): value is Record<string, unknown> =>
 	typeof value === 'object' && value !== null && !Array.isArray(value)
 
 const isEnvelopeOf = (entries: Record<string, unknown>, schema: string) =>
 	Object.keys(entries).length === 2 && Object.hasOwn(entries, 'data') && entries.schema === schema
 
 const envelopeData = (envelope: unknown, schema: string): Field<unknown> => {
-	if (!isObjectRecord(envelope)) {
+	if (!isRecord(envelope)) {
 		return MALFORMED
 	}
 
