@@ -1,3 +1,4 @@
+import * as Effect from 'effect/Effect'
 import { expect, it, vi } from 'vitest'
 
 import { CONTEXTS_SCHEMA, UNSTRUCT_EVENT_SCHEMA } from '../../shared/payload-fields'
@@ -23,12 +24,13 @@ const found = (name: string): Extract<Resolution, { status: 'found' }> => ({
 })
 
 const sourceAnsweringByName = (answers: Record<string, Resolution> = {}) => {
-	const resolve = vi.fn<SchemaSource['resolve']>((key: IgluKey) =>
-		Promise.resolve(answers[key.name] ?? found(key.name))
-	)
+	const resolve = vi.fn<SchemaSource['resolve']>((key: IgluKey) => Effect.succeed(answers[key.name] ?? found(key.name)))
 
 	return { resolve }
 }
+
+const validate = (payload: Record<string, unknown>, source: SchemaSource) =>
+	Effect.runPromise(validateEvent(payload, source))
 
 const entity = (name: string, value: unknown = 'x') => ({ data: { value }, schema: uri(name) })
 
@@ -67,14 +69,14 @@ const answersFor: Record<string, Resolution> = {
 it.each(ORDER.map((state, index) => [state, ORDER.slice(index)] as const))(
 	'takes the worst state of its parts: %s',
 	async (worst, states) => {
-		const result = await validateEvent(structured(states.map(partFor).toReversed()), sourceAnsweringByName(answersFor))
+		const result = await validate(structured(states.map(partFor).toReversed()), sourceAnsweringByName(answersFor))
 
 		expect(result).toMatchObject({ kind: 'done', schemaState: worst })
 	}
 )
 
 it('fills every part result', async () => {
-	const result = await validateEvent(
+	const result = await validate(
 		selfDescribing('click', { value: 5 }, [entity('screen'), entity('missing')]),
 		sourceAnsweringByName({ missing: NOT_FOUND })
 	)
@@ -116,7 +118,7 @@ it('fills every part result', async () => {
 })
 
 it('is no-schema for a structured event without entities', async () =>
-	expect(await validateEvent(structured(), sourceAnsweringByName())).toEqual({
+	expect(await validate(structured(), sourceAnsweringByName())).toEqual({
 		entitiesOnly: false,
 		kind: 'done',
 		parts: [],
@@ -124,20 +126,20 @@ it('is no-schema for a structured event without entities', async () =>
 	}))
 
 it('is no-schema for a structured event with an empty contexts array', async () =>
-	expect(await validateEvent(structured([]), sourceAnsweringByName())).toMatchObject({
+	expect(await validate(structured([]), sourceAnsweringByName())).toMatchObject({
 		parts: [],
 		schemaState: 'no-schema',
 	}))
 
 it('sets entitiesOnly for a structured event with valid entities', async () =>
-	expect(await validateEvent(structured([entity('screen')]), sourceAnsweringByName())).toMatchObject({
+	expect(await validate(structured([entity('screen')]), sourceAnsweringByName())).toMatchObject({
 		entitiesOnly: true,
 		schemaState: 'valid',
 	}))
 
 it('does not set entitiesOnly for a self-describing event', async () =>
 	expect(
-		await validateEvent(selfDescribing('click', { value: 'x' }, [entity('screen')]), sourceAnsweringByName())
+		await validate(selfDescribing('click', { value: 'x' }, [entity('screen')]), sourceAnsweringByName())
 	).toMatchObject({
 		entitiesOnly: false,
 		schemaState: 'valid',
@@ -145,7 +147,7 @@ it('does not set entitiesOnly for a self-describing event', async () =>
 
 it('is invalid for a malformed part without asking a registry', async () => {
 	const source = sourceAnsweringByName()
-	const result = await validateEvent(structured([{ data: {}, schema: 'iglu:com.acme/x/jsonschema/1-0' }]), source)
+	const result = await validate(structured([{ data: {}, schema: 'iglu:com.acme/x/jsonschema/1-0' }]), source)
 
 	expect(result).toEqual({
 		entitiesOnly: true,
@@ -174,7 +176,7 @@ it('is invalid when the schema itself is invalid', async () => {
 		status: 'found',
 	}
 
-	const result = await validateEvent(structured([entity('broken')]), sourceAnsweringByName({ broken }))
+	const result = await validate(structured([entity('broken')]), sourceAnsweringByName({ broken }))
 
 	expect(result).toMatchObject({
 		parts: [{ reason: 'the schema itself is invalid', state: 'invalid' }],
@@ -182,8 +184,8 @@ it('is invalid when the schema itself is invalid', async () => {
 	})
 })
 
-it('is unverifiable when the schema source rejects or throws synchronously', async () => {
-	const rejecting = { resolve: () => Promise.reject(new Error('boom')) }
+it('is unverifiable when the schema source dies or throws synchronously', async () => {
+	const dying = { resolve: () => Effect.die(new Error('boom')) }
 
 	const throwing: SchemaSource = {
 		resolve: () => {
@@ -191,26 +193,23 @@ it('is unverifiable when the schema source rejects or throws synchronously', asy
 		},
 	}
 
-	expect(await validateEvent(structured([entity('a')]), rejecting)).toMatchObject({
+	expect(await validate(structured([entity('a')]), dying)).toMatchObject({
 		parts: [{ state: 'unverifiable' }],
 		schemaState: 'unverifiable',
 	})
 
-	expect(await validateEvent(structured([entity('a')]), throwing)).toMatchObject({ schemaState: 'unverifiable' })
+	expect(await validate(structured([entity('a')]), throwing)).toMatchObject({ schemaState: 'unverifiable' })
 })
 
 it('is abandoned when any resolution is abandoned', async () =>
 	expect(
-		await validateEvent(
-			structured([entity('a'), entity('gone')]),
-			sourceAnsweringByName({ gone: { status: 'abandoned' } })
-		)
+		await validate(structured([entity('a'), entity('gone')]), sourceAnsweringByName({ gone: { status: 'abandoned' } }))
 	).toEqual({ kind: 'abandoned' }))
 
 it('copies validatedWith from a superseding schema', async () => {
 	const superseded: Resolution = { ...found('old'), validatedWith: '1-0-1' }
 
-	expect(await validateEvent(structured([entity('old')]), sourceAnsweringByName({ old: superseded }))).toMatchObject({
+	expect(await validate(structured([entity('old')]), sourceAnsweringByName({ old: superseded }))).toMatchObject({
 		parts: [{ state: 'valid', validatedWith: '1-0-1' }],
 	})
 })
@@ -225,7 +224,7 @@ it('is unverifiable, never valid, when the check itself breaks', async () => {
 		}
 	)
 
-	expect(await validateEvent(breaking, sourceAnsweringByName())).toEqual({
+	expect(await validate(breaking, sourceAnsweringByName())).toEqual({
 		entitiesOnly: false,
 		kind: 'done',
 		parts: [],

@@ -33,10 +33,10 @@ it('caches schemas and 404s, but not failures', async () => {
 
 	const schemas = resolver()
 
-	await schemas.resolve(acmeKey)
-	await schemas.resolve(acmeKey)
-	await schemas.resolve(mobileKey)
-	await schemas.resolve(mobileKey)
+	await Effect.runPromise(schemas.resolve(acmeKey))
+	await Effect.runPromise(schemas.resolve(acmeKey))
+	await Effect.runPromise(schemas.resolve(mobileKey))
+	await Effect.runPromise(schemas.resolve(mobileKey))
 
 	expect(calls().map(({ registry, uri }) => `${registry.url} ${uri}`)).toEqual([
 		`${ACME} ${formatIgluUri(acmeKey)}`,
@@ -55,8 +55,8 @@ it('shares a request in progress', async () => {
 	client.fetchSchema.mockImplementationOnce(() => Effect.promise(() => pending.promise))
 
 	const schemas = resolver()
-	const first = schemas.resolve(mobileKey)
-	const second = schemas.resolve(mobileKey)
+	const first = Effect.runPromise(schemas.resolve(mobileKey))
+	const second = Effect.runPromise(schemas.resolve(mobileKey))
 
 	pending.settle({ kind: 'schema', schema: schemaOf(mobileKey) })
 
@@ -82,7 +82,7 @@ it('abandons requests in progress on reset and does not cache their answers', as
 	)
 
 	const schemas = resolver()
-	const first = schemas.resolve(mobileKey)
+	const first = Effect.runPromise(schemas.resolve(mobileKey))
 
 	await vi.waitFor(() => expect(signals).toHaveLength(1))
 	schemas.reset({ bypassCache: false })
@@ -90,7 +90,7 @@ it('abandons requests in progress on reset and does not cache their answers', as
 	pending.settle({ kind: 'missing' })
 	await expect(first).resolves.toEqual({ status: 'abandoned' })
 
-	await schemas.resolve(mobileKey)
+	await Effect.runPromise(schemas.resolve(mobileKey))
 	expect(client.fetchSchema).toHaveBeenCalledTimes(2)
 })
 
@@ -103,7 +103,7 @@ it('does not mark a registry for a redirect answered after a reset, whose key ma
 	client.fetchSchema.mockImplementationOnce(() => Effect.promise(() => pending.promise))
 
 	const schemas = resolver()
-	const first = schemas.resolve(acmeKey)
+	const first = Effect.runPromise(schemas.resolve(acmeKey))
 
 	await vi.waitFor(() => expect(client.fetchSchema).toHaveBeenCalledTimes(1))
 	schemas.reset({ bypassCache: false })
@@ -116,11 +116,11 @@ it('bypasses the HTTP cache after a reset that asks for it', async () => {
 	const { client, resolver } = createResolverHarness()
 	const schemas = resolver()
 
-	await schemas.resolve(mobileKey)
+	await Effect.runPromise(schemas.resolve(mobileKey))
 	schemas.reset({ bypassCache: true })
-	await schemas.resolve(mobileKey)
+	await Effect.runPromise(schemas.resolve(mobileKey))
 	schemas.reset({ bypassCache: false })
-	await schemas.resolve(mobileKey)
+	await Effect.runPromise(schemas.resolve(mobileKey))
 
 	expect(client.fetchSchema.mock.calls.map(([, , { bypassCache }]) => bypassCache)).toEqual([false, true, false])
 })

@@ -23,7 +23,7 @@ it('returns the first registry that has the schema, with its name', async () => 
 	answer(BACKUP, acmeKey, { kind: 'schema', schema: schemaOf(acmeKey) })
 	answer(IGLU_CENTRAL_URL, acmeKey, { kind: 'schema', schema: schemaOf(acmeKey, { central: true }) })
 
-	await expect(resolver().resolve(acmeKey)).resolves.toEqual({
+	await expect(Effect.runPromise(resolver().resolve(acmeKey))).resolves.toEqual({
 		registry: 'Backup',
 		schema: schemaOf(acmeKey),
 		status: 'found',
@@ -38,13 +38,16 @@ it('is unverifiable when one registry failed and none has it', async () => {
 	list.addConfig([{ name: 'Acme', url: ACME }])
 	answer(ACME, acmeKey, { kind: 'failed', reason: 'HTTP 500' })
 
-	await expect(resolver().resolve(acmeKey)).resolves.toEqual({ reason: 'Acme: HTTP 500', status: 'unverifiable' })
+	await expect(Effect.runPromise(resolver().resolve(acmeKey))).resolves.toEqual({
+		reason: 'Acme: HTTP 500',
+		status: 'unverifiable',
+	})
 })
 
 it('explains not-found by setup', async () => {
 	const { calls, forgetCalls, list, resolver } = createResolverHarness()
 
-	await expect(resolver().resolve(mobileKey)).resolves.toEqual({
+	await expect(Effect.runPromise(resolver().resolve(mobileKey))).resolves.toEqual({
 		reason: 'Not in Iglu Central: check the name and version',
 		status: 'not-found',
 	})
@@ -53,7 +56,7 @@ it('explains not-found by setup', async () => {
 
 	forgetCalls()
 
-	await expect(resolver().resolve(acmeKey)).resolves.toEqual({
+	await expect(Effect.runPromise(resolver().resolve(acmeKey))).resolves.toEqual({
 		reason: 'No registry configured for this schema',
 		status: 'not-checked',
 	})
@@ -62,14 +65,14 @@ it('explains not-found by setup', async () => {
 
 	list.addConfig([{ name: 'Acme', url: ACME }])
 
-	await expect(resolver().resolve(acmeKey)).resolves.toEqual({
+	await expect(Effect.runPromise(resolver().resolve(acmeKey))).resolves.toEqual({
 		reason: 'Not found, or private (no key set)',
 		status: 'not-found',
 	})
 
 	list.setPanelConfig({ keys: { [ACME]: 'secret-key' }, registries: [] })
 
-	await expect(resolver().resolve(acmeKey)).resolves.toEqual({
+	await expect(Effect.runPromise(resolver().resolve(acmeKey))).resolves.toEqual({
 		reason: 'Not found, or not readable with this key',
 		status: 'not-found',
 	})
@@ -78,12 +81,16 @@ it('explains not-found by setup', async () => {
 it('treats com.snowplowanalyticsfake as a custom vendor', async () => {
 	const { resolver } = createResolverHarness()
 
-	await expect(resolver().resolve({ ...acmeKey, vendor: 'com.snowplowanalyticsfake' })).resolves.toEqual({
+	await expect(
+		Effect.runPromise(resolver().resolve({ ...acmeKey, vendor: 'com.snowplowanalyticsfake' }))
+	).resolves.toEqual({
 		reason: 'No registry configured for this schema',
 		status: 'not-checked',
 	})
 
-	await expect(resolver().resolve({ ...acmeKey, vendor: 'com.snowplowanalytics' })).resolves.toMatchObject({
+	await expect(
+		Effect.runPromise(resolver().resolve({ ...acmeKey, vendor: 'com.snowplowanalytics' }))
+	).resolves.toMatchObject({
 		status: 'not-found',
 	})
 })
@@ -93,7 +100,7 @@ it('never sends a custom vendor to Iglu Central, even when it is down', async ()
 
 	answer(IGLU_CENTRAL_URL, acmeKey, { kind: 'failed', reason: 'network error' })
 
-	await expect(resolver().resolve(acmeKey)).resolves.toMatchObject({ status: 'not-checked' })
+	await expect(Effect.runPromise(resolver().resolve(acmeKey))).resolves.toMatchObject({ status: 'not-checked' })
 	expect(client.fetchSchema).toHaveBeenCalledTimes(0)
 })
 
@@ -102,7 +109,7 @@ it('is unverifiable for a Snowplow vendor when Iglu Central is down', async () =
 
 	answer(IGLU_CENTRAL_URL, mobileKey, { kind: 'failed', reason: 'network error' })
 
-	await expect(resolver().resolve(mobileKey)).resolves.toEqual({
+	await expect(Effect.runPromise(resolver().resolve(mobileKey))).resolves.toEqual({
 		reason: 'Iglu Central: network error',
 		status: 'unverifiable',
 	})
@@ -117,7 +124,7 @@ it('marks the registry when a keyed request was redirected', async () => {
 	list.setPanelConfig({ keys: { [ACME]: 'secret-key' }, registries: [{ name: 'Acme', url: ACME }] })
 	answer(ACME, acmeKey, { kind: 'failed', reason: 'redirected', redirected: true })
 
-	await expect(resolver().resolve(acmeKey)).resolves.toMatchObject({ status: 'unverifiable' })
+	await expect(Effect.runPromise(resolver().resolve(acmeKey))).resolves.toMatchObject({ status: 'unverifiable' })
 	expect(markRedirected).toHaveBeenCalledWith(ACME)
 })
 
@@ -126,7 +133,7 @@ it('treats a client whose effect dies as a failed registry', async () => {
 
 	client.fetchSchema.mockReturnValueOnce(Effect.die(new Error('boom')))
 
-	await expect(resolver().resolve(mobileKey)).resolves.toEqual({
+	await expect(Effect.runPromise(resolver().resolve(mobileKey))).resolves.toEqual({
 		reason: 'Iglu Central: unexpected error',
 		status: 'unverifiable',
 	})
@@ -143,11 +150,15 @@ it('treats a client that throws synchronously as a failed registry, and asks aga
 
 	const schemas = resolver()
 
-	await expect(schemas.resolve(mobileKey)).resolves.toEqual({
+	await expect(Effect.runPromise(schemas.resolve(mobileKey))).resolves.toEqual({
 		reason: 'Iglu Central: unexpected error',
 		status: 'unverifiable',
 	})
 
-	await expect(schemas.resolve(mobileKey)).resolves.toMatchObject({ registry: 'Iglu Central', status: 'found' })
+	await expect(Effect.runPromise(schemas.resolve(mobileKey))).resolves.toMatchObject({
+		registry: 'Iglu Central',
+		status: 'found',
+	})
+
 	expect(client.fetchSchema).toHaveBeenCalledTimes(2)
 })

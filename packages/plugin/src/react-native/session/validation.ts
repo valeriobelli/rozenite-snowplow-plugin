@@ -1,3 +1,5 @@
+import * as Effect from 'effect/Effect'
+
 import type { StoreChange } from '../../shared/protocol'
 import type { CapturedEvent } from '../../shared/types'
 import { eventKey } from '../../shared/types'
@@ -84,7 +86,7 @@ const start = (deps: Deps, runs: Runs, event: CapturedEvent) => {
 	runs.pending.set(key, started)
 
 	Promise.resolve()
-		.then(() => validateEvent(event.payload, deps.resolver))
+		.then(() => Effect.runPromise(validateEvent(event.payload, deps.resolver)))
 		.then((result) => finish(deps, runs, event, started, result))
 		.catch(() => {
 			runs.pending.delete(key)

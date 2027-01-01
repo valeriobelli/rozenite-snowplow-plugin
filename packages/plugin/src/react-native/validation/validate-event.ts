@@ -1,5 +1,7 @@
+import * as Effect from 'effect/Effect'
+
 import type { PartResult, SchemaState } from '../../shared/types'
-import type { SchemaSource } from '../registry/schema-resolver'
+import type { Resolution, SchemaSource } from '../registry/schema-resolver'
 
 import type { Part } from './parts'
 import { extractParts } from './parts'
@@ -24,9 +26,7 @@ const base = (part: Part) => ({ errors: [], ignoredKeywords: [], index: part.ind
 
 const unverifiablePart = (part: Part): PartResult => ({ ...base(part), reason: UNEXPECTED, state: 'unverifiable' })
 
-const checkOk = async (part: OkPart, source: SchemaSource): Promise<AbandonedByReset | PartResult> => {
-	const resolution = await source.resolve(part.key)
-
+const partResultOf = (part: OkPart, resolution: Resolution): AbandonedByReset | PartResult => {
 	if (resolution.status === 'abandoned') {
 		return null
 	}
@@ -49,14 +49,14 @@ const checkOk = async (part: OkPart, source: SchemaSource): Promise<AbandonedByR
 	}
 }
 
-const checkPart = (part: Part, source: SchemaSource): Promise<AbandonedByReset | PartResult> => {
+const checkPart = (part: Part, source: SchemaSource): Effect.Effect<AbandonedByReset | PartResult> => {
 	if (!part.ok) {
-		return Promise.resolve({ ...base(part), reason: part.reason, state: 'invalid' })
+		return Effect.succeed({ ...base(part), reason: part.reason, state: 'invalid' })
 	}
 
-	return Promise.resolve()
-		.then(() => checkOk(part, source))
-		.catch(() => unverifiablePart(part))
+	return Effect.suspend(() =>
+		Effect.map(source.resolve(part.key), (resolution) => partResultOf(part, resolution))
+	).pipe(Effect.catchCause(() => Effect.succeed(unverifiablePart(part))))
 }
 
 const worstState = (parts: PartResult[]): SchemaState => {
@@ -69,8 +69,7 @@ const worstState = (parts: PartResult[]): SchemaState => {
 
 const isPartResult = (result: AbandonedByReset | PartResult): result is PartResult => result !== null
 
-const check = async (payload: Record<string, unknown>, source: SchemaSource): Promise<EventValidation> => {
-	const results = await Promise.all(extractParts(payload).map((part) => checkPart(part, source)))
+const validationOf = (results: (AbandonedByReset | PartResult)[]): EventValidation => {
 	const parts = results.filter(isPartResult)
 
 	if (parts.length !== results.length) {
@@ -85,13 +84,14 @@ const check = async (payload: Record<string, unknown>, source: SchemaSource): Pr
 	}
 }
 
-export const validateEvent = async (
-	payload: Record<string, unknown>,
-	source: SchemaSource
-): Promise<EventValidation> => {
-	try {
-		return await check(payload, source)
-	} catch {
-		return { entitiesOnly: false, kind: 'done', parts: [], schemaState: 'unverifiable' }
-	}
-}
+export const validateEvent = (payload: Record<string, unknown>, source: SchemaSource): Effect.Effect<EventValidation> =>
+	Effect.suspend(() =>
+		Effect.map(
+			Effect.forEach(extractParts(payload), (part) => checkPart(part, source), { concurrency: 'unbounded' }),
+			validationOf
+		)
+	).pipe(
+		Effect.catchCause(() =>
+			Effect.succeed<EventValidation>({ entitiesOnly: false, kind: 'done', parts: [], schemaState: 'unverifiable' })
+		)
+	)

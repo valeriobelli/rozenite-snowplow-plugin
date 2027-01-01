@@ -29,7 +29,7 @@ it('follows $supersededBy only one hop, as Enrich does, on the same registry', a
 	answer(ACME, newer, { kind: 'schema', schema: schemaOf(newer, { $supersededBy: '1-0-2' }) })
 	answer(BACKUP, newer, { kind: 'schema', schema: schemaOf(newer, { backup: true }) })
 
-	await expect(resolver().resolve(acmeKey)).resolves.toEqual({
+	await expect(Effect.runPromise(resolver().resolve(acmeKey))).resolves.toEqual({
 		registry: 'Acme',
 		schema: schemaOf(newer, { $supersededBy: '1-0-2' }),
 		status: 'found',
@@ -48,7 +48,7 @@ it('fails the registry when the superseding version is missing there', async () 
 	list.addConfig([{ name: 'Acme', url: ACME }])
 	answer(ACME, acmeKey, { kind: 'schema', schema: schemaOf(acmeKey, { $supersededBy: '1-0-1' }) })
 
-	await expect(resolver().resolve(acmeKey)).resolves.toMatchObject({ status: 'unverifiable' })
+	await expect(Effect.runPromise(resolver().resolve(acmeKey))).resolves.toMatchObject({ status: 'unverifiable' })
 })
 
 it.each(['1-0-0', '0-9', 'x'])('fails the registry when the superseding version is %s', async (version) => {
@@ -57,7 +57,7 @@ it.each(['1-0-0', '0-9', 'x'])('fails the registry when the superseding version 
 	list.addConfig([{ name: 'Acme', url: ACME }])
 	answer(ACME, acmeKey, { kind: 'schema', schema: schemaOf(acmeKey, { $supersededBy: version }) })
 
-	await expect(resolver().resolve(acmeKey)).resolves.toEqual({
+	await expect(Effect.runPromise(resolver().resolve(acmeKey))).resolves.toEqual({
 		reason: `Acme: superseded by an invalid version "${version}"`,
 		status: 'unverifiable',
 	})
@@ -71,7 +71,7 @@ it('names a superseding value that is not a string without quoting it', async ()
 	list.addConfig([{ name: 'Acme', url: ACME }])
 	answer(ACME, acmeKey, { kind: 'schema', schema: schemaOf(acmeKey, { $supersededBy: { version: '1-0-1' } }) })
 
-	await expect(resolver().resolve(acmeKey)).resolves.toEqual({
+	await expect(Effect.runPromise(resolver().resolve(acmeKey))).resolves.toEqual({
 		reason: 'Acme: superseded by a value that is not a version',
 		status: 'unverifiable',
 	})
@@ -83,7 +83,7 @@ it('cuts a long superseding value from the registry to 40 characters before it r
 	list.addConfig([{ name: 'Acme', url: ACME }])
 	answer(ACME, acmeKey, { kind: 'schema', schema: schemaOf(acmeKey, { $supersededBy: 'v'.repeat(100) }) })
 
-	await expect(resolver().resolve(acmeKey)).resolves.toEqual({
+	await expect(Effect.runPromise(resolver().resolve(acmeKey))).resolves.toEqual({
 		reason: `Acme: superseded by an invalid version "${'v'.repeat(40)}"`,
 		status: 'unverifiable',
 	})
@@ -107,13 +107,17 @@ it('abandons a reset during the $supersededBy follow-up and asks again next time
 	client.fetchSchema.mockImplementationOnce(() => Effect.promise(() => pending.promise))
 
 	const schemas = resolver()
-	const first = schemas.resolve(mobileKey)
+	const first = Effect.runPromise(schemas.resolve(mobileKey))
 
 	await vi.waitFor(() => expect(client.fetchSchema).toHaveBeenCalledTimes(2))
 	schemas.reset({ bypassCache: false })
 	pending.resolve({ kind: 'schema', schema: schemaOf(newer) })
 	await expect(first).resolves.toEqual({ status: 'abandoned' })
 
-	await expect(schemas.resolve(mobileKey)).resolves.toMatchObject({ status: 'found', validatedWith: '1-0-1' })
+	await expect(Effect.runPromise(schemas.resolve(mobileKey))).resolves.toMatchObject({
+		status: 'found',
+		validatedWith: '1-0-1',
+	})
+
 	expect(client.fetchSchema).toHaveBeenCalledTimes(4)
 })

@@ -49,9 +49,11 @@ const run = (testCase: FidelityCase) => {
 
 	list.addConfig([{ name: 'Fidelity', url: 'https://fidelity.test' }])
 
-	return validateEvent(
-		{ eid: '1', ...eventFields(testCase) },
-		createSchemaResolver({ client: staticRegistryServing(testCase), list })
+	return Effect.runPromise(
+		validateEvent(
+			{ eid: '1', ...eventFields(testCase) },
+			createSchemaResolver({ client: staticRegistryServing(testCase), list })
+		)
 	)
 }
 

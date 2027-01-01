@@ -15,7 +15,7 @@ export type Resolution =
 	| { status: 'abandoned' }
 
 export interface SchemaSource {
-	resolve: (key: IgluKey) => Promise<Resolution>
+	resolve: (key: IgluKey) => Effect.Effect<Resolution>
 }
 
 export interface SchemaResolver extends SchemaSource {
@@ -211,6 +211,6 @@ export const createSchemaResolver = (deps: Deps): SchemaResolver => {
 			current().controller.abort()
 			state.set('current', createGeneration(bypassCache))
 		},
-		resolve: (key) => resolveWith(deps, current(), key),
+		resolve: (key) => Effect.promise(() => resolveWith(deps, current(), key)),
 	}
 }
