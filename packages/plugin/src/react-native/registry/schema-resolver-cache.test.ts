@@ -1,4 +1,5 @@
 import * as Effect from 'effect/Effect'
+import * as Fiber from 'effect/Fiber'
 import { expect, it, vi } from 'vitest'
 
 import { IGLU_CENTRAL_URL } from '../../shared/constants'
@@ -68,7 +69,7 @@ it('shares a request in progress', async () => {
 	expect(client.fetchSchema).toHaveBeenCalledTimes(1)
 })
 
-it('abandons requests in progress on reset and does not cache their answers', async () => {
+it('aborts a request when the only check waiting for it is interrupted, and does not cache it', async () => {
 	const { client, resolver } = createResolverHarness()
 	const pending = deferred()
 	const signals: AbortSignal[] = []
@@ -82,19 +83,36 @@ it('abandons requests in progress on reset and does not cache their answers', as
 	)
 
 	const schemas = resolver()
-	const first = Effect.runPromise(schemas.resolve(mobileKey))
+	const check = Effect.runFork(schemas.resolve(mobileKey))
 
 	await vi.waitFor(() => expect(signals).toHaveLength(1))
-	schemas.reset({ bypassCache: false })
+	await Effect.runPromise(Fiber.interrupt(check))
 	expect(signals[0]?.aborted).toBe(true)
 	pending.settle({ kind: 'missing' })
-	await expect(first).resolves.toEqual({ status: 'abandoned' })
 
 	await Effect.runPromise(schemas.resolve(mobileKey))
 	expect(client.fetchSchema).toHaveBeenCalledTimes(2)
 })
 
-it('does not mark a registry for a redirect answered after a reset, whose key may have changed', async () => {
+it('keeps a shared request running while another check still waits for it', async () => {
+	const { client, resolver } = createResolverHarness()
+	const pending = deferred()
+
+	client.fetchSchema.mockImplementationOnce(() => Effect.promise(() => pending.promise))
+
+	const schemas = resolver()
+	const interrupted = Effect.runFork(schemas.resolve(mobileKey))
+	const waiting = Effect.runPromise(schemas.resolve(mobileKey))
+
+	await vi.waitFor(() => expect(client.fetchSchema).toHaveBeenCalledTimes(1))
+	await Effect.runPromise(Fiber.interrupt(interrupted))
+	pending.settle({ kind: 'schema', schema: schemaOf(mobileKey) })
+
+	await expect(waiting).resolves.toMatchObject({ registry: 'Iglu Central', status: 'found' })
+	expect(client.fetchSchema).toHaveBeenCalledTimes(1)
+})
+
+it('does not mark a registry for a redirect answered after its check was interrupted on reset', async () => {
 	const { client, list, resolver } = createResolverHarness()
 	const pending = deferred()
 	const markRedirected = vi.spyOn(list, 'markRedirected')
@@ -103,12 +121,13 @@ it('does not mark a registry for a redirect answered after a reset, whose key ma
 	client.fetchSchema.mockImplementationOnce(() => Effect.promise(() => pending.promise))
 
 	const schemas = resolver()
-	const first = Effect.runPromise(schemas.resolve(acmeKey))
+	const check = Effect.runFork(schemas.resolve(acmeKey))
 
 	await vi.waitFor(() => expect(client.fetchSchema).toHaveBeenCalledTimes(1))
 	schemas.reset({ bypassCache: false })
+	await Effect.runPromise(Fiber.interrupt(check))
 	pending.settle({ kind: 'failed', reason: 'redirected', redirected: true })
-	await expect(first).resolves.toEqual({ status: 'abandoned' })
+	await Effect.runPromise(Effect.yieldNow)
 	expect(markRedirected).not.toHaveBeenCalled()
 })
 

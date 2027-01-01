@@ -1,7 +1,9 @@
+import * as Cache from 'effect/Cache'
+import * as Duration from 'effect/Duration'
 import * as Effect from 'effect/Effect'
+import * as Exit from 'effect/Exit'
 
 import type { IgluKey } from '../validation/parts'
-import { formatIgluUri } from '../validation/parts'
 import type { JsonObject } from '../validation/run-validator'
 
 import type { Answer, RegistryClient } from './client'
@@ -12,7 +14,6 @@ export type Resolution =
 	| { reason: string; status: 'not-found' }
 	| { reason: string; status: 'unverifiable' }
 	| { registry: string; schema: JsonObject; status: 'found'; validatedWith?: string }
-	| { status: 'abandoned' }
 
 export interface SchemaSource {
 	resolve: (key: IgluKey) => Effect.Effect<Resolution>
@@ -27,14 +28,12 @@ interface Deps {
 	list: RegistryList
 }
 
-type SettledAnswer = Exclude<Answer, { kind: 'failed' }>
-
-interface Generation {
-	bypassCache: boolean
-	cache: Map<string, SettledAnswer>
-	controller: AbortController
-	inflight: Map<string, Promise<Answer>>
+interface AnswerRequest {
+	key: IgluKey
+	registry: Registry
 }
+
+type Answers = Cache.Cache<AnswerRequest, Answer>
 
 type Lookup =
 	| { kind: 'failed'; reason: string }
@@ -64,86 +63,31 @@ const parseVersion = (value: unknown): IgluKey['version'] | null => {
 const isGreater = (version: IgluKey['version'], than: IgluKey['version']) =>
 	(version.map((part, index) => part - (than[index] ?? 0)).find((difference) => difference !== 0) ?? 0) > 0
 
-const createGeneration = (bypassCache: boolean): Generation => ({
-	bypassCache,
-	cache: new Map(),
-	controller: new AbortController(),
-	inflight: new Map(),
-})
+const ask =
+	(deps: Deps, bypassCache: boolean) =>
+	({ key, registry }: AnswerRequest): Effect.Effect<Answer> =>
+		Effect.suspend(() => deps.client.fetchSchema(registry, key, { bypassCache })).pipe(
+			Effect.catchCause(() => Effect.succeed<Answer>({ kind: 'failed', reason: 'unexpected error' })),
+			Effect.tap((answer) =>
+				Effect.sync(() => {
+					if (answer.kind !== 'failed' || answer.redirected !== true) {
+						return
+					}
 
-const fetchWithoutThrowing = (deps: Deps, generation: Generation, registry: Registry, key: IgluKey) =>
-	Promise.resolve()
-		.then(() =>
-			Effect.runPromise(deps.client.fetchSchema(registry, key, { bypassCache: generation.bypassCache }), {
-				signal: generation.controller.signal,
-			})
+					deps.list.markRedirected(registry.url)
+				})
+			)
 		)
-		.catch((): Answer => ({ kind: 'failed', reason: 'unexpected error' }))
 
-const ask = async (deps: Deps, generation: Generation, registry: Registry, key: IgluKey): Promise<Answer> => {
-	const answer = await fetchWithoutThrowing(deps, generation, registry, key)
-	const stillCurrent = !generation.controller.signal.aborted
+const keepUnlessFailed = (exit: Exit.Exit<Answer>) =>
+	Exit.isSuccess(exit) && exit.value.kind !== 'failed' ? Duration.infinity : Duration.zero
 
-	if (answer.kind === 'failed' && answer.redirected === true && stillCurrent) {
-		deps.list.markRedirected(registry.url)
-	}
+const createAnswers = (deps: Deps, bypassCache: boolean): Answers =>
+	Effect.runSync(
+		Cache.makeWith(ask(deps, bypassCache), { capacity: Number.POSITIVE_INFINITY, timeToLive: keepUnlessFailed })
+	)
 
-	return answer
-}
-
-const answerId = (registry: Registry, key: IgluKey) => `${registry.url} ${formatIgluUri(key)}`
-
-const fetchOnce = (deps: Deps, generation: Generation, registry: Registry, key: IgluKey): Promise<Answer> => {
-	const id = answerId(registry, key)
-	const known = generation.cache.get(id) ?? generation.inflight.get(id)
-
-	if (known !== undefined) {
-		return Promise.resolve(known)
-	}
-
-	const request = ask(deps, generation, registry, key)
-		.then((answer) => {
-			if (answer.kind !== 'failed') {
-				generation.cache.set(id, answer)
-			}
-
-			return answer
-		})
-		.finally(() => {
-			generation.inflight.delete(id)
-		})
-
-	generation.inflight.set(id, request)
-
-	return request
-}
-
-const lookup = async (deps: Deps, generation: Generation, registry: Registry, key: IgluKey): Promise<Lookup> => {
-	const answer = await fetchOnce(deps, generation, registry, key)
-
-	if (answer.kind !== 'schema') {
-		return answer
-	}
-
-	const superseding = answer.schema.$supersededBy
-
-	if (superseding === undefined) {
-		return { kind: 'found', schema: answer.schema }
-	}
-
-	const version = parseVersion(superseding)
-
-	if (typeof superseding !== 'string') {
-		return { kind: 'failed', reason: 'superseded by a value that is not a version' }
-	}
-
-	if (version === null || !isGreater(version, key.version)) {
-		return { kind: 'failed', reason: `superseded by an invalid version "${superseding.slice(0, QUOTED_VALUE_MAX)}"` }
-	}
-
-	const newer = await fetchOnce(deps, generation, registry, { ...key, version })
-	const validatedWith = version.join('-')
-
+const newerLookup = (newer: Answer, validatedWith: string): Lookup => {
 	if (newer.kind === 'missing') {
 		return { kind: 'failed', reason: `superseded by ${validatedWith}, which this registry does not have` }
 	}
@@ -155,6 +99,38 @@ const lookup = async (deps: Deps, generation: Generation, registry: Registry, ke
 	return { kind: 'found', schema: newer.schema, validatedWith }
 }
 
+const followSuperseding = (answers: Answers, registry: Registry, key: IgluKey, superseding: unknown) => {
+	const version = parseVersion(superseding)
+
+	if (typeof superseding !== 'string') {
+		return Effect.succeed<Lookup>({ kind: 'failed', reason: 'superseded by a value that is not a version' })
+	}
+
+	if (version === null || !isGreater(version, key.version)) {
+		return Effect.succeed<Lookup>({
+			kind: 'failed',
+			reason: `superseded by an invalid version "${superseding.slice(0, QUOTED_VALUE_MAX)}"`,
+		})
+	}
+
+	return Effect.map(Cache.get(answers, { key: { ...key, version }, registry }), (newer) =>
+		newerLookup(newer, version.join('-'))
+	)
+}
+
+const lookup = (answers: Answers, registry: Registry, key: IgluKey): Effect.Effect<Lookup> =>
+	Effect.flatMap(Cache.get(answers, { key, registry }), (answer) => {
+		if (answer.kind !== 'schema') {
+			return Effect.succeed(answer)
+		}
+
+		const superseding = answer.schema.$supersededBy
+
+		return superseding === undefined
+			? Effect.succeed<Lookup>({ kind: 'found', schema: answer.schema })
+			: followSuperseding(answers, registry, key, superseding)
+	})
+
 const notFoundReason = (registries: Registry[], onlyCentral: boolean) => {
 	if (onlyCentral) {
 		return 'Not in Iglu Central: check the name and version'
@@ -165,52 +141,48 @@ const notFoundReason = (registries: Registry[], onlyCentral: boolean) => {
 		: 'Not found, or private (no key set)'
 }
 
-const resolveWith = (deps: Deps, generation: Generation, key: IgluKey): Promise<Resolution> => {
+const foundIn = (registry: Registry, { schema, validatedWith }: Extract<Lookup, { kind: 'found' }>): Resolution =>
+	validatedWith === undefined
+		? { registry: registry.name, schema, status: 'found' }
+		: { registry: registry.name, schema, status: 'found', validatedWith }
+
+const resolveWith = (deps: Deps, answers: Answers, key: IgluKey): Effect.Effect<Resolution> => {
 	const registries = deps.list.all()
 	const onlyCentral = registries.every((registry) => registry.source === 'central')
 
 	if (onlyCentral && !isSnowplowVendor(key.vendor)) {
-		return Promise.resolve({ reason: 'No registry configured for this schema', status: 'not-checked' })
+		return Effect.succeed({ reason: 'No registry configured for this schema', status: 'not-checked' })
 	}
 
-	const search = async (remaining: Registry[], failures: string[]): Promise<Resolution> => {
+	const search = (remaining: Registry[], failures: string[]): Effect.Effect<Resolution> => {
 		const [registry, ...rest] = remaining
 
 		if (registry === undefined) {
-			return failures.length > 0
-				? { reason: failures.join('; '), status: 'unverifiable' }
-				: { reason: notFoundReason(registries, onlyCentral), status: 'not-found' }
+			return Effect.succeed(
+				failures.length > 0
+					? { reason: failures.join('; '), status: 'unverifiable' }
+					: { reason: notFoundReason(registries, onlyCentral), status: 'not-found' }
+			)
 		}
 
-		const result = await lookup(deps, generation, registry, key)
-
-		if (generation.controller.signal.aborted) {
-			return { status: 'abandoned' }
-		}
-
-		if (result.kind === 'found') {
-			const { schema, validatedWith } = result
-
-			return validatedWith === undefined
-				? { registry: registry.name, schema, status: 'found' }
-				: { registry: registry.name, schema, status: 'found', validatedWith }
-		}
-
-		return search(rest, result.kind === 'failed' ? [...failures, `${registry.name}: ${result.reason}`] : failures)
+		return Effect.flatMap(lookup(answers, registry, key), (result) =>
+			result.kind === 'found'
+				? Effect.succeed(foundIn(registry, result))
+				: search(rest, result.kind === 'failed' ? [...failures, `${registry.name}: ${result.reason}`] : failures)
+		)
 	}
 
 	return search(registries, [])
 }
 
 export const createSchemaResolver = (deps: Deps): SchemaResolver => {
-	const state = new Map<'current', Generation>([['current', createGeneration(false)]])
-	const current = () => state.get('current') ?? createGeneration(false)
+	const state = new Map<'current', Answers>([['current', createAnswers(deps, false)]])
+	const current = () => state.get('current') ?? createAnswers(deps, false)
 
 	return {
 		reset: ({ bypassCache }) => {
-			current().controller.abort()
-			state.set('current', createGeneration(bypassCache))
+			state.set('current', createAnswers(deps, bypassCache))
 		},
-		resolve: (key) => Effect.promise(() => resolveWith(deps, current(), key)),
+		resolve: (key) => Effect.suspend(() => resolveWith(deps, current(), key)),
 	}
 }

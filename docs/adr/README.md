@@ -81,3 +81,4 @@ What becomes easier or harder, and what someone must remember.
 | [0004](0004-hardened-workflows-and-npm-trusted-publishing.md) | Hardened workflows and npm trusted publishing |
 | [0005](0005-apps-on-react-native-0-87-or-older-polyfill-text-decoder.md) | Apps on React Native 0.87 or older polyfill TextDecoder with @exodus/bytes |
 | [0006](0006-end-to-end-tests-run-against-snowplow-micro.md) | End-to-end tests run against Snowplow Micro, with a fake collector for failures |
+| [0007](0007-device-async-code-runs-on-effect.md) | The device's async code runs on Effect, over plain fetch |

@@ -1,4 +1,5 @@
 import * as Effect from 'effect/Effect'
+import * as Fiber from 'effect/Fiber'
 import { expect, it, vi } from 'vitest'
 
 import { IGLU_CENTRAL_URL } from '../../shared/constants'
@@ -89,7 +90,7 @@ it('cuts a long superseding value from the registry to 40 characters before it r
 	})
 })
 
-it('abandons a reset during the $supersededBy follow-up and asks again next time', async () => {
+it('stops at a $supersededBy follow-up interrupted on reset, and asks again next time', async () => {
 	const { answer, client, record, resolver } = createResolverHarness()
 
 	const newer: IgluKey = { ...mobileKey, version: [1, 0, 1] }
@@ -107,12 +108,12 @@ it('abandons a reset during the $supersededBy follow-up and asks again next time
 	client.fetchSchema.mockImplementationOnce(() => Effect.promise(() => pending.promise))
 
 	const schemas = resolver()
-	const first = Effect.runPromise(schemas.resolve(mobileKey))
+	const check = Effect.runFork(schemas.resolve(mobileKey))
 
 	await vi.waitFor(() => expect(client.fetchSchema).toHaveBeenCalledTimes(2))
 	schemas.reset({ bypassCache: false })
+	await Effect.runPromise(Fiber.interrupt(check))
 	pending.resolve({ kind: 'schema', schema: schemaOf(newer) })
-	await expect(first).resolves.toEqual({ status: 'abandoned' })
 
 	await expect(Effect.runPromise(schemas.resolve(mobileKey))).resolves.toMatchObject({
 		status: 'found',

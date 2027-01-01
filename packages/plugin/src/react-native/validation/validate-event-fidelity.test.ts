@@ -78,7 +78,7 @@ it('finds every selected case', () =>
 
 it.each(rows)('matches the expected state on %s', async (_id, testCase, allowedByMicro) => {
 	expect(allowedByMicro).toContain(testCase.expected)
-	expect(await run(testCase)).toMatchObject({ kind: 'done', schemaState: testCase.expected })
+	expect(await run(testCase)).toMatchObject({ schemaState: testCase.expected })
 })
 
 it('validates a superseded schema with the newer version', async () =>
@@ -96,7 +96,6 @@ it('is unverifiable when $supersededBy is not greater than the version, a case M
 	}
 
 	expect(await run({ data: { value: 'x' }, expected: 'unverifiable', id: 'superseded-older', schema })).toMatchObject({
-		kind: 'done',
 		schemaState: 'unverifiable',
 	})
 })

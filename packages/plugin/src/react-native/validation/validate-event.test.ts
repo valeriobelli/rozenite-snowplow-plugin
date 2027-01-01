@@ -71,7 +71,7 @@ it.each(ORDER.map((state, index) => [state, ORDER.slice(index)] as const))(
 	async (worst, states) => {
 		const result = await validate(structured(states.map(partFor).toReversed()), sourceAnsweringByName(answersFor))
 
-		expect(result).toMatchObject({ kind: 'done', schemaState: worst })
+		expect(result).toMatchObject({ schemaState: worst })
 	}
 )
 
@@ -83,7 +83,6 @@ it('fills every part result', async () => {
 
 	expect(result).toEqual({
 		entitiesOnly: false,
-		kind: 'done',
 		parts: [
 			{
 				errors: [{ path: '/value', received: 5, rule: 'expected string' }],
@@ -120,7 +119,6 @@ it('fills every part result', async () => {
 it('is no-schema for a structured event without entities', async () =>
 	expect(await validate(structured(), sourceAnsweringByName())).toEqual({
 		entitiesOnly: false,
-		kind: 'done',
 		parts: [],
 		schemaState: 'no-schema',
 	}))
@@ -151,7 +149,6 @@ it('is invalid for a malformed part without asking a registry', async () => {
 
 	expect(result).toEqual({
 		entitiesOnly: true,
-		kind: 'done',
 		parts: [
 			{
 				errors: [],
@@ -201,11 +198,6 @@ it('is unverifiable when the schema source dies or throws synchronously', async 
 	expect(await validate(structured([entity('a')]), throwing)).toMatchObject({ schemaState: 'unverifiable' })
 })
 
-it('is abandoned when any resolution is abandoned', async () =>
-	expect(
-		await validate(structured([entity('a'), entity('gone')]), sourceAnsweringByName({ gone: { status: 'abandoned' } }))
-	).toEqual({ kind: 'abandoned' }))
-
 it('copies validatedWith from a superseding schema', async () => {
 	const superseded: Resolution = { ...found('old'), validatedWith: '1-0-1' }
 
@@ -226,7 +218,6 @@ it('is unverifiable, never valid, when the check itself breaks', async () => {
 
 	expect(await validate(breaking, sourceAnsweringByName())).toEqual({
 		entitiesOnly: false,
-		kind: 'done',
 		parts: [],
 		schemaState: 'unverifiable',
 	})

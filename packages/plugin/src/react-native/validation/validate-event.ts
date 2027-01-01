@@ -8,13 +8,13 @@ import { extractParts } from './parts'
 import { prepareSchema } from './prepare-schema'
 import { validateData } from './validate-part'
 
-export type EventValidation =
-	| { entitiesOnly: boolean; kind: 'done'; parts: PartResult[]; schemaState: SchemaState }
-	| { kind: 'abandoned' }
+export interface EventValidation {
+	entitiesOnly: boolean
+	parts: PartResult[]
+	schemaState: SchemaState
+}
 
 type OkPart = Extract<Part, { ok: true }>
-
-type AbandonedByReset = null
 
 type EndedLookupState = Exclude<PartResult['state'], 'checking'>
 
@@ -26,11 +26,7 @@ const base = (part: Part) => ({ errors: [], ignoredKeywords: [], index: part.ind
 
 const unverifiablePart = (part: Part): PartResult => ({ ...base(part), reason: UNEXPECTED, state: 'unverifiable' })
 
-const partResultOf = (part: OkPart, resolution: Resolution): AbandonedByReset | PartResult => {
-	if (resolution.status === 'abandoned') {
-		return null
-	}
-
+const partResultOf = (part: OkPart, resolution: Resolution): PartResult => {
 	if (resolution.status !== 'found') {
 		return { ...base(part), reason: resolution.reason, state: resolution.status }
 	}
@@ -49,7 +45,7 @@ const partResultOf = (part: OkPart, resolution: Resolution): AbandonedByReset | 
 	}
 }
 
-const checkPart = (part: Part, source: SchemaSource): Effect.Effect<AbandonedByReset | PartResult> => {
+const checkPart = (part: Part, source: SchemaSource): Effect.Effect<PartResult> => {
 	if (!part.ok) {
 		return Effect.succeed({ ...base(part), reason: part.reason, state: 'invalid' })
 	}
@@ -67,22 +63,11 @@ const worstState = (parts: PartResult[]): SchemaState => {
 	return SEVERITY.find((state) => parts.some((part) => part.state === state)) ?? 'unverifiable'
 }
 
-const isPartResult = (result: AbandonedByReset | PartResult): result is PartResult => result !== null
-
-const validationOf = (results: (AbandonedByReset | PartResult)[]): EventValidation => {
-	const parts = results.filter(isPartResult)
-
-	if (parts.length !== results.length) {
-		return { kind: 'abandoned' }
-	}
-
-	return {
-		entitiesOnly: parts.length > 0 && parts.every((part) => part.kind === 'entity'),
-		kind: 'done',
-		parts,
-		schemaState: worstState(parts),
-	}
-}
+const validationOf = (parts: PartResult[]): EventValidation => ({
+	entitiesOnly: parts.length > 0 && parts.every((part) => part.kind === 'entity'),
+	parts,
+	schemaState: worstState(parts),
+})
 
 export const validateEvent = (payload: Record<string, unknown>, source: SchemaSource): Effect.Effect<EventValidation> =>
 	Effect.suspend(() =>
@@ -92,6 +77,6 @@ export const validateEvent = (payload: Record<string, unknown>, source: SchemaSo
 		)
 	).pipe(
 		Effect.catchCause(() =>
-			Effect.succeed<EventValidation>({ entitiesOnly: false, kind: 'done', parts: [], schemaState: 'unverifiable' })
+			Effect.succeed<EventValidation>({ entitiesOnly: false, parts: [], schemaState: 'unverifiable' })
 		)
 	)

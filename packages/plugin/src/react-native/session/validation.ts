@@ -9,6 +9,9 @@ import type { SchemaResolver } from '../registry/schema-resolver'
 import type { EventValidation } from '../validation/validate-event'
 import { validateEvent } from '../validation/validate-event'
 
+import type { Checks } from './checks'
+import { openChecks } from './checks'
+
 type SchemaResult = Pick<CapturedEvent, 'entitiesOnly' | 'parts' | 'schemaState'>
 
 interface Deps {
@@ -51,52 +54,33 @@ export const followValidationFlag = (store: EventStore): EventStore => ({
 	},
 })
 
-interface Runs {
-	pending: Map<string, number>
-	run: Map<'current', number>
-}
+type Runs = Map<'current', Checks>
 
-const currentRun = (runs: Runs) => runs.run.get('current') ?? 0
+const currentChecks = (runs: Runs) => runs.get('current') ?? openChecks()
 
-const finish = ({ store }: Deps, runs: Runs, event: CapturedEvent, started: number, result: EventValidation) => {
-	const key = eventKey(event)
-
-	if (runs.pending.get(key) === started) {
-		runs.pending.delete(key)
-	}
-
-	if (started !== currentRun(runs) || result.kind === 'abandoned' || !validating(store, event.namespace)) {
+const finish = (store: EventStore, event: CapturedEvent, result: EventValidation) => {
+	if (!validating(store, event.namespace)) {
 		return
 	}
 
-	const { entitiesOnly, parts, schemaState } = result
-
-	store.setSchemaResult(event.namespace, event.eid, { entitiesOnly, parts, schemaState })
+	store.setSchemaResult(event.namespace, event.eid, result)
 }
 
-const start = (deps: Deps, runs: Runs, event: CapturedEvent) => {
-	const key = eventKey(event)
-	const started = currentRun(runs)
-	const checkStartedThisRun = runs.pending.get(key) === started
-
-	if (event.schemaState !== 'checking' || checkStartedThisRun) {
+const start = ({ resolver, store }: Deps, runs: Runs, event: CapturedEvent) => {
+	if (event.schemaState !== 'checking') {
 		return
 	}
 
-	runs.pending.set(key, started)
-
-	Promise.resolve()
-		.then(() => Effect.runPromise(validateEvent(event.payload, deps.resolver)))
-		.then((result) => finish(deps, runs, event, started, result))
-		.catch(() => {
-			runs.pending.delete(key)
-		})
+	currentChecks(runs).start(
+		eventKey(event),
+		Effect.flatMap(validateEvent(event.payload, resolver), (result) => Effect.sync(() => finish(store, event, result)))
+	)
 }
 
 const revalidate = ({ resolver, store }: Deps, runs: Runs, bypassCache: boolean) => {
 	resolver.reset({ bypassCache })
-	runs.run.set('current', currentRun(runs) + 1)
-	runs.pending.clear()
+	currentChecks(runs).close()
+	runs.set('current', openChecks())
 
 	const namespaces = store
 		.trackers()
@@ -107,7 +91,7 @@ const revalidate = ({ resolver, store }: Deps, runs: Runs, bypassCache: boolean)
 }
 
 export const createValidation = (deps: Deps): Validation => {
-	const runs: Runs = { pending: new Map(), run: new Map([['current', 0]]) }
+	const runs: Runs = new Map([['current', openChecks()]])
 
 	return {
 		listen: (change) =>
