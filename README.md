@@ -122,7 +122,7 @@ A change that users of the package will see needs a changeset:
 pnpm exec changeset
 ```
 
-Commit the file it creates in `.changeset`. The release workflow turns pending changesets into a release pull request titled `build: version packages`. The example app is ignored by Changesets.
+Commit the file it creates in `.changeset`. The release workflow turns pending changesets into a release pull request titled `build: version packages`. Merging it publishes the package to npm from GitHub Actions with trusted publishing. The example app is ignored by Changesets.
 
 ## Licence
 
