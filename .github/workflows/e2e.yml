@@ -70,12 +70,16 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       # It boots while the app builds. sdkmanager cannot pin a revision, so the emulator and the system image are
-      # the newest; pinning means downloading both archives by URL and checking their checksums.
+      # the newest; pinning means downloading both archives by URL and checking their checksums. The runner sets
+      # XDG_CONFIG_HOME, so avdmanager writes the AVD under it while the emulator looks in $HOME/.android/avd:
+      # ANDROID_AVD_HOME points both at one place.
       - name: Install and boot the emulator
         id: emulator
         background: true
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install emulator platform-tools "$AVD_PACKAGE" > /dev/null
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
           echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --force --name e2e --package "$AVD_PACKAGE"
           "$ANDROID_HOME/emulator/emulator" -avd e2e -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect
       - name: Setup
