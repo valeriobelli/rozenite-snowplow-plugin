@@ -55,7 +55,7 @@
 		"@rozenite/agent-bridge": "catalog:",
 		"@rozenite/agent-shared": "catalog:",
 		"@rozenite/plugin-bridge": "catalog:",
-		"effect": "4.2.2"
+		"effect": "4.2.3"
 	},
 	"devDependencies": {
 		"@rozenite/testing": "catalog:",

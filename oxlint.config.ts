@@ -51,11 +51,6 @@ export default defineConfig({
 			rules: { 'import/no-default-export': 'off' },
 		},
 		{
-			// Scripts are command-line tools that report progress on the terminal.
-			files: ['scripts/**'],
-			rules: { 'no-console': 'off' },
-		},
-		{
 			// Tests stub globals, build fixtures step by step and simulate failures.
 			files: ['**/*.test.{ts,tsx}', '**/fidelity/**', 'e2e/**'],
 			rules: {
