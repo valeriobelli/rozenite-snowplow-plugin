@@ -1,6 +1,6 @@
 # 1. Keep the why out of code comments
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-31
 
 ## Context
