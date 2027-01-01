@@ -51,6 +51,12 @@ export default defineConfig({
 			rules: { 'import/no-default-export': 'off' },
 		},
 		{
+			// Metro bundles these the way an app loads the package. A CommonJS app assigns module.exports, and require
+			// returns an untyped value.
+			files: ['packages/plugin/src/react-native/entry/release-bundle-*-entry.js'],
+			rules: { 'functional/immutable-data': 'off', 'typescript/no-unsafe-call': 'off' },
+		},
+		{
 			// Tests stub globals, build fixtures step by step and simulate failures.
 			files: ['**/*.test.{ts,tsx}', 'e2e/**'],
 			rules: {

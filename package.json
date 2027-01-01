@@ -17,6 +17,7 @@
     "lint:comments": "oxlint --deny-warnings -c lint/oxlint.comments.config.ts .",
     "prepare": "lefthook install",
     "start:example": "pnpm --filter snowplow-plugin-example start",
+    "test:dist": "pnpm --filter rozenite-snowplow-plugin test:dist",
     "test:lint": "node --test 'lint/*.test.ts'",
     "typecheck": "pnpm --recursive typecheck && tsc --noEmit -p e2e && tsc --noEmit -p lint"
   },

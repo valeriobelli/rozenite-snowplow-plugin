@@ -40,3 +40,6 @@ jobs:
             run: pnpm format:check
           - name: Test, then check dead code, duplication, import cycles and complexity
             run: pnpm fallow
+      # It bundles the dist/ that Typecheck built above.
+      - name: Check release bundles of the built package leave the device code out
+        run: pnpm test:dist

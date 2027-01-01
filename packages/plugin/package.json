@@ -51,7 +51,8 @@
 		"build": "rozenite build",
 		"dev": "rozenite dev",
 		"fidelity:record": "node fidelity/record.mts",
-		"test": "vitest --run",
+		"test": "vitest --run --project unit",
+		"test:dist": "vitest --run --project dist",
 		"typecheck": "tsc --noEmit && tsc --noEmit -p fidelity"
 	},
 	"dependencies": {

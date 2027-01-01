@@ -54,6 +54,7 @@ Run them from the repository root.
 | `pnpm typecheck`                              | Type-checks every package, the end-to-end tests and the lint rule.                                                |
 | `pnpm format:check`                           | Checks the formatting. `pnpm format` writes it.                                                                   |
 | `pnpm fallow`                                 | Runs the plugin tests with coverage, then checks for dead code, duplication, import cycles and complex functions. |
+| `pnpm test:dist`                              | After `pnpm build`, checks with Metro that release bundles of the plugin leave out device code.                   |
 | `pnpm start:example`                          | Builds the plugin and starts Metro for the example app.                                                           |
 | `pnpm android:example`                        | Builds the plugin, then builds and runs the example app on Android.                                               |
 | `pnpm ios:example`                            | Builds the plugin, then builds and runs the example app on iOS.                                                   |
@@ -77,7 +78,7 @@ The config files carry the reasons for their settings as comments.
 
 Contributions are welcome. For anything big, open an issue first.
 
-Before you open a pull request, run `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm fallow`, `pnpm --filter rozenite-snowplow-plugin test` and `pnpm build`. CI runs them as required checks.
+Before you open a pull request, run `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm fallow`, `pnpm --filter rozenite-snowplow-plugin test`, `pnpm build` and `pnpm test:dist`. CI runs them as required checks.
 
 ### End-to-end tests
 

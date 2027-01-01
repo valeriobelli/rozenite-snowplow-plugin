@@ -7,6 +7,7 @@
 		"packages/plugin/react-native.ts",
 		"packages/plugin/sdk.ts",
 		"packages/plugin/src/react-native/entry/release-bundle-entry.ts",
+		"packages/plugin/src/react-native/entry/release-bundle-*-entry.js",
 		"packages/plugin/rozenite.config.ts",
 		"packages/plugin/src/ui/panel.tsx",
 	],
@@ -42,12 +43,13 @@
 	"overrides": [
 		{
 			// No unit test can import these: the end-to-end tests drive the example, Rozenite loads rozenite.config.ts,
-			// a test bundles the release-bundle fixture, and only Docker runs snowplow-micro-testing.
+			// tests bundle the release-bundle fixtures, and only Docker runs snowplow-micro-testing.
 			"files": [
 				"example/**",
 				"packages/snowplow-micro-testing/**",
 				"packages/plugin/rozenite.config.ts",
 				"packages/plugin/src/react-native/entry/release-bundle-entry.ts",
+				"packages/plugin/src/react-native/entry/release-bundle-*-entry.js",
 			],
 			"rules": { "coverage-gaps": "off" },
 		},
@@ -60,6 +62,7 @@
 					"packages/plugin/src/**/*.test.{ts,tsx}",
 					"packages/plugin/src/test-support/**",
 					"packages/plugin/src/react-native/entry/release-bundle-entry.ts",
+					"packages/plugin/src/react-native/entry/release-bundle-*-entry.js",
 				],
 			},
 			{ "name": "entry", "patterns": ["packages/plugin/react-native.ts", "packages/plugin/sdk.ts"] },
