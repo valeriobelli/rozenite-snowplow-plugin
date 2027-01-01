@@ -36,7 +36,7 @@ The case id is sent as the app id (`aid`), which is how verdicts are matched bac
 Needs Docker and access to Docker Hub. From the repository root:
 
 ```sh
-node scripts/record-micro.mjs
+node scripts/record-micro.mts
 ```
 
 The script serves every schema from a local static Iglu registry, starts `snowplow/snowplow-micro:4.4.0` pointed at it, sends each case, reads `/micro/good` and `/micro/bad`, writes `micro-results.json` sorted by id and removes the container. It exits with an error if any case has no verdict. Messages keep only Snowplow's failure messages, so re-recording without changes produces the same file. Set `KEEP_MICRO=1` to keep the container for inspection, and `MICRO_PORT` to use a port other than 9090.

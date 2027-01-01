@@ -12,7 +12,7 @@
 	],
 	// Tools, so their imports may come from devDependencies.
 	"supportEntry": [
-		"scripts/*.mjs",
+		"scripts/record-micro.mts",
 		"e2e/e2e.config.ts",
 		"e2e/tests/**/*.e2e.ts",
 		"lint/oxlint.comments.config.ts",

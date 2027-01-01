@@ -7,6 +7,7 @@ pre-commit:
         - "example/src/**/*.{js,mjs,mts,ts,tsx,jsx}"
         - "e2e/**/*.{js,mjs,mts,ts,tsx,jsx}"
         - "lint/**/*.{js,mjs,mts,ts,tsx,jsx}"
+        - "scripts/**/*.{js,mjs,mts,ts,tsx,jsx}"
       run: pnpm oxlint --deny-warnings --report-unused-disable-directives {staged_files}
     comments:
       glob: "*.{js,mjs,mts,ts,tsx,jsx}"
