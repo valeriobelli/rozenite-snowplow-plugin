@@ -6,8 +6,9 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { defineService } from 'e2e'
+import { HOST_BIND_REACHABLE_FROM_DOCKER } from 'snowplow-micro-testing'
 
-import { HOST_BIND_REACHABLE_FROM_DOCKER, SCHEMAS_PORT } from '../support/hosts'
+import { SCHEMAS_PORT } from '../support/hosts'
 
 const SCHEMAS_FOLDER = fileURLToPath(new URL('../../example/snowplow/schemas', import.meta.url))
 

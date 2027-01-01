@@ -1,20 +1,8 @@
 import * as Option from 'effect/Option'
 import * as Schema from 'effect/Schema'
+import type { BadEvent, GoodEvent } from 'snowplow-micro-testing'
 
 import type { Verdict } from '../micro-results.mts'
-
-export const goodEvents = Schema.Array(
-	Schema.Struct({ event: Schema.Struct({ app_id: Schema.optionalKey(Schema.String) }) })
-)
-
-export const badEvents = Schema.Array(
-	Schema.Struct({
-		errors: Schema.optionalKey(Schema.Array(Schema.Unknown)),
-		rawEvent: Schema.Struct({ parameters: Schema.Struct({ aid: Schema.optionalKey(Schema.String) }) }),
-	})
-)
-
-type BadEvent = (typeof badEvents.Type)[number]
 
 const report = Schema.Struct({ message: Schema.String })
 
@@ -80,11 +68,11 @@ const stableMessagesOf = (bad: BadEvent) => (bad.errors ?? []).flatMap(failureMe
 
 const previousBadMessages = (previous: undefined | Verdict) => (previous?.verdict === 'bad' ? previous.messages : [])
 
-export const verdictsOf = (good: typeof goodEvents.Type, bad: typeof badEvents.Type) => {
+export const verdictsOf = (good: ReadonlyArray<GoodEvent>, bad: ReadonlyArray<BadEvent>) => {
 	const results = new Map<string, Verdict>()
 
 	good.forEach(({ event: { app_id: id } }) => {
-		if (id !== undefined) {
+		if (typeof id === 'string') {
 			results.set(id, { messages: [], verdict: 'good' })
 		}
 	})

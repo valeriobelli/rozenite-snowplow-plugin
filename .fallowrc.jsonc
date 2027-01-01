@@ -42,9 +42,10 @@
 	"overrides": [
 		{
 			// No unit test can import these: the end-to-end tests drive the example, Rozenite loads rozenite.config.ts,
-			// and a test bundles the release-bundle fixture.
+			// a test bundles the release-bundle fixture, and only Docker runs snowplow-micro-testing.
 			"files": [
 				"example/**",
+				"packages/snowplow-micro-testing/**",
 				"packages/plugin/rozenite.config.ts",
 				"packages/plugin/src/react-native/entry/release-bundle-entry.ts",
 			],
@@ -76,7 +77,7 @@
 		],
 		"coverage": {
 			"requireAllFiles": true,
-			"allowUnmatched": ["example/**", "e2e/**", "lint/**", "*.{ts,mts}", "packages/plugin/*.{ts,mts}"],
+			"allowUnmatched": ["example/**", "e2e/**", "packages/snowplow-micro-testing/**", "lint/**", "*.{ts,mts}", "packages/plugin/*.{ts,mts}"],
 		},
 	},
 	// McCabe's classic limit. Split or test a function over it; never raise the limits or add fallow-ignore.

@@ -39,7 +39,7 @@ jobs:
           changed="$(git diff --name-only "$BASE_SHA"...HEAD)"
           # Unit tests, fidelity cases and Markdown do not change what the end-to-end tests run.
           library="$(grep -E '^packages/plugin/' <<< "$changed" | grep -Ev '\.test\.tsx?$|\.md$|^packages/plugin/fidelity/' || true)"
-          drivers="$(grep -E '^(example/|e2e/|\.github/workflows/e2e\.yml$)' <<< "$changed" || true)"
+          drivers="$(grep -E '^(example/|e2e/|packages/snowplow-micro-testing/|\.github/workflows/e2e\.yml$)' <<< "$changed" || true)"
           if [ -n "$library$drivers" ]; then
             echo "e2e=true" >> "$GITHUB_OUTPUT"
           else

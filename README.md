@@ -14,9 +14,10 @@ This repository holds the plugin, an example app and the end-to-end tests. To us
 | `packages/plugin/src/ui`           | The panel, built only from `@rozenite/ui`. It runs in React Native DevTools.                                |
 | `packages/plugin/react-native.ts`  | The public entry, with the production guard.                                                                |
 | `packages/plugin/sdk.ts`           | The `rozenite-snowplow-plugin/sdk` entry: typed agent tool descriptors.                                     |
+| `packages/plugin/fidelity`         | Fidelity cases: what Snowplow Micro answers for each, and the script that records it.                       |
+| `packages/snowplow-micro-testing`  | Private: runs Snowplow Micro in Docker for the fidelity recorder and the end-to-end tests.                  |
 | `example`                          | A bare React Native app that uses the plugin through the workspace.                                         |
 | `e2e`                              | End-to-end tests, run on an Android emulator.                                                               |
-| `packages/plugin/fidelity`         | Fidelity cases: what Snowplow Micro answers for each, and the script that records it.                       |
 | `lint`                             | The comment lint rule and its tests.                                                                        |
 | `docs`                             | [Architecture decision records](docs/adr/README.md), and the design spec and plan under `docs/superpowers`. |
 | `.changeset`                       | Changesets configuration and pending release notes.                                                         |

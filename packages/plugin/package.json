@@ -79,6 +79,7 @@
 		"react-native-web": "^0.22.0",
 		"react-virtuoso": "^4.18.28",
 		"rozenite": "catalog:",
+		"snowplow-micro-testing": "workspace:*",
 		"vite": "^7.3.8",
 		"vitest": "^5.1.2"
 	},

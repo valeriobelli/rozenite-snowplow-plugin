@@ -249,6 +249,9 @@ importers:
       '@e2e-dev/web':
         specifier: 0.17.2
         version: 0.17.2(@e2e-dev/core@0.26.1)(e2e@0.26.1)
+      '@effect/platform-node':
+        specifier: 4.2.3
+        version: 4.2.3(effect@4.2.3)
       '@stylistic/eslint-plugin':
         specifier: 6.1.2
         version: 6.1.2(eslint@10.17.0(jiti@2.7.0)(supports-color@8.1.1))(oxlint@1.100.0(oxlint-tsgolint@7.1.2000))
@@ -285,6 +288,9 @@ importers:
       oxlint-tsgolint:
         specifier: ^7.1.2000
         version: 7.1.2000
+      snowplow-micro-testing:
+        specifier: workspace:*
+        version: link:packages/snowplow-micro-testing
       typescript:
         specifier: ~6.0.3
         version: 6.0.3
@@ -410,12 +416,25 @@ importers:
       rozenite:
         specifier: 'catalog:'
         version: 2.8.1(supports-color@8.1.1)
+      snowplow-micro-testing:
+        specifier: workspace:*
+        version: link:../snowplow-micro-testing
       vite:
         specifier: ^7.3.8
         version: 7.3.8(@types/node@24.19.5)(jiti@2.7.0)(lightningcss@1.32.0)(terser@5.51.4)(yaml@2.9.1)
       vitest:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@24.19.5)(@vitest/coverage-v8@5.1.2)(happy-dom@21.0.4)(vite@7.3.8(@types/node@24.19.5)(jiti@2.7.0)(lightningcss@1.32.0)(terser@5.51.4)(yaml@2.9.1))
+
+  packages/snowplow-micro-testing:
+    dependencies:
+      effect:
+        specifier: 4.2.3
+        version: 4.2.3
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 24.19.5
 
 packages:
 
