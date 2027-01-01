@@ -143,3 +143,11 @@ it('builds an email check only when the schema uses format email', () => {
 	expect(ready(prepareSchema({ properties: { a: { type: 'string' } } })).emailCheck).toBeNull()
 	expect(ready(prepareSchema({ properties: { a: { format: 'email' } } })).emailCheck).not.toBeNull()
 })
+
+it('prepares a schema object once, and a copy of it again', () => {
+	const schema = { properties: { a: { type: 'string' } } }
+	const prepared = prepareSchema(schema)
+
+	expect(prepareSchema(schema)).toBe(prepared)
+	expect(prepareSchema({ ...schema })).not.toBe(prepared)
+})

@@ -14,6 +14,10 @@ export interface RawError {
 
 export type RunResult = { errors: RawError[]; kind: 'done'; valid: boolean } | { kind: 'unsupported'; reason: string }
 
+type Unsupported = Extract<RunResult, { kind: 'unsupported' }>
+
+type Scan = { kind: 'scanned'; refTable: Record<string, boolean | JsonObject> } | Unsupported
+
 interface SchemaNode {
 	nested: boolean
 	schema: JsonObject
@@ -111,9 +115,9 @@ const toRawError = ({ error, instanceLocation, keyword, keywordLocation }: Outpu
 	keywordLocation,
 })
 
-const unsupported = (reason: string): RunResult => ({ kind: 'unsupported', reason })
+const unsupported = (reason: string): Unsupported => ({ kind: 'unsupported', reason })
 
-export const runValidator = (schema: JsonObject, data: unknown): RunResult => {
+const scan = (schema: JsonObject): Scan => {
 	const nodes = schemaNodes(schema, false)
 	const refs = nodes.flatMap((node) => (typeof node.schema.$ref === 'string' ? [node.schema.$ref] : []))
 	const remoteRef = refs.find((ref) => !ref.startsWith('#'))
@@ -130,8 +134,34 @@ export const runValidator = (schema: JsonObject, data: unknown): RunResult => {
 		return unsupported('The schema uses $ref together with a nested id.')
 	}
 
+	return { kind: 'scanned', refTable: localRefTable(schema, refs) }
+}
+
+const scanBySchema = new WeakMap<JsonObject, Scan>()
+
+const scanOnce = (schema: JsonObject): Scan => {
+	const known = scanBySchema.get(schema)
+
+	if (known !== undefined) {
+		return known
+	}
+
+	const scanned = scan(schema)
+
+	scanBySchema.set(schema, scanned)
+
+	return scanned
+}
+
+export const runValidator = (schema: JsonObject, data: unknown): RunResult => {
+	const scanned = scanOnce(schema)
+
+	if (scanned.kind === 'unsupported') {
+		return scanned
+	}
+
 	try {
-		const result = validate(data, schema, '4', localRefTable(schema, refs), false)
+		const result = validate(data, schema, '4', scanned.refTable, false)
 
 		return { errors: result.errors.map(toRawError), kind: 'done', valid: result.valid }
 	} catch (error) {

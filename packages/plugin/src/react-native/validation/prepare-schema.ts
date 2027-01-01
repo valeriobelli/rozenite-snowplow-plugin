@@ -60,10 +60,26 @@ const prepare = (schema: JsonObject): Prepared => {
 	}
 }
 
-export const prepareSchema = (schema: JsonObject): Prepared => {
+const preparedBySchema = new WeakMap<JsonObject, Prepared>()
+
+const prepareWithoutThrowing = (schema: JsonObject): Prepared => {
 	try {
 		return prepare(schema)
 	} catch (error) {
 		return unverifiable(error instanceof Error ? error.message : String(error))
 	}
+}
+
+export const prepareSchema = (schema: JsonObject): Prepared => {
+	const known = preparedBySchema.get(schema)
+
+	if (known !== undefined) {
+		return known
+	}
+
+	const prepared = prepareWithoutThrowing(schema)
+
+	preparedBySchema.set(schema, prepared)
+
+	return prepared
 }

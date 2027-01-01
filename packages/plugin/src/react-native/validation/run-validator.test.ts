@@ -66,3 +66,10 @@ it('treats a $ref inside enum values as data, not a reference', () =>
 		kind: 'done',
 		valid: true,
 	}))
+
+it('checks new data against a schema it has checked before', () => {
+	const withRef = { definitions: { text: { type: 'string' } }, properties: { title: { $ref: '#/definitions/text' } } }
+
+	expect(runValidator(withRef, { title: 'a' })).toMatchObject({ kind: 'done', valid: true })
+	expect(runValidator(withRef, { title: 1 })).toMatchObject({ kind: 'done', valid: false })
+})

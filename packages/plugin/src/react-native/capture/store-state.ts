@@ -71,12 +71,21 @@ export const remove = (state: State, tracker: Tracker, eids: string[]): EventKey
 		return { eid, namespace }
 	})
 
-export const evictOverflow = (state: State, tracker: Tracker) =>
-	remove(
-		state,
-		tracker,
-		[...tracker.buffer.keys()].slice(0, Math.max(0, tracker.buffer.size - tracker.config.maxEvents))
-	)
+const oldestEids = ({ buffer }: Tracker, count: number) => {
+	const eids = buffer.keys()
+
+	return Array.from({ length: count }, () => eids.next()).flatMap((next) => (next.done === true ? [] : [next.value]))
+}
+
+export const evictOverflow = (state: State, tracker: Tracker): EventKey[] => {
+	const overflow = tracker.buffer.size - tracker.config.maxEvents
+
+	if (overflow <= 0) {
+		return []
+	}
+
+	return remove(state, tracker, oldestEids(tracker, overflow))
+}
 
 export const upsert = (state: State, tracker: Tracker, event: CapturedEvent) => {
 	tracker.everSeen.add(event.eid)
