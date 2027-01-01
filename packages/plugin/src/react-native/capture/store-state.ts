@@ -1,5 +1,6 @@
 import type { EventKey, StoreChange } from '../../shared/protocol'
 import type { CapturedEvent } from '../../shared/types'
+import { eventKey } from '../../shared/types'
 
 import { notifyAll } from './notify'
 
@@ -34,8 +35,6 @@ export const createState = (): State => ({
 	trackers: new Map<string, Tracker>(),
 })
 
-const arrivalKey = (namespace: string, eid: string) => `${namespace}\u0000${eid}`
-
 export const emit = (state: State, change: StoreChange) => {
 	if (change.removed.length === 0 && change.upserted.length === 0) {
 		return
@@ -57,7 +56,7 @@ export const remove = (state: State, tracker: Tracker, eids: string[]): EventKey
 		const { namespace } = tracker.config
 
 		tracker.buffer.delete(eid)
-		state.arrivalOrder.delete(arrivalKey(namespace, eid))
+		state.arrivalOrder.delete(eventKey({ eid, namespace }))
 
 		return { eid, namespace }
 	})
@@ -81,5 +80,5 @@ export const evictOverflow = (state: State, tracker: Tracker): EventKey[] => {
 export const upsert = (state: State, tracker: Tracker, event: CapturedEvent) => {
 	tracker.everSeen.add(event.eid)
 	tracker.buffer.set(event.eid, event)
-	state.arrivalOrder.set(arrivalKey(event.namespace, event.eid), { eid: event.eid, namespace: event.namespace })
+	state.arrivalOrder.set(eventKey(event), { eid: event.eid, namespace: event.namespace })
 }

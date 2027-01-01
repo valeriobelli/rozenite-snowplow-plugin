@@ -1,5 +1,6 @@
 import type { EventKey, StoreChange } from '../../shared/protocol'
 import type { CapturedEvent } from '../../shared/types'
+import { eventKey } from '../../shared/types'
 
 type Entry = { event: CapturedEvent; kind: 'upserted' } | { key: EventKey; kind: 'removed' }
 
@@ -9,8 +10,6 @@ export interface Batcher {
 	discard: () => void
 	poke: () => void
 }
-
-const keyOf = ({ eid, namespace }: EventKey) => `${namespace}\u0000${eid}`
 
 const drain = (entries: Map<string, Entry>): StoreChange => {
 	const all = [...entries.values()]
@@ -45,11 +44,11 @@ export const createBatcher = (flush: (change: StoreChange) => void): Batcher => 
 	return {
 		add: ({ removed, upserted }) => {
 			upserted.forEach((event) => {
-				latestEntryByEvent.set(keyOf(event), { event, kind: 'upserted' })
+				latestEntryByEvent.set(eventKey(event), { event, kind: 'upserted' })
 			})
 
 			removed.forEach((key) => {
-				latestEntryByEvent.set(keyOf(key), { key, kind: 'removed' })
+				latestEntryByEvent.set(eventKey(key), { key, kind: 'removed' })
 			})
 
 			poke()

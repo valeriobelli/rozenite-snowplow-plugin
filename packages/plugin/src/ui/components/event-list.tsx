@@ -3,7 +3,8 @@ import { Badge, EmptyState, IndicatorDot, Row, Text, VirtualizedDataTable } from
 import { useCallback, useMemo } from 'react'
 
 import type { CapturedEvent } from '../../shared/types'
-import { deliveryLabel, eventKey, eventSchemaLabel, timeOf } from '../labels'
+import { eventKey } from '../../shared/types'
+import { deliveryLabel, eventSchemaLabel, timeOf } from '../labels'
 import { pendingCounts } from '../problems'
 
 import { NotCheckedLink } from './not-checked-link'

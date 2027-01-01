@@ -64,8 +64,6 @@ export const eventSchemaLabel = ({ entitiesOnly, schemaState }: CapturedEvent): 
 		: schemaStateLabel(schemaState)
 }
 
-export const eventKey = ({ eid, namespace }: Pick<CapturedEvent, 'eid' | 'namespace'>) => `${namespace}:${eid}`
-
 const TIME_FORMAT = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
 
 export const timeOf = (timestamp: number) => TIME_FORMAT.format(timestamp)

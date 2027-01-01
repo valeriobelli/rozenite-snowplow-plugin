@@ -1,10 +1,11 @@
 import { Column, EmptyState, PluginHeader, PluginShell, RozeniteLoader, Split, Text } from '@rozenite/ui'
 import { useMemo, useState } from 'react'
 
+import { eventKey } from '../shared/types'
+
 import { EventDetails } from './components/event-details'
 import { EventList } from './components/event-list'
 import { EventsToolbar } from './components/toolbar'
-import { eventKey } from './labels'
 import type { Filter } from './problems'
 import { filterEvents } from './problems'
 import type { Device } from './use-device'

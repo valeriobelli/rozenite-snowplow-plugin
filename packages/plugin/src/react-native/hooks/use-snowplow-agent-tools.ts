@@ -7,6 +7,7 @@ import { useMemo } from 'react'
 import type { EventRow, ListEventsArgs } from '../../shared/agent-tools'
 import { ARGS_OPTIONS, getEventArgs, listEventsArgs, snowplowToolDefinitions } from '../../shared/agent-tools'
 import type { CapturedEvent } from '../../shared/types'
+import { eventKey } from '../../shared/types'
 import type { PluginAgentTool } from '../bridge/agent-tools'
 import { usePluginAgentTools } from '../bridge/agent-tools'
 import { useIsOldestMount } from '../bridge/oldest-mount'
@@ -41,7 +42,7 @@ const listEvents = async (session: Session, raw: unknown) => {
 
 	return paginateArray(rows, {
 		cursor,
-		keyOf: ({ eid, namespace }) => `${namespace}:${eid}`,
+		keyOf: eventKey,
 		limit,
 		scope: JSON.stringify([filters.delivery, filters.name, filters.namespace, filters.schemaState]),
 	})

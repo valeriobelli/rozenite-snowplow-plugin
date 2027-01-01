@@ -59,3 +59,5 @@ export const capturedEvent = Schema.Struct({
 })
 
 export type CapturedEvent = typeof capturedEvent.Type
+
+export const eventKey = ({ eid, namespace }: Pick<CapturedEvent, 'eid' | 'namespace'>): string => `${namespace}:${eid}`

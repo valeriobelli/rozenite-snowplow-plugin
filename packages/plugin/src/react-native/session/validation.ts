@@ -1,5 +1,6 @@
 import type { StoreChange } from '../../shared/protocol'
 import type { CapturedEvent } from '../../shared/types'
+import { eventKey } from '../../shared/types'
 import type { EventStore } from '../capture/event-store'
 import type { SchemaResolver } from '../registry/schema-resolver'
 import type { EventValidation } from '../validation/validate-event'
@@ -26,8 +27,6 @@ export const guard = (run: () => void) => {
 		run()
 	} catch {}
 }
-
-const keyOf = ({ eid, namespace }: CapturedEvent) => `${namespace}\u0000${eid}`
 
 const validating = (store: EventStore, namespace: string) =>
 	store.trackers().some((tracker) => tracker.namespace === namespace && tracker.validation)
@@ -63,7 +62,7 @@ interface Runs {
 const currentRun = (runs: Runs) => runs.run.get('current') ?? 0
 
 const finish = ({ store }: Deps, runs: Runs, event: CapturedEvent, started: number, result: EventValidation) => {
-	const key = keyOf(event)
+	const key = eventKey(event)
 
 	if (runs.pending.get(key) === started) {
 		runs.pending.delete(key)
@@ -79,7 +78,7 @@ const finish = ({ store }: Deps, runs: Runs, event: CapturedEvent, started: numb
 }
 
 const start = (deps: Deps, runs: Runs, event: CapturedEvent) => {
-	const key = keyOf(event)
+	const key = eventKey(event)
 	const started = currentRun(runs)
 	const checkStartedThisRun = runs.pending.get(key) === started
 

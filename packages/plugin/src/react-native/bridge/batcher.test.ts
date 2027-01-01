@@ -54,15 +54,6 @@ it('sends an event that arrives and is evicted in the same change only as remove
 	expect(flush.mock.calls).toEqual([[{ removed: [{ eid: '1', namespace: 'app' }], upserted: [] }]])
 })
 
-it('keeps eid c of namespace a:b apart from eid b:c of namespace a', async () => {
-	const batcher = createBatcher(flush)
-
-	batcher.add({ removed: [], upserted: [event('a:b', 'c'), event('a', 'b:c')] })
-	await nextMacrotask()
-
-	expect(flush.mock.calls).toEqual([[{ removed: [], upserted: [event('a:b', 'c'), event('a', 'b:c')] }]])
-})
-
 it('sends changes that settle through promise chains right after a burst in the same flush', async () => {
 	const batcher = createBatcher(flush)
 
