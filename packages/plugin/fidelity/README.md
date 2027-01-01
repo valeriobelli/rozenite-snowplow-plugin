@@ -33,7 +33,7 @@ The case id is sent as the app id (`aid`), which is how verdicts are matched bac
 
 ## Re-recording
 
-Needs Docker and access to Docker Hub. From the repository root:
+Re-record after you change the Micro image in `packages/snowplow-micro-testing/src/micro.ts`: the recorded verdicts belong to that version. Needs Docker and access to Docker Hub. From the repository root:
 
 ```sh
 pnpm --filter rozenite-snowplow-plugin fidelity:record

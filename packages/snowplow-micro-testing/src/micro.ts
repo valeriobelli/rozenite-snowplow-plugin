@@ -59,6 +59,7 @@ export const startMicro = Effect.fnUntraced(function* (
 		'--detach',
 		'--name',
 		options.container,
+		// upstream: https://github.com/docker/cli/blob/v29.10.2/docs/reference/commandline/container_run.md#L1280-L1285 only Docker Desktop resolves host.docker.internal by itself, so on Linux the container needs it mapped to host-gateway
 		'--add-host=host.docker.internal:host-gateway',
 		'--publish',
 		`127.0.0.1:${options.port}:9090`,

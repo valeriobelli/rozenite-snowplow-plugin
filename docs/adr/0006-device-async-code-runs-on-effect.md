@@ -1,4 +1,4 @@
-# 7. The device's async code runs on Effect, over plain fetch
+# 6. The device's async code runs on Effect, over plain fetch
 
 - Status: Proposed
 - Date: 2027-01-01
@@ -9,11 +9,7 @@ The device code fetched schemas, deduplicated requests and cancelled stale check
 
 ## Decision
 
-- `registry/client.ts` runs plain `fetch` in `Effect.tryPromise` with `Effect.timeoutOrElse`.
-- `registry/schema-resolver.ts` keeps one `Cache` per generation. Concurrent lookups share one request, and failed answers are not cached.
-- `session/checks.ts` runs each run's checks in one `FiberMap` inside one `Scope`. A revalidation closes the old scope, which interrupts its checks. The cache aborts a request when no check waits for it any more.
-- `errors/guard.ts` logs each distinct unexpected error once, as an Effect warning.
-- Dependencies stay plain arguments. Outcomes such as `failed` or `missing` stay values, not typed errors.
+Async code in `packages/plugin/src/react-native` (`registry/`, `session/`, `errors/`) returns Effects, calls plain `fetch`, and takes its dependencies as plain arguments.
 
 ## Considered options
 
@@ -25,6 +21,3 @@ The device code fetched schemas, deduplicated requests and cancelled stale check
 ## Consequences
 
 - Development bundles grow by about 27.5 kB minified. Release bundles must keep Effect out: `release-bundle.test.ts` and `release-bundle-dist.test.ts` fail otherwise.
-- Cancellation is implicit. A resolver caller that is not a validation check is not cancelled by a reset.
-- Checks start after `Effect.yieldNow`, so a check never writes to the store while the store notifies its listeners.
-- After an `effect` upgrade, rerun the resolver and revalidation tests: they depend on how `Cache` counts waiters and how `FiberMap` removes finished fibers.

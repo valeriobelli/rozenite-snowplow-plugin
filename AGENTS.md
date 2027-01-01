@@ -53,7 +53,7 @@ if (Option.isNone(foo)) {
 
 ### Device async code returns Effects
 
-Why: `docs/adr/0007-device-async-code-runs-on-effect.md`.
+Why: `docs/adr/0006-device-async-code-runs-on-effect.md`.
 
 - Return an `Effect` from async device code. Run it only at a boundary: `guard` for callbacks, `openChecks` for event checks, `Effect.runPromise` where the bridge needs a Promise.
 - Keep outcomes such as `failed` or `missing` as values. Leave the error channel to bugs, which the boundary logs.

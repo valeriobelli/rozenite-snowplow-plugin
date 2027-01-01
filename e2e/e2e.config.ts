@@ -7,6 +7,7 @@ import { schemas } from './services/schemas'
 import { BUNDLE_ID, METRO_URL } from './support/app'
 
 export default defineConfig({
+	// Micro answers 200 to every request, so the fake collector gives the 500 and 400 that Waiting for retry and Failed need.
 	services: { fakeCollector, micro, schemas },
 	targets: [
 		{
