@@ -30,8 +30,6 @@ jobs:
 
       # The required checks from ci.yml: a composite action cannot hold parallel steps.
       - parallel:
-          - name: Lint
-            run: pnpm lint:code --format github
           - name: Check comments
             run: pnpm lint:comments --format github
           - name: Test the comment rule
@@ -41,6 +39,10 @@ jobs:
           - name: Select Changesets mode
             id: select-mode
             uses: changesets/action/select-mode@8488615a623b1b9c987934bb89eae8af6a946ac1 # v2.1.1
+
+      # Type-aware lint resolves the example's imports of the plugin through the dist/ that Typecheck built above.
+      - name: Lint
+        run: pnpm lint:code --format github
 
   version:
     name: Open the release pull request

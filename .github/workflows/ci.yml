@@ -24,8 +24,6 @@ jobs:
         uses: $/.github/actions/setup
       # Parallel steps in one job install the dependencies once. zizmor supports parallel steps from 1.27.0, as experimental.
       - parallel:
-          - name: Lint
-            run: pnpm lint:code --format github
           - name: Check comments
             run: pnpm lint:comments --format github
           - name: Test the comment rule
@@ -40,6 +38,10 @@ jobs:
             run: pnpm format:check
           - name: Test, then check dead code, duplication, import cycles and complexity
             run: pnpm fallow
-      # It bundles the dist/ that Typecheck built above.
-      - name: Check release bundles of the built package leave the device code out
-        run: pnpm test:dist
+      # Both need the dist/ that Typecheck built above: type-aware lint resolves the example's imports of the plugin
+      # through it, and the release bundles are built from it.
+      - parallel:
+          - name: Lint
+            run: pnpm lint:code --format github
+          - name: Check release bundles of the built package leave the device code out
+            run: pnpm test:dist
