@@ -6,7 +6,7 @@ An ADR records one architecturally significant decision: why one option won over
 
 | The reason explains | Its home |
 |---|---|
-| How a feature behaves | A test named after the behaviour, and the feature's spec in `docs/superpowers/specs/` |
+| How a feature behaves | A test named after the behaviour |
 | A quirk of React Native, Hermes, Metro, Rozenite, Snowplow or a library | A test that fails when the quirk changes, or an `// upstream:` note ([ADR 0001](0001-no-code-comments.md)) |
 | A tool setting: a lint rule, a fallow option, a workflow detail | A comment above the setting in its config file ([ADR 0001](0001-no-code-comments.md)) |
 | A rule for writing code in this repository | `AGENTS.md`, linking the ADR that gives the reason when there is one |
@@ -26,7 +26,7 @@ Do not write one for:
 - a default, or the only sensible option;
 - a choice that one commit can undo;
 - a tool setting, however unusual (put it in a comment in its config file);
-- feature behaviour (put it in a test and the spec);
+- feature behaviour (put it in a test named after it);
 - research notes, version tables or how-to steps.
 
 When unsure, do not write one. A reviewer can ask for one later.

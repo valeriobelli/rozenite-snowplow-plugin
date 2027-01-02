@@ -19,10 +19,10 @@ This repository holds the plugin, an example app and the end-to-end tests. To us
 | `example`                          | A bare React Native app that uses the plugin through the workspace.                                         |
 | `e2e`                              | End-to-end tests, run on an Android emulator.                                                               |
 | `lint`                             | The comment lint rule and its tests.                                                                        |
-| `docs`                             | [Architecture decision records](docs/adr/README.md), and the design spec and plan under `docs/superpowers`. |
+| `docs`                             | [Architecture decision records](docs/adr/README.md).                                                       |
 | `.changeset`                       | Changesets configuration and pending release notes.                                                         |
 
-The [design spec](docs/superpowers/specs/2026-12-24-rozenite-snowplow-plugin-design.md) is the source of truth for the plugin's behaviour.
+The code and its tests are the source of truth for the plugin's behaviour.
 
 ## Requirements
 

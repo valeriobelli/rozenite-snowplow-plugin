@@ -17,7 +17,7 @@ These cases compare the plugin's schema validation with Snowplow's. `micro-resul
 }
 ```
 
-`expected` is the plugin state the case must give, written by hand from the design spec. It is not copied from Micro. Micro's verdict only has to be compatible with it:
+`expected` is the plugin state the case must give, written by hand. It is not copied from Micro. Micro's verdict only has to be compatible with it:
 
 | Micro  | Allowed `expected`                     |
 | ------ | -------------------------------------- |
@@ -43,7 +43,7 @@ The script serves every schema from a local static Iglu registry, starts `snowpl
 
 ## Cases Micro cannot answer
 
-A schema whose `$supersededBy` is not greater than its own version has no case here. Micro 4.4.0 counts the registry as failed ("Superseding version 1-0-0 isn't greater than the version of schema …"), as the spec does, but because no registry then supplies the schema it raises an Iglu system error and the event becomes neither good nor bad. There is no verdict to record, so the plugin's `unverifiable` for it is tested without Micro.
+A schema whose `$supersededBy` is not greater than its own version has no case here. Micro 4.4.0 counts the registry as failed ("Superseding version 1-0-0 isn't greater than the version of schema …"), as the plugin does, but because no registry then supplies the schema it raises an Iglu system error and the event becomes neither good nor bad. There is no verdict to record, so the plugin's `unverifiable` for it is tested without Micro.
 
 ## Licence
 
