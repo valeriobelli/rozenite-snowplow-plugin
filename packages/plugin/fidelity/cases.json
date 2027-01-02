@@ -1,0 +1,1888 @@
+[
+	{
+		"id": "const-ignored",
+		"schema": {
+			"$schema": "http://iglucentral.com/schemas/com.snowplowanalytics.self-desc/schema/jsonschema/1-0-0#",
+			"description": "Fidelity case const-ignored",
+			"self": {
+				"format": "jsonschema",
+				"name": "const-ignored",
+				"vendor": "com.acme.fidelity",
+				"version": "1-0-0"
+			},
+			"type": "object",
+			"properties": {
+				"value": {
+					"const": "a",
+					"type": "string"
+				}
+			},
+			"required": ["value"]
+		},
+		"data": {
+			"value": "b"
+		},
+		"expected": "valid"
+	},
+	{
+		"id": "contexts-data-object",
+		"schema": {
+			"$schema": "http://iglucentral.com/schemas/com.snowplowanalytics.self-desc/schema/jsonschema/1-0-0#",
+			"description": "Fidelity case contexts-data-object",
+			"self": {
+				"format": "jsonschema",
+				"name": "contexts-data-object",
+				"vendor": "com.acme.fidelity",
+				"version": "1-0-0"
+			},
+			"type": "object",
+			"properties": {
+				"value": {
+					"type": "string"
+				}
+			},
+			"required": ["value"]
+		},
+		"data": {
+			"value": "x"
+		},
+		"rawEntity": {
+			"data": {
+				"data": {
+					"value": "x"
+				},
+				"schema": "iglu:com.acme.fidelity/contexts-data-object/jsonschema/1-0-0"
+			},
+			"schema": "iglu:com.snowplowanalytics.snowplow/contexts/jsonschema/1-0-0"
+		},
+		"expected": "invalid"
+	},
+	{
+		"id": "entity-extra-key",
+		"schema": {
+			"$schema": "http://iglucentral.com/schemas/com.snowplowanalytics.self-desc/schema/jsonschema/1-0-0#",
+			"description": "Fidelity case entity-extra-key",
+			"self": {
+				"format": "jsonschema",
+				"name": "entity-extra-key",
+				"vendor": "com.acme.fidelity",
+				"version": "1-0-0"
+			},
+			"type": "object",
+			"properties": {
+				"value": {
+					"type": "string"
+				}
+			},
+			"required": ["value"]
+		},
+		"data": {
+			"value": "x"
+		},
+		"rawEntity": {
+			"data": {
+				"value": "x"
+			},
+			"extra": true,
+			"schema": "iglu:com.acme.fidelity/entity-extra-key/jsonschema/1-0-0"
+		},
+		"expected": "invalid"
+	},
+	{
+		"id": "entity-valid",
+		"schema": {
+			"$schema": "http://iglucentral.com/schemas/com.snowplowanalytics.self-desc/schema/jsonschema/1-0-0#",
+			"description": "Fidelity case entity-valid",
+			"self": {
+				"format": "jsonschema",
+				"name": "entity-valid",
+				"vendor": "com.acme.fidelity",
+				"version": "1-0-0"
+			},
+			"type": "object",
+			"properties": {
+				"value": {
+					"type": "string"
+				}
+			},
+			"required": ["value"]
+		},
+		"data": {
+			"value": "x"
+		},
+		"rawEntity": {
+			"data": {
+				"value": "x"
+			},
+			"schema": "iglu:com.acme.fidelity/entity-valid/jsonschema/1-0-0"
+		},
+		"expected": "valid"
+	},
+	{
+		"id": "exclusive-minimum-boolean-valid",
+		"schema": {
+			"$schema": "http://iglucentral.com/schemas/com.snowplowanalytics.self-desc/schema/jsonschema/1-0-0#",
+			"description": "Fidelity case exclusive-minimum-boolean-valid",
+			"self": {
+				"format": "jsonschema",
+				"name": "exclusive-minimum-boolean-valid",
+				"vendor": "com.acme.fidelity",
+				"version": "1-0-0"
+			},
+			"type": "object",
+			"properties": {
+				"value": {
+					"exclusiveMinimum": true,
+					"minimum": 5,
+					"type": "number"
+				}
+			},
+			"required": ["value"]
+		},
+		"data": {
+			"value": 6
+		},
+		"expected": "valid"
+	},
+	{
+		"id": "exclusive-minimum-numeric",
+		"schema": {
+			"$schema": "http://iglucentral.com/schemas/com.snowplowanalytics.self-desc/schema/jsonschema/1-0-0#",
+			"description": "Fidelity case exclusive-minimum-numeric",
+			"self": {
+				"format": "jsonschema",
+				"name": "exclusive-minimum-numeric",
+				"vendor": "com.acme.fidelity",
+				"version": "1-0-0"
+			},
+			"type": "object",
+			"properties": {
+				"value": {
+					"exclusiveMinimum": 5,
+					"type": "number"
+				}
+			},
+			"required": ["value"]
+		},
+		"data": {
+			"value": 6
+		},
+		"expected": "invalid"
+	},
+	{
+		"id": "extra-field-invalid",
+		"schema": {
+			"$schema": "http://iglucentral.com/schemas/com.snowplowanalytics.self-desc/schema/jsonschema/1-0-0#",
+			"description": "Fidelity case extra-field-invalid",
+			"self": {
+				"format": "jsonschema",
+				"name": "extra-field-invalid",
+				"vendor": "com.acme.fidelity",
+				"version": "1-0-0"
+			},
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"a": {
+					"type": "string"
+				}
+			}
+		},
+		"data": {
+			"a": "x",
+			"b": 1
+		},
+		"expected": "invalid"
+	},
+	{
+		"id": "extra-field-valid",
+		"schema": {
+			"$schema": "http://iglucentral.com/schemas/com.snowplowanalytics.self-desc/schema/jsonschema/1-0-0#",
+			"description": "Fidelity case extra-field-valid",
+			"self": {
+				"format": "jsonschema",
+				"name": "extra-field-valid",
+				"vendor": "com.acme.fidelity",
+				"version": "1-0-0"
+			},
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"a": {
+					"type": "string"
+				}
+			}
+		},
+		"data": {
+			"a": "x"
+		},
+		"expected": "valid"
+	},
+	{
+		"id": "format-color-invalid",
+		"schema": {
+			"$schema": "http://iglucentral.com/schemas/com.snowplowanalytics.self-desc/schema/jsonschema/1-0-0#",
+			"description": "Fidelity case format-color-invalid",
+			"self": {
+				"format": "jsonschema",
+				"name": "format-color-invalid",
+				"vendor": "com.acme.fidelity",
+				"version": "1-0-0"
+			},
+			"type": "object",
+			"properties": {
+				"value": {
+					"format": "color",
+					"type": "string"
+				}
+			},
+			"required": ["value"]
+		},
+		"data": {
+			"value": "not-a-colour"
+		},
+		"expected": "unverifiable"
+	},
+	{
+		"id": "format-color-valid",
+		"schema": {
+			"$schema": "http://iglucentral.com/schemas/com.snowplowanalytics.self-desc/schema/jsonschema/1-0-0#",
+			"description": "Fidelity case format-color-valid",
+			"self": {
+				"format": "jsonschema",
+				"name": "format-color-valid",
+				"vendor": "com.acme.fidelity",
+				"version": "1-0-0"
+			},
+			"type": "object",
+			"properties": {
+				"value": {
+					"format": "color",
+					"type": "string"
+				}
+			},
+			"required": ["value"]
+		},
+		"data": {
+			"value": "#ff0000"
+		},
+		"expected": "unverifiable"
+	},
+	{
+		"id": "format-date-invalid",
+		"schema": {
+			"$schema": "http://iglucentral.com/schemas/com.snowplowanalytics.self-desc/schema/jsonschema/1-0-0#",
+			"description": "Fidelity case format-date-invalid",
+			"self": {
+				"format": "jsonschema",
+				"name": "format-date-invalid",
+				"vendor": "com.acme.fidelity",
+				"version": "1-0-0"
+			},
+			"type": "object",
+			"properties": {
+				"value": {
+					"format": "date",
+					"type": "string"
+				}
+			},
+			"required": ["value"]
+		},
+		"data": {
+			"value": "2026-13-45"
+		},
+		"expected": "invalid"
+	},
+	{
+		"id": "format-date-time-invalid",
+		"schema": {
+			"$schema": "http://iglucentral.com/schemas/com.snowplowanalytics.self-desc/schema/jsonschema/1-0-0#",
+			"description": "Fidelity case format-date-time-invalid",
+			"self": {
+				"format": "jsonschema",
+				"name": "format-date-time-invalid",
+				"vendor": "com.acme.fidelity",
+				"version": "1-0-0"
+			},
+			"type": "object",
+			"properties": {
+				"value": {
+					"format": "date-time",
+					"type": "string"
+				}
+			},
+			"required": ["value"]
+		},
+		"data": {
+			"value": "2026-12-24 10:00"
+		},
+		"expected": "invalid"
+	},
+	{
+		"id": "format-date-time-valid",
+		"schema": {
+			"$schema": "http://iglucentral.com/schemas/com.snowplowanalytics.self-desc/schema/jsonschema/1-0-0#",
+			"description": "Fidelity case format-date-time-valid",
+			"self": {
+				"format": "jsonschema",
+				"name": "format-date-time-valid",
+				"vendor": "com.acme.fidelity",
+				"version": "1-0-0"
+			},
+			"type": "object",
+			"properties": {
+				"value": {
+					"format": "date-time",
+					"type": "string"
+				}
+			},
+			"required": ["value"]
+		},
+		"data": {
+			"value": "2026-12-24T10:00:00Z"
+		},
+		"expected": "valid"
+	},
+	{
+		"id": "format-date-valid",
+		"schema": {
+			"$schema": "http://iglucentral.com/schemas/com.snowplowanalytics.self-desc/schema/jsonschema/1-0-0#",
+			"description": "Fidelity case format-date-valid",
+			"self": {
+				"format": "jsonschema",
+				"name": "format-date-valid",
+				"vendor": "com.acme.fidelity",
+				"version": "1-0-0"
+			},
+			"type": "object",
+			"properties": {
+				"value": {
+					"format": "date",
+					"type": "string"
+				}
+			},
+			"required": ["value"]
+		},
+		"data": {
+			"value": "2026-12-24"
+		},
+		"expected": "valid"
+	},
+	{
+		"id": "format-duration-fraction",
+		"schema": {
+			"$schema": "http://iglucentral.com/schemas/com.snowplowanalytics.self-desc/schema/jsonschema/1-0-0#",
+			"description": "Fidelity case format-duration-fraction",
+			"self": {
+				"format": "jsonschema",
+				"name": "format-duration-fraction",
+				"vendor": "com.acme.fidelity",
+				"version": "1-0-0"
+			},
+			"type": "object",
+			"properties": {
+				"value": {
+					"format": "duration",
+					"type": "string"
+				}
+			},
+			"required": ["value"]
+		},
+		"data": {
+			"value": "PT1.5S"
+		},
+		"expected": "unverifiable"
+	},
+	{
+		"id": "format-duration-hours",
+		"schema": {
+			"$schema": "http://iglucentral.com/schemas/com.snowplowanalytics.self-desc/schema/jsonschema/1-0-0#",
+			"description": "Fidelity case format-duration-hours",
+			"self": {
+				"format": "jsonschema",
+				"name": "format-duration-hours",
+				"vendor": "com.acme.fidelity",
+				"version": "1-0-0"
+			},
+			"type": "object",
+			"properties": {
+				"value": {
+					"format": "duration",
+					"type": "string"
+				}
+			},
+			"required": ["value"]
+		},
+		"data": {
+			"value": "PT36H"
+		},
+		"expected": "unverifiable"
+	},
+	{
+		"id": "format-duration-invalid",
+		"schema": {
+			"$schema": "http://iglucentral.com/schemas/com.snowplowanalytics.self-desc/schema/jsonschema/1-0-0#",
+			"description": "Fidelity case format-duration-invalid",
+			"self": {
+				"format": "jsonschema",
+				"name": "format-duration-invalid",
+				"vendor": "com.acme.fidelity",
+				"version": "1-0-0"
+			},
+			"type": "object",
+			"properties": {
+				"value": {
+					"format": "duration",
+					"type": "string"
+				}
+			},
+			"required": ["value"]
+		},
+		"data": {
+			"value": "P1X"
+		},
+		"expected": "unverifiable"
+	},
+	{
+		"id": "format-duration-negative",
+		"schema": {
+			"$schema": "http://iglucentral.com/schemas/com.snowplowanalytics.self-desc/schema/jsonschema/1-0-0#",
+			"description": "Fidelity case format-duration-negative",
+			"self": {
+				"format": "jsonschema",
+				"name": "format-duration-negative",
+				"vendor": "com.acme.fidelity",
+				"version": "1-0-0"
+			},
+			"type": "object",
+			"properties": {
+				"value": {
+					"format": "duration",
+					"type": "string"
+				}
+			},
+			"required": ["value"]
+		},
+		"data": {
+			"value": "-P1D"
+		},
+		"expected": "unverifiable"
+	},
+	{
+		"id": "format-duration-valid",
+		"schema": {
+			"$schema": "http://iglucentral.com/schemas/com.snowplowanalytics.self-desc/schema/jsonschema/1-0-0#",
+			"description": "Fidelity case format-duration-valid",
+			"self": {
+				"format": "jsonschema",
+				"name": "format-duration-valid",
+				"vendor": "com.acme.fidelity",
+				"version": "1-0-0"
+			},
+			"type": "object",
+			"properties": {
+				"value": {
+					"format": "duration",
+					"type": "string"
+				}
+			},
+			"required": ["value"]
+		},
+		"data": {
+			"value": "P1D"
+		},
+		"expected": "unverifiable"
+	},
+	{
+		"id": "format-duration-weeks",
+		"schema": {
+			"$schema": "http://iglucentral.com/schemas/com.snowplowanalytics.self-desc/schema/jsonschema/1-0-0#",
+			"description": "Fidelity case format-duration-weeks",
+			"self": {
+				"format": "jsonschema",
+				"name": "format-duration-weeks",
+				"vendor": "com.acme.fidelity",
+				"version": "1-0-0"
+			},
+			"type": "object",
+			"properties": {
+				"value": {
+					"format": "duration",
+					"type": "string"
+				}
+			},
+			"required": ["value"]
+		},
+		"data": {
+			"value": "P1W"
+		},
+		"expected": "unverifiable"
+	},
+	{
+		"id": "format-duration-weeks-days",
+		"schema": {
+			"$schema": "http://iglucentral.com/schemas/com.snowplowanalytics.self-desc/schema/jsonschema/1-0-0#",
+			"description": "Fidelity case format-duration-weeks-days",
+			"self": {
+				"format": "jsonschema",
+				"name": "format-duration-weeks-days",
+				"vendor": "com.acme.fidelity",
+				"version": "1-0-0"
+			},
+			"type": "object",
+			"properties": {
+				"value": {
+					"format": "duration",
+					"type": "string"
+				}
+			},
+			"required": ["value"]
+		},
+		"data": {
+			"value": "P1W2D"
+		},
+		"expected": "unverifiable"
+	},
+	{
+		"id": "format-duration-zero",
+		"schema": {
+			"$schema": "http://iglucentral.com/schemas/com.snowplowanalytics.self-desc/schema/jsonschema/1-0-0#",
+			"description": "Fidelity case format-duration-zero",
+			"self": {
+				"format": "jsonschema",
+				"name": "format-duration-zero",
+				"vendor": "com.acme.fidelity",
+				"version": "1-0-0"
+			},
+			"type": "object",
+			"properties": {
+				"value": {
+					"format": "duration",
+					"type": "string"
+				}
+			},
+			"required": ["value"]
+		},
+		"data": {
+			"value": "P0D"
+		},
+		"expected": "unverifiable"
+	},
+	{
+		"id": "format-email-invalid",
+		"schema": {
+			"$schema": "http://iglucentral.com/schemas/com.snowplowanalytics.self-desc/schema/jsonschema/1-0-0#",
+			"description": "Fidelity case format-email-invalid",
+			"self": {
+				"format": "jsonschema",
+				"name": "format-email-invalid",
+				"vendor": "com.acme.fidelity",
+				"version": "1-0-0"
+			},
+			"type": "object",
+			"properties": {
+				"value": {
+					"format": "email",
+					"type": "string"
+				}
+			},
+			"required": ["value"]
+		},
+		"data": {
+			"value": "not-an-email"
+		},
+		"expected": "invalid"
+	},
+	{
+		"id": "format-email-local-domain",
+		"schema": {
+			"$schema": "http://iglucentral.com/schemas/com.snowplowanalytics.self-desc/schema/jsonschema/1-0-0#",
+			"description": "Fidelity case format-email-local-domain",
+			"self": {
+				"format": "jsonschema",
+				"name": "format-email-local-domain",
+				"vendor": "com.acme.fidelity",
+				"version": "1-0-0"
+			},
+			"type": "object",
+			"properties": {
+				"value": {
+					"format": "email",
+					"type": "string"
+				}
+			},
+			"required": ["value"]
+		},
+		"data": {
+			"value": "user@shop.local"
+		},
+		"expected": "unverifiable"
+	},
+	{
+		"id": "format-email-test-domain",
+		"schema": {
+			"$schema": "http://iglucentral.com/schemas/com.snowplowanalytics.self-desc/schema/jsonschema/1-0-0#",
+			"description": "Fidelity case format-email-test-domain",
+			"self": {
+				"format": "jsonschema",
+				"name": "format-email-test-domain",
+				"vendor": "com.acme.fidelity",
+				"version": "1-0-0"
+			},
+			"type": "object",
+			"properties": {
+				"value": {
+					"format": "email",
+					"type": "string"
+				}
+			},
+			"required": ["value"]
+		},
+		"data": {
+			"value": "qa@example.test"
+		},
+		"expected": "unverifiable"
+	},
+	{
+		"id": "format-email-valid",
+		"schema": {
+			"$schema": "http://iglucentral.com/schemas/com.snowplowanalytics.self-desc/schema/jsonschema/1-0-0#",
+			"description": "Fidelity case format-email-valid",
+			"self": {
+				"format": "jsonschema",
+				"name": "format-email-valid",
+				"vendor": "com.acme.fidelity",
+				"version": "1-0-0"
+			},
+			"type": "object",
+			"properties": {
+				"value": {
+					"format": "email",
+					"type": "string"
+				}
+			},
+			"required": ["value"]
+		},
+		"data": {
+			"value": "a@example.com"
+		},
+		"expected": "valid"
+	},
+	{
+		"id": "format-hostname-invalid",
+		"schema": {
+			"$schema": "http://iglucentral.com/schemas/com.snowplowanalytics.self-desc/schema/jsonschema/1-0-0#",
+			"description": "Fidelity case format-hostname-invalid",
+			"self": {
+				"format": "jsonschema",
+				"name": "format-hostname-invalid",
+				"vendor": "com.acme.fidelity",
+				"version": "1-0-0"
+			},
+			"type": "object",
+			"properties": {
+				"value": {
+					"format": "hostname",
+					"type": "string"
+				}
+			},
+			"required": ["value"]
+		},
+		"data": {
+			"value": "exa mple.com"
+		},
+		"expected": "invalid"
+	},
+	{
+		"id": "format-hostname-valid",
+		"schema": {
+			"$schema": "http://iglucentral.com/schemas/com.snowplowanalytics.self-desc/schema/jsonschema/1-0-0#",
+			"description": "Fidelity case format-hostname-valid",
+			"self": {
+				"format": "jsonschema",
+				"name": "format-hostname-valid",
+				"vendor": "com.acme.fidelity",
+				"version": "1-0-0"
+			},
+			"type": "object",
+			"properties": {
+				"value": {
+					"format": "hostname",
+					"type": "string"
+				}
+			},
+			"required": ["value"]
+		},
+		"data": {
+			"value": "example.com"
+		},
+		"expected": "valid"
+	},
+	{
+		"id": "format-ipv4-invalid",
+		"schema": {
+			"$schema": "http://iglucentral.com/schemas/com.snowplowanalytics.self-desc/schema/jsonschema/1-0-0#",
+			"description": "Fidelity case format-ipv4-invalid",
+			"self": {
+				"format": "jsonschema",
+				"name": "format-ipv4-invalid",
+				"vendor": "com.acme.fidelity",
+				"version": "1-0-0"
+			},
+			"type": "object",
+			"properties": {
+				"value": {
+					"format": "ipv4",
+					"type": "string"
+				}
+			},
+			"required": ["value"]
+		},
+		"data": {
+			"value": "256.1.1.1"
+		},
+		"expected": "unverifiable"
+	},
+	{
+		"id": "format-ipv4-leading-zeros",
+		"schema": {
+			"$schema": "http://iglucentral.com/schemas/com.snowplowanalytics.self-desc/schema/jsonschema/1-0-0#",
+			"description": "Fidelity case format-ipv4-leading-zeros",
+			"self": {
+				"format": "jsonschema",
+				"name": "format-ipv4-leading-zeros",
+				"vendor": "com.acme.fidelity",
+				"version": "1-0-0"
+			},
+			"type": "object",
+			"properties": {
+				"value": {
+					"format": "ipv4",
+					"type": "string"
+				}
+			},
+			"required": ["value"]
+		},
+		"data": {
+			"value": "192.168.001.010"
+		},
+		"expected": "unverifiable"
+	},
+	{
+		"id": "format-ipv4-valid",
+		"schema": {
+			"$schema": "http://iglucentral.com/schemas/com.snowplowanalytics.self-desc/schema/jsonschema/1-0-0#",
+			"description": "Fidelity case format-ipv4-valid",
+			"self": {
+				"format": "jsonschema",
+				"name": "format-ipv4-valid",
+				"vendor": "com.acme.fidelity",
+				"version": "1-0-0"
+			},
+			"type": "object",
+			"properties": {
+				"value": {
+					"format": "ipv4",
+					"type": "string"
+				}
+			},
+			"required": ["value"]
+		},
+		"data": {
+			"value": "10.0.0.1"
+		},
+		"expected": "unverifiable"
+	},
+	{
+		"id": "format-ipv6-invalid",
+		"schema": {
+			"$schema": "http://iglucentral.com/schemas/com.snowplowanalytics.self-desc/schema/jsonschema/1-0-0#",
+			"description": "Fidelity case format-ipv6-invalid",
+			"self": {
+				"format": "jsonschema",
+				"name": "format-ipv6-invalid",
+				"vendor": "com.acme.fidelity",
+				"version": "1-0-0"
+			},
+			"type": "object",
+			"properties": {
+				"value": {
+					"format": "ipv6",
+					"type": "string"
+				}
+			},
+			"required": ["value"]
+		},
+		"data": {
+			"value": "2001:db8:::1"
+		},
+		"expected": "invalid"
+	},
+	{
+		"id": "format-ipv6-valid",
+		"schema": {
+			"$schema": "http://iglucentral.com/schemas/com.snowplowanalytics.self-desc/schema/jsonschema/1-0-0#",
+			"description": "Fidelity case format-ipv6-valid",
+			"self": {
+				"format": "jsonschema",
+				"name": "format-ipv6-valid",
+				"vendor": "com.acme.fidelity",
+				"version": "1-0-0"
+			},
+			"type": "object",
+			"properties": {
+				"value": {
+					"format": "ipv6",
+					"type": "string"
+				}
+			},
+			"required": ["value"]
+		},
+		"data": {
+			"value": "2001:db8::1"
+		},
+		"expected": "valid"
+	},
+	{
+		"id": "format-json-pointer-invalid",
+		"schema": {
+			"$schema": "http://iglucentral.com/schemas/com.snowplowanalytics.self-desc/schema/jsonschema/1-0-0#",
+			"description": "Fidelity case format-json-pointer-invalid",
+			"self": {
+				"format": "jsonschema",
+				"name": "format-json-pointer-invalid",
+				"vendor": "com.acme.fidelity",
+				"version": "1-0-0"
+			},
+			"type": "object",
+			"properties": {
+				"value": {
+					"format": "json-pointer",
+					"type": "string"
+				}
+			},
+			"required": ["value"]
+		},
+		"data": {
+			"value": "a/b"
+		},
+		"expected": "invalid"
+	},
+	{
+		"id": "format-json-pointer-valid",
+		"schema": {
+			"$schema": "http://iglucentral.com/schemas/com.snowplowanalytics.self-desc/schema/jsonschema/1-0-0#",
+			"description": "Fidelity case format-json-pointer-valid",
+			"self": {
+				"format": "jsonschema",
+				"name": "format-json-pointer-valid",
+				"vendor": "com.acme.fidelity",
+				"version": "1-0-0"
+			},
+			"type": "object",
+			"properties": {
+				"value": {
+					"format": "json-pointer",
+					"type": "string"
+				}
+			},
+			"required": ["value"]
+		},
+		"data": {
+			"value": "/a/b"
+		},
+		"expected": "valid"
+	},
+	{
+		"id": "format-phone-invalid",
+		"schema": {
+			"$schema": "http://iglucentral.com/schemas/com.snowplowanalytics.self-desc/schema/jsonschema/1-0-0#",
+			"description": "Fidelity case format-phone-invalid",
+			"self": {
+				"format": "jsonschema",
+				"name": "format-phone-invalid",
+				"vendor": "com.acme.fidelity",
+				"version": "1-0-0"
+			},
+			"type": "object",
+			"properties": {
+				"value": {
+					"format": "phone",
+					"type": "string"
+				}
+			},
+			"required": ["value"]
+		},
+		"data": {
+			"value": "call me"
+		},
+		"expected": "unverifiable"
+	},
+	{
+		"id": "format-phone-valid",
+		"schema": {
+			"$schema": "http://iglucentral.com/schemas/com.snowplowanalytics.self-desc/schema/jsonschema/1-0-0#",
+			"description": "Fidelity case format-phone-valid",
+			"self": {
+				"format": "jsonschema",
+				"name": "format-phone-valid",
+				"vendor": "com.acme.fidelity",
+				"version": "1-0-0"
+			},
+			"type": "object",
+			"properties": {
+				"value": {
+					"format": "phone",
+					"type": "string"
+				}
+			},
+			"required": ["value"]
+		},
+		"data": {
+			"value": "+39 02 1234567"
+		},
+		"expected": "unverifiable"
+	},
+	{
+		"id": "format-regex-invalid",
+		"schema": {
+			"$schema": "http://iglucentral.com/schemas/com.snowplowanalytics.self-desc/schema/jsonschema/1-0-0#",
+			"description": "Fidelity case format-regex-invalid",
+			"self": {
+				"format": "jsonschema",
+				"name": "format-regex-invalid",
+				"vendor": "com.acme.fidelity",
+				"version": "1-0-0"
+			},
+			"type": "object",
+			"properties": {
+				"value": {
+					"format": "regex",
+					"type": "string"
+				}
+			},
+			"required": ["value"]
+		},
+		"data": {
+			"value": "[a-"
+		},
+		"expected": "unverifiable"
+	},
+	{
+		"id": "format-regex-valid",
+		"schema": {
+			"$schema": "http://iglucentral.com/schemas/com.snowplowanalytics.self-desc/schema/jsonschema/1-0-0#",
+			"description": "Fidelity case format-regex-valid",
+			"self": {
+				"format": "jsonschema",
+				"name": "format-regex-valid",
+				"vendor": "com.acme.fidelity",
+				"version": "1-0-0"
+			},
+			"type": "object",
+			"properties": {
+				"value": {
+					"format": "regex",
+					"type": "string"
+				}
+			},
+			"required": ["value"]
+		},
+		"data": {
+			"value": "^[A-Z]+\\-[0-9]+$"
+		},
+		"expected": "unverifiable"
+	},
+	{
+		"id": "format-relative-json-pointer-invalid",
+		"schema": {
+			"$schema": "http://iglucentral.com/schemas/com.snowplowanalytics.self-desc/schema/jsonschema/1-0-0#",
+			"description": "Fidelity case format-relative-json-pointer-invalid",
+			"self": {
+				"format": "jsonschema",
+				"name": "format-relative-json-pointer-invalid",
+				"vendor": "com.acme.fidelity",
+				"version": "1-0-0"
+			},
+			"type": "object",
+			"properties": {
+				"value": {
+					"format": "relative-json-pointer",
+					"type": "string"
+				}
+			},
+			"required": ["value"]
+		},
+		"data": {
+			"value": "/a"
+		},
+		"expected": "invalid"
+	},
+	{
+		"id": "format-relative-json-pointer-valid",
+		"schema": {
+			"$schema": "http://iglucentral.com/schemas/com.snowplowanalytics.self-desc/schema/jsonschema/1-0-0#",
+			"description": "Fidelity case format-relative-json-pointer-valid",
+			"self": {
+				"format": "jsonschema",
+				"name": "format-relative-json-pointer-valid",
+				"vendor": "com.acme.fidelity",
+				"version": "1-0-0"
+			},
+			"type": "object",
+			"properties": {
+				"value": {
+					"format": "relative-json-pointer",
+					"type": "string"
+				}
+			},
+			"required": ["value"]
+		},
+		"data": {
+			"value": "1/a"
+		},
+		"expected": "valid"
+	},
+	{
+		"id": "format-time-invalid",
+		"schema": {
+			"$schema": "http://iglucentral.com/schemas/com.snowplowanalytics.self-desc/schema/jsonschema/1-0-0#",
+			"description": "Fidelity case format-time-invalid",
+			"self": {
+				"format": "jsonschema",
+				"name": "format-time-invalid",
+				"vendor": "com.acme.fidelity",
+				"version": "1-0-0"
+			},
+			"type": "object",
+			"properties": {
+				"value": {
+					"format": "time",
+					"type": "string"
+				}
+			},
+			"required": ["value"]
+		},
+		"data": {
+			"value": "25:00:00Z"
+		},
+		"expected": "invalid"
+	},
+	{
+		"id": "format-time-valid",
+		"schema": {
+			"$schema": "http://iglucentral.com/schemas/com.snowplowanalytics.self-desc/schema/jsonschema/1-0-0#",
+			"description": "Fidelity case format-time-valid",
+			"self": {
+				"format": "jsonschema",
+				"name": "format-time-valid",
+				"vendor": "com.acme.fidelity",
+				"version": "1-0-0"
+			},
+			"type": "object",
+			"properties": {
+				"value": {
+					"format": "time",
+					"type": "string"
+				}
+			},
+			"required": ["value"]
+		},
+		"data": {
+			"value": "10:00:00Z"
+		},
+		"expected": "valid"
+	},
+	{
+		"id": "format-uri-invalid",
+		"schema": {
+			"$schema": "http://iglucentral.com/schemas/com.snowplowanalytics.self-desc/schema/jsonschema/1-0-0#",
+			"description": "Fidelity case format-uri-invalid",
+			"self": {
+				"format": "jsonschema",
+				"name": "format-uri-invalid",
+				"vendor": "com.acme.fidelity",
+				"version": "1-0-0"
+			},
+			"type": "object",
+			"properties": {
+				"value": {
+					"format": "uri",
+					"type": "string"
+				}
+			},
+			"required": ["value"]
+		},
+		"data": {
+			"value": "not a uri"
+		},
+		"expected": "invalid"
+	},
+	{
+		"id": "format-uri-reference-invalid",
+		"schema": {
+			"$schema": "http://iglucentral.com/schemas/com.snowplowanalytics.self-desc/schema/jsonschema/1-0-0#",
+			"description": "Fidelity case format-uri-reference-invalid",
+			"self": {
+				"format": "jsonschema",
+				"name": "format-uri-reference-invalid",
+				"vendor": "com.acme.fidelity",
+				"version": "1-0-0"
+			},
+			"type": "object",
+			"properties": {
+				"value": {
+					"format": "uri-reference",
+					"type": "string"
+				}
+			},
+			"required": ["value"]
+		},
+		"data": {
+			"value": "\\\\server\\share"
+		},
+		"expected": "invalid"
+	},
+	{
+		"id": "format-uri-reference-valid",
+		"schema": {
+			"$schema": "http://iglucentral.com/schemas/com.snowplowanalytics.self-desc/schema/jsonschema/1-0-0#",
+			"description": "Fidelity case format-uri-reference-valid",
+			"self": {
+				"format": "jsonschema",
+				"name": "format-uri-reference-valid",
+				"vendor": "com.acme.fidelity",
+				"version": "1-0-0"
+			},
+			"type": "object",
+			"properties": {
+				"value": {
+					"format": "uri-reference",
+					"type": "string"
+				}
+			},
+			"required": ["value"]
+		},
+		"data": {
+			"value": "/a/b?c=d#e"
+		},
+		"expected": "valid"
+	},
+	{
+		"id": "format-uri-template-invalid",
+		"schema": {
+			"$schema": "http://iglucentral.com/schemas/com.snowplowanalytics.self-desc/schema/jsonschema/1-0-0#",
+			"description": "Fidelity case format-uri-template-invalid",
+			"self": {
+				"format": "jsonschema",
+				"name": "format-uri-template-invalid",
+				"vendor": "com.acme.fidelity",
+				"version": "1-0-0"
+			},
+			"type": "object",
+			"properties": {
+				"value": {
+					"format": "uri-template",
+					"type": "string"
+				}
+			},
+			"required": ["value"]
+		},
+		"data": {
+			"value": "/users/{id"
+		},
+		"expected": "invalid"
+	},
+	{
+		"id": "format-uri-template-valid",
+		"schema": {
+			"$schema": "http://iglucentral.com/schemas/com.snowplowanalytics.self-desc/schema/jsonschema/1-0-0#",
+			"description": "Fidelity case format-uri-template-valid",
+			"self": {
+				"format": "jsonschema",
+				"name": "format-uri-template-valid",
+				"vendor": "com.acme.fidelity",
+				"version": "1-0-0"
+			},
+			"type": "object",
+			"properties": {
+				"value": {
+					"format": "uri-template",
+					"type": "string"
+				}
+			},
+			"required": ["value"]
+		},
+		"data": {
+			"value": "/users/{id}"
+		},
+		"expected": "valid"
+	},
+	{
+		"id": "format-uri-valid",
+		"schema": {
+			"$schema": "http://iglucentral.com/schemas/com.snowplowanalytics.self-desc/schema/jsonschema/1-0-0#",
+			"description": "Fidelity case format-uri-valid",
+			"self": {
+				"format": "jsonschema",
+				"name": "format-uri-valid",
+				"vendor": "com.acme.fidelity",
+				"version": "1-0-0"
+			},
+			"type": "object",
+			"properties": {
+				"value": {
+					"format": "uri",
+					"type": "string"
+				}
+			},
+			"required": ["value"]
+		},
+		"data": {
+			"value": "https://example.com/a?b=c"
+		},
+		"expected": "valid"
+	},
+	{
+		"id": "format-uuid-invalid",
+		"schema": {
+			"$schema": "http://iglucentral.com/schemas/com.snowplowanalytics.self-desc/schema/jsonschema/1-0-0#",
+			"description": "Fidelity case format-uuid-invalid",
+			"self": {
+				"format": "jsonschema",
+				"name": "format-uuid-invalid",
+				"vendor": "com.acme.fidelity",
+				"version": "1-0-0"
+			},
+			"type": "object",
+			"properties": {
+				"value": {
+					"format": "uuid",
+					"type": "string"
+				}
+			},
+			"required": ["value"]
+		},
+		"data": {
+			"value": "not-a-uuid"
+		},
+		"expected": "invalid"
+	},
+	{
+		"id": "format-uuid-valid",
+		"schema": {
+			"$schema": "http://iglucentral.com/schemas/com.snowplowanalytics.self-desc/schema/jsonschema/1-0-0#",
+			"description": "Fidelity case format-uuid-valid",
+			"self": {
+				"format": "jsonschema",
+				"name": "format-uuid-valid",
+				"vendor": "com.acme.fidelity",
+				"version": "1-0-0"
+			},
+			"type": "object",
+			"properties": {
+				"value": {
+					"format": "uuid",
+					"type": "string"
+				}
+			},
+			"required": ["value"]
+		},
+		"data": {
+			"value": "4f1c2b9e-6a1d-4c3e-9f7a-2b8d5e0c1a3f"
+		},
+		"expected": "valid"
+	},
+	{
+		"id": "iglu-uri-malformed",
+		"schema": {
+			"$schema": "http://iglucentral.com/schemas/com.snowplowanalytics.self-desc/schema/jsonschema/1-0-0#",
+			"description": "Fidelity case iglu-uri-malformed",
+			"self": {
+				"format": "jsonschema",
+				"name": "iglu-uri-malformed",
+				"vendor": "com.acme.fidelity",
+				"version": "1-0-0"
+			},
+			"type": "object",
+			"properties": {
+				"value": {
+					"type": "string"
+				}
+			},
+			"required": ["value"]
+		},
+		"data": {
+			"value": "x"
+		},
+		"rawEntity": {
+			"data": {
+				"value": "x"
+			},
+			"schema": "iglu:com.acme.fidelity/iglu-uri-malformed/jsonschema/1-0"
+		},
+		"expected": "invalid"
+	},
+	{
+		"id": "max-length-invalid",
+		"schema": {
+			"$schema": "http://iglucentral.com/schemas/com.snowplowanalytics.self-desc/schema/jsonschema/1-0-0#",
+			"description": "Fidelity case max-length-invalid",
+			"self": {
+				"format": "jsonschema",
+				"name": "max-length-invalid",
+				"vendor": "com.acme.fidelity",
+				"version": "1-0-0"
+			},
+			"type": "object",
+			"properties": {
+				"value": {
+					"maxLength": 3,
+					"type": "string"
+				}
+			},
+			"required": ["value"]
+		},
+		"data": {
+			"value": "abcd"
+		},
+		"expected": "invalid"
+	},
+	{
+		"id": "max-length-valid",
+		"schema": {
+			"$schema": "http://iglucentral.com/schemas/com.snowplowanalytics.self-desc/schema/jsonschema/1-0-0#",
+			"description": "Fidelity case max-length-valid",
+			"self": {
+				"format": "jsonschema",
+				"name": "max-length-valid",
+				"vendor": "com.acme.fidelity",
+				"version": "1-0-0"
+			},
+			"type": "object",
+			"properties": {
+				"value": {
+					"maxLength": 3,
+					"type": "string"
+				}
+			},
+			"required": ["value"]
+		},
+		"data": {
+			"value": "abc"
+		},
+		"expected": "valid"
+	},
+	{
+		"id": "nullable-enum-invalid",
+		"schema": {
+			"$schema": "http://iglucentral.com/schemas/com.snowplowanalytics.self-desc/schema/jsonschema/1-0-0#",
+			"description": "Fidelity case nullable-enum-invalid",
+			"self": {
+				"format": "jsonschema",
+				"name": "nullable-enum-invalid",
+				"vendor": "com.acme.fidelity",
+				"version": "1-0-0"
+			},
+			"type": "object",
+			"properties": {
+				"value": {
+					"enum": ["a", "b"],
+					"type": ["string", "null"]
+				}
+			},
+			"required": ["value"]
+		},
+		"data": {
+			"value": null
+		},
+		"expected": "invalid"
+	},
+	{
+		"id": "nullable-enum-valid",
+		"schema": {
+			"$schema": "http://iglucentral.com/schemas/com.snowplowanalytics.self-desc/schema/jsonschema/1-0-0#",
+			"description": "Fidelity case nullable-enum-valid",
+			"self": {
+				"format": "jsonschema",
+				"name": "nullable-enum-valid",
+				"vendor": "com.acme.fidelity",
+				"version": "1-0-0"
+			},
+			"type": "object",
+			"properties": {
+				"value": {
+					"enum": ["a", "b", null],
+					"type": ["string", "null"]
+				}
+			},
+			"required": ["value"]
+		},
+		"data": {
+			"value": null
+		},
+		"expected": "valid"
+	},
+	{
+		"id": "pattern-escaped-dash-invalid",
+		"schema": {
+			"$schema": "http://iglucentral.com/schemas/com.snowplowanalytics.self-desc/schema/jsonschema/1-0-0#",
+			"description": "Fidelity case pattern-escaped-dash-invalid",
+			"self": {
+				"format": "jsonschema",
+				"name": "pattern-escaped-dash-invalid",
+				"vendor": "com.acme.fidelity",
+				"version": "1-0-0"
+			},
+			"type": "object",
+			"properties": {
+				"value": {
+					"pattern": "^[A-Z]+\\-[0-9]+$",
+					"type": "string"
+				}
+			},
+			"required": ["value"]
+		},
+		"data": {
+			"value": "abc-123"
+		},
+		"expected": "unverifiable"
+	},
+	{
+		"id": "pattern-escaped-dash-valid",
+		"schema": {
+			"$schema": "http://iglucentral.com/schemas/com.snowplowanalytics.self-desc/schema/jsonschema/1-0-0#",
+			"description": "Fidelity case pattern-escaped-dash-valid",
+			"self": {
+				"format": "jsonschema",
+				"name": "pattern-escaped-dash-valid",
+				"vendor": "com.acme.fidelity",
+				"version": "1-0-0"
+			},
+			"type": "object",
+			"properties": {
+				"value": {
+					"pattern": "^[A-Z]+\\-[0-9]+$",
+					"type": "string"
+				}
+			},
+			"required": ["value"]
+		},
+		"data": {
+			"value": "ABC-123"
+		},
+		"expected": "unverifiable"
+	},
+	{
+		"id": "pattern-invalid",
+		"schema": {
+			"$schema": "http://iglucentral.com/schemas/com.snowplowanalytics.self-desc/schema/jsonschema/1-0-0#",
+			"description": "Fidelity case pattern-invalid",
+			"self": {
+				"format": "jsonschema",
+				"name": "pattern-invalid",
+				"vendor": "com.acme.fidelity",
+				"version": "1-0-0"
+			},
+			"type": "object",
+			"properties": {
+				"value": {
+					"pattern": "^[A-Z]+-[0-9]+$",
+					"type": "string"
+				}
+			},
+			"required": ["value"]
+		},
+		"data": {
+			"value": "abc-123"
+		},
+		"expected": "invalid"
+	},
+	{
+		"id": "pattern-valid",
+		"schema": {
+			"$schema": "http://iglucentral.com/schemas/com.snowplowanalytics.self-desc/schema/jsonschema/1-0-0#",
+			"description": "Fidelity case pattern-valid",
+			"self": {
+				"format": "jsonschema",
+				"name": "pattern-valid",
+				"vendor": "com.acme.fidelity",
+				"version": "1-0-0"
+			},
+			"type": "object",
+			"properties": {
+				"value": {
+					"pattern": "^[A-Z]+-[0-9]+$",
+					"type": "string"
+				}
+			},
+			"required": ["value"]
+		},
+		"data": {
+			"value": "ABC-123"
+		},
+		"expected": "valid"
+	},
+	{
+		"id": "ref-invalid",
+		"schema": {
+			"$schema": "http://iglucentral.com/schemas/com.snowplowanalytics.self-desc/schema/jsonschema/1-0-0#",
+			"description": "Fidelity case ref-invalid",
+			"self": {
+				"format": "jsonschema",
+				"name": "ref-invalid",
+				"vendor": "com.acme.fidelity",
+				"version": "1-0-0"
+			},
+			"type": "object",
+			"definitions": {
+				"price": {
+					"minimum": 0,
+					"type": "number"
+				}
+			},
+			"properties": {
+				"price": {
+					"$ref": "#/definitions/price"
+				}
+			},
+			"required": ["price"]
+		},
+		"data": {
+			"price": -1
+		},
+		"expected": "invalid"
+	},
+	{
+		"id": "ref-sibling-maxlength",
+		"schema": {
+			"$schema": "http://iglucentral.com/schemas/com.snowplowanalytics.self-desc/schema/jsonschema/1-0-0#",
+			"description": "Fidelity case ref-sibling-maxlength",
+			"self": {
+				"format": "jsonschema",
+				"name": "ref-sibling-maxlength",
+				"vendor": "com.acme.fidelity",
+				"version": "1-0-0"
+			},
+			"type": "object",
+			"definitions": {
+				"text": {
+					"type": "string"
+				}
+			},
+			"properties": {
+				"value": {
+					"$ref": "#/definitions/text",
+					"maxLength": 3
+				}
+			},
+			"required": ["value"]
+		},
+		"data": {
+			"value": "toolong"
+		},
+		"expected": "valid"
+	},
+	{
+		"id": "ref-sibling-ok",
+		"schema": {
+			"$schema": "http://iglucentral.com/schemas/com.snowplowanalytics.self-desc/schema/jsonschema/1-0-0#",
+			"description": "Fidelity case ref-sibling-ok",
+			"self": {
+				"format": "jsonschema",
+				"name": "ref-sibling-ok",
+				"vendor": "com.acme.fidelity",
+				"version": "1-0-0"
+			},
+			"type": "object",
+			"definitions": {
+				"text": {
+					"type": "string"
+				}
+			},
+			"properties": {
+				"value": {
+					"$ref": "#/definitions/text",
+					"maxLength": 3
+				}
+			},
+			"required": ["value"]
+		},
+		"data": {
+			"value": "abc"
+		},
+		"expected": "valid"
+	},
+	{
+		"id": "ref-sibling-type",
+		"schema": {
+			"$schema": "http://iglucentral.com/schemas/com.snowplowanalytics.self-desc/schema/jsonschema/1-0-0#",
+			"description": "Fidelity case ref-sibling-type",
+			"self": {
+				"format": "jsonschema",
+				"name": "ref-sibling-type",
+				"vendor": "com.acme.fidelity",
+				"version": "1-0-0"
+			},
+			"type": "object",
+			"definitions": {
+				"text": {}
+			},
+			"properties": {
+				"value": {
+					"$ref": "#/definitions/text",
+					"type": "string"
+				}
+			},
+			"required": ["value"]
+		},
+		"data": {
+			"value": 5
+		},
+		"expected": "valid"
+	},
+	{
+		"id": "ref-valid",
+		"schema": {
+			"$schema": "http://iglucentral.com/schemas/com.snowplowanalytics.self-desc/schema/jsonschema/1-0-0#",
+			"description": "Fidelity case ref-valid",
+			"self": {
+				"format": "jsonschema",
+				"name": "ref-valid",
+				"vendor": "com.acme.fidelity",
+				"version": "1-0-0"
+			},
+			"type": "object",
+			"definitions": {
+				"price": {
+					"minimum": 0,
+					"type": "number"
+				}
+			},
+			"properties": {
+				"price": {
+					"$ref": "#/definitions/price"
+				}
+			},
+			"required": ["price"]
+		},
+		"data": {
+			"price": 2
+		},
+		"expected": "valid"
+	},
+	{
+		"id": "required-invalid",
+		"schema": {
+			"$schema": "http://iglucentral.com/schemas/com.snowplowanalytics.self-desc/schema/jsonschema/1-0-0#",
+			"description": "Fidelity case required-invalid",
+			"self": {
+				"format": "jsonschema",
+				"name": "required-invalid",
+				"vendor": "com.acme.fidelity",
+				"version": "1-0-0"
+			},
+			"type": "object",
+			"properties": {
+				"name": {
+					"type": "string"
+				}
+			},
+			"required": ["name"]
+		},
+		"data": {},
+		"expected": "invalid"
+	},
+	{
+		"id": "required-valid",
+		"schema": {
+			"$schema": "http://iglucentral.com/schemas/com.snowplowanalytics.self-desc/schema/jsonschema/1-0-0#",
+			"description": "Fidelity case required-valid",
+			"self": {
+				"format": "jsonschema",
+				"name": "required-valid",
+				"vendor": "com.acme.fidelity",
+				"version": "1-0-0"
+			},
+			"type": "object",
+			"properties": {
+				"name": {
+					"type": "string"
+				}
+			},
+			"required": ["name"]
+		},
+		"data": {
+			"name": "a"
+		},
+		"expected": "valid"
+	},
+	{
+		"id": "superseded",
+		"schema": {
+			"$schema": "http://iglucentral.com/schemas/com.snowplowanalytics.self-desc/schema/jsonschema/1-0-0#",
+			"description": "Fidelity case superseded",
+			"self": {
+				"format": "jsonschema",
+				"name": "superseded",
+				"vendor": "com.acme.fidelity",
+				"version": "1-0-0"
+			},
+			"type": "object",
+			"properties": {
+				"value": {
+					"type": "string"
+				}
+			},
+			"required": ["value"],
+			"additionalProperties": false,
+			"$supersededBy": "1-0-1"
+		},
+		"supersededBy": {
+			"$schema": "http://iglucentral.com/schemas/com.snowplowanalytics.self-desc/schema/jsonschema/1-0-0#",
+			"description": "Fidelity case superseded",
+			"self": {
+				"format": "jsonschema",
+				"name": "superseded",
+				"vendor": "com.acme.fidelity",
+				"version": "1-0-1"
+			},
+			"type": "object",
+			"properties": {
+				"value": {
+					"type": "string"
+				}
+			},
+			"required": ["value"],
+			"additionalProperties": true
+		},
+		"data": {
+			"value": "x",
+			"extra": 1
+		},
+		"expected": "valid"
+	},
+	{
+		"id": "superseded-invalid",
+		"schema": {
+			"$schema": "http://iglucentral.com/schemas/com.snowplowanalytics.self-desc/schema/jsonschema/1-0-0#",
+			"description": "Fidelity case superseded-invalid",
+			"self": {
+				"format": "jsonschema",
+				"name": "superseded-invalid",
+				"vendor": "com.acme.fidelity",
+				"version": "1-0-0"
+			},
+			"type": "object",
+			"properties": {
+				"value": {
+					"type": "string"
+				}
+			},
+			"required": ["value"],
+			"additionalProperties": false,
+			"$supersededBy": "1-0-1"
+		},
+		"supersededBy": {
+			"$schema": "http://iglucentral.com/schemas/com.snowplowanalytics.self-desc/schema/jsonschema/1-0-0#",
+			"description": "Fidelity case superseded-invalid",
+			"self": {
+				"format": "jsonschema",
+				"name": "superseded-invalid",
+				"vendor": "com.acme.fidelity",
+				"version": "1-0-1"
+			},
+			"type": "object",
+			"properties": {
+				"value": {
+					"type": "string"
+				}
+			},
+			"required": ["value"],
+			"additionalProperties": true
+		},
+		"data": {
+			"value": 5,
+			"extra": 1
+		},
+		"expected": "invalid"
+	},
+	{
+		"id": "type-invalid",
+		"schema": {
+			"$schema": "http://iglucentral.com/schemas/com.snowplowanalytics.self-desc/schema/jsonschema/1-0-0#",
+			"description": "Fidelity case type-invalid",
+			"self": {
+				"format": "jsonschema",
+				"name": "type-invalid",
+				"vendor": "com.acme.fidelity",
+				"version": "1-0-0"
+			},
+			"type": "object",
+			"properties": {
+				"value": {
+					"type": "integer"
+				}
+			},
+			"required": ["value"]
+		},
+		"data": {
+			"value": "3"
+		},
+		"expected": "invalid"
+	},
+	{
+		"id": "type-valid",
+		"schema": {
+			"$schema": "http://iglucentral.com/schemas/com.snowplowanalytics.self-desc/schema/jsonschema/1-0-0#",
+			"description": "Fidelity case type-valid",
+			"self": {
+				"format": "jsonschema",
+				"name": "type-valid",
+				"vendor": "com.acme.fidelity",
+				"version": "1-0-0"
+			},
+			"type": "object",
+			"properties": {
+				"value": {
+					"type": "integer"
+				}
+			},
+			"required": ["value"]
+		},
+		"data": {
+			"value": 3
+		},
+		"expected": "valid"
+	},
+	{
+		"id": "version-not-in-registry",
+		"schema": {
+			"$schema": "http://iglucentral.com/schemas/com.snowplowanalytics.self-desc/schema/jsonschema/1-0-0#",
+			"description": "Fidelity case version-not-in-registry",
+			"self": {
+				"format": "jsonschema",
+				"name": "version-not-in-registry",
+				"vendor": "com.acme.fidelity",
+				"version": "1-0-0"
+			},
+			"type": "object",
+			"properties": {
+				"value": {
+					"type": "string"
+				}
+			},
+			"required": ["value"]
+		},
+		"data": {
+			"value": "x"
+		},
+		"rawEntity": {
+			"data": {
+				"value": "x"
+			},
+			"schema": "iglu:com.acme.fidelity/version-not-in-registry/jsonschema/2-0-0"
+		},
+		"expected": "not-found"
+	}
+]

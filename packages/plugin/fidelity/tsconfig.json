@@ -1,0 +1,11 @@
+{
+	"extends": "../../../tsconfig.json",
+	"compilerOptions": {
+		// Node runs the recorder without a build step, so its imports name the .mts files. The plugin's tsconfig cannot
+		// allow this: the Rozenite build extends it and emits.
+		"allowImportingTsExtensions": true,
+		"declaration": false,
+		"declarationMap": false
+	},
+	"include": ["."]
+}

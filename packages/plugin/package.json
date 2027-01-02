@@ -1,0 +1,92 @@
+{
+	"name": "rozenite-snowplow-plugin",
+	"version": "0.0.0",
+	"description": "Rozenite DevTools plugin for Snowplow events, their delivery and their Iglu schemas",
+	"keywords": [
+		"analytics",
+		"devtools",
+		"iglu",
+		"react-native",
+		"rozenite",
+		"snowplow"
+	],
+	"homepage": "https://github.com/valeriobelli/rozenite-snowplow-plugin",
+	"bugs": {
+		"url": "https://github.com/valeriobelli/rozenite-snowplow-plugin/issues"
+	},
+	"license": "MIT",
+	"author": "Valerio Belli",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/valeriobelli/rozenite-snowplow-plugin.git"
+	},
+	"files": [
+		"dist",
+		"src/shared",
+		"!src/shared/**/*.test.ts"
+	],
+	"main": "./dist/react-native/cjs/react-native.js",
+	"module": "./dist/react-native/react-native.js",
+	"types": "./dist/react-native/react-native.d.ts",
+	"imports": {
+		"#fidelity/*": "./fidelity/*.mts"
+	},
+	"exports": {
+		".": {
+			"types": "./dist/react-native/react-native.d.ts",
+			"import": "./dist/react-native/react-native.js",
+			"require": "./dist/react-native/cjs/react-native.js"
+		},
+		"./package.json": "./package.json",
+		"./sdk": {
+			"types": "./dist/sdk/sdk.d.ts",
+			"default": "./dist/sdk/sdk.js"
+		}
+	},
+	"publishConfig": {
+		"access": "public",
+		"registry": "https://registry.npmjs.org/"
+	},
+	"scripts": {
+		"build": "rozenite build",
+		"dev": "rozenite dev",
+		"fidelity:record": "node fidelity/record.mts",
+		"test": "vitest --run --project unit",
+		"test:dist": "vitest --run --project dist",
+		"typecheck": "tsc --noEmit && tsc --noEmit -p fidelity"
+	},
+	"dependencies": {
+		"@cfworker/json-schema": "4.2.0",
+		"@rozenite/agent-bridge": "catalog:",
+		"@rozenite/agent-shared": "catalog:",
+		"@rozenite/plugin-bridge": "catalog:",
+		"effect": "4.2.3"
+	},
+	"devDependencies": {
+		"@effect/platform-node": "4.2.3",
+		"@rozenite/testing": "catalog:",
+		"@rozenite/ui": "catalog:",
+		"@rozenite/vite-plugin": "catalog:",
+		"@snowplow/tracker-core": "^4.12.0",
+		"@testing-library/dom": "^10.4.2",
+		"@testing-library/react": "^16.3.3",
+		"@types/node": "catalog:",
+		"@types/react": "catalog:",
+		"@vitest/coverage-v8": "5.1.2",
+		"happy-dom": "^21.0.4",
+		"metro": "^0.88.2",
+		"react": "catalog:",
+		"react-dom": "catalog:",
+		"react-native-web": "^0.22.0",
+		"react-virtuoso": "^4.18.28",
+		"rozenite": "catalog:",
+		"snowplow-micro-testing": "workspace:*",
+		"vite": "^7.3.8",
+		"vitest": "^5.1.2"
+	},
+	"peerDependencies": {
+		"@snowplow/react-native-tracker": ">=4.2.0 <5",
+		"react": "*",
+		"react-native": "*"
+	}
+}

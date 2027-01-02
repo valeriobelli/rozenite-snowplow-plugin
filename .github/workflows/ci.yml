@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  pull_request:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Checks
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read # to check out the repo (actions/checkout)
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup
+        uses: $/.github/actions/setup
+      # Parallel steps in one job install the dependencies once. zizmor supports parallel steps from 1.27.0, as experimental.
+      - parallel:
+          - name: Check comments
+            run: pnpm lint:comments --format github
+          - name: Test the comment rule
+            run: pnpm test:lint
+          # It builds the plugin first, because the example type-checks against dist/. A separate build step in
+          # this group would write dist/ at the same time.
+          - name: Typecheck
+            run: pnpm typecheck
+          - name: Check the lockfile is deduplicated
+            run: pnpm dedupe --check
+          - name: Check format
+            run: pnpm format:check
+          - name: Test, then check dead code, duplication, import cycles and complexity
+            run: pnpm fallow
+      # Both need the dist/ that Typecheck built above: type-aware lint resolves the example's imports of the plugin
+      # through it, and the release bundles are built from it.
+      - parallel:
+          - name: Lint
+            run: pnpm lint:code --format github
+          - name: Check release bundles of the built package leave the device code out
+            run: pnpm test:dist

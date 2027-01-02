@@ -1,0 +1,107 @@
+{
+	"$schema": "./node_modules/fallow/schema.json",
+	// *.typecheck.ts are type tests that tsc checks and nothing imports. The plugin does not depend on the tracker,
+	// so the example checks that the tracker's real Configuration fits the plugin's TrackerConfig.
+	"entry": [
+		"example/src/*.typecheck.ts",
+		"packages/plugin/react-native.ts",
+		"packages/plugin/sdk.ts",
+		"packages/plugin/src/react-native/entry/release-bundle-entry.ts",
+		"packages/plugin/src/react-native/entry/release-bundle-*-entry.js",
+		"packages/plugin/rozenite.config.ts",
+		"packages/plugin/src/ui/panel.tsx",
+	],
+	// Tools, so their imports may come from devDependencies.
+	"supportEntry": [
+		"packages/plugin/fidelity/record.mts",
+		"e2e/e2e.config.ts",
+		"e2e/tests/**/*.e2e.ts",
+		"lint/oxlint.comments.config.ts",
+		"lint/*.test.ts",
+	],
+	// Types such as RawError are part of a module's contract and used by its other exports.
+	"ignoreExportsUsedInFile": { "type": true, "interface": true },
+	// fallow only warns on these by default. Import cycles already fail.
+	"rules": {
+		"unused-file": "error",
+		"unused-dev-dependency": "error",
+		"unused-enum-member": "error",
+		"unused-class-member": "error",
+		"unused-namespace-member": "error",
+		"unlisted-binary": "error",
+		"unresolved-import": "error",
+		"duplicate-export": "error",
+		"duplicate-export-alias": "error",
+		"unused-catalog-entry": "error",
+		"unresolved-catalog-reference": "error",
+		"code-duplication": "error",
+		"dev-dependency-in-production": "error",
+		"stale-suppression": "error",
+		"complexity": "error",
+		"coverage-gaps": "error",
+	},
+	"overrides": [
+		{
+			// No unit test can import these: the end-to-end tests drive the example, Rozenite loads rozenite.config.ts,
+			// tests bundle the release-bundle fixtures, and only Docker runs snowplow-micro-testing.
+			"files": [
+				"example/**",
+				"packages/snowplow-micro-testing/**",
+				"packages/plugin/rozenite.config.ts",
+				"packages/plugin/src/react-native/entry/release-bundle-entry.ts",
+				"packages/plugin/src/react-native/entry/release-bundle-*-entry.js",
+			],
+			"rules": { "coverage-gaps": "off" },
+		},
+	],
+	"boundaries": {
+		"zones": [
+			{
+				"name": "tests",
+				"patterns": [
+					"packages/plugin/src/**/*.test.{ts,tsx}",
+					"packages/plugin/src/test-support/**",
+					"packages/plugin/src/react-native/entry/release-bundle-entry.ts",
+					"packages/plugin/src/react-native/entry/release-bundle-*-entry.js",
+				],
+			},
+			{ "name": "entry", "patterns": ["packages/plugin/react-native.ts", "packages/plugin/sdk.ts"] },
+			{ "name": "device", "patterns": ["packages/plugin/src/react-native/**"] },
+			{ "name": "panel", "patterns": ["packages/plugin/src/ui/**", "packages/plugin/rozenite.config.ts"] },
+			{ "name": "shared", "patterns": ["packages/plugin/src/shared/**"] },
+			{ "name": "fidelity", "patterns": ["packages/plugin/fidelity/**"] },
+		],
+		"rules": [
+			{ "from": "entry", "allow": ["device", "shared"] },
+			{ "from": "device", "allow": ["shared"] },
+			{ "from": "panel", "allow": ["shared"] },
+			{ "from": "shared", "allow": [] },
+			{ "from": "tests", "allow": ["entry", "device", "panel", "shared", "fidelity"] },
+		],
+		"coverage": {
+			"requireAllFiles": true,
+			"allowUnmatched": ["example/**", "e2e/**", "packages/snowplow-micro-testing/**", "lint/**", "*.{ts,mts}", "packages/plugin/*.{ts,mts}"],
+		},
+	},
+	// McCabe's classic limit. Split or test a function over it; never raise the limits or add fallow-ignore.
+	// No maxFileLines: oxlint's max-lines already caps files at 300 lines. No maxUnitSize: fallow only hints on it.
+	"health": {
+		"maxCyclomatic": 10,
+		"maxCognitive": 10,
+		// pnpm fallow runs the tests with coverage first. Without this file, fallow estimates coverage and reports false
+		// complexity findings.
+		"coverage": "packages/plugin/coverage/coverage-final.json",
+	},
+	"workspaces": {
+		"settings": {
+			"example": {
+				// @react-native/babel-preset loads them.
+				"ignoreDependencies": ["@babel/preset-env", "@babel/runtime"],
+			},
+			"packages/plugin": {
+				// The panel HTML that @rozenite/vite-plugin generates imports it.
+				"ignoreDependencies": ["react-native-web"],
+			},
+		},
+	},
+}
