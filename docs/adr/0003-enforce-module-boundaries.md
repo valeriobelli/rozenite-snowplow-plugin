@@ -1,6 +1,6 @@
 # 3. Enforce the module boundaries
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2027-01-01
 
 ## Context

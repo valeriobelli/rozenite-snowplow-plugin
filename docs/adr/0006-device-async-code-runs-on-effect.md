@@ -1,6 +1,6 @@
 # 6. The device's async code runs on Effect, over plain fetch
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2027-01-01
 
 ## Context
